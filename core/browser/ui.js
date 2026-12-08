@@ -49,7 +49,9 @@ const LABUI = (() => {
   }
   function choose(asset, part = null) {
     if (asset === state.asset) return change({ part }, { panel: true, slow: true })
-    change({ asset, part, set: {}, version: 'current', cam: null }, { slow: true })
+    // a view from the eye is kept only for an asset that has one
+    const eye = (libraryAsset(asset) || {}).eye, back = !eye && /^eye/.test(V.fill(state).view) ? { view: 'three-quarter' } : {}
+    change(Object.assign({ asset, part, set: {}, version: 'current', cam: null, hide: null }, back), { slow: true })
   }
   function fromLink() {
     const wanted = V.unlink(location.hash), known = wanted.asset && (libraryAsset(wanted.asset) || hangarProp(wanted.asset))
@@ -63,7 +65,12 @@ const LABUI = (() => {
     t.append(el('h2', {}, 'Library'))
     for (const a of cat.assets) {
       t.append(el('button', { class: a.id === state.asset && !state.part ? 'on' : '', title: a.about, onclick: () => choose(a.id) }, a.id, el('span', { class: 'status ' + a.status }, a.status)))
-      if (a.id === state.asset) for (const p of a.parts) t.append(el('button', { class: 'part' + (p === state.part ? ' on' : ''), onclick: () => choose(a.id, p) }, p))
+      // each part: click to select it; the mark at the right leaves it out of the picture (to see behind a wall)
+      if (a.id === state.asset) for (const p of a.parts) {
+        const out = (state.hide || []).includes(p)
+        t.append(el('button', { class: 'part' + (p === state.part ? ' on' : '') + (out ? ' out' : ''), onclick: () => choose(a.id, p) }, p,
+          el('span', { class: 'hide', title: out ? 'put ' + p + ' back' : 'leave ' + p + ' out of the picture', onclick: e => { e.stopPropagation(); const h = (state.hide || []).filter(x => x !== p); change({ hide: out ? (h.length ? h : null) : h.concat(p) }) } }, out ? 'out' : 'hide')))
+      }
     }
     t.append(el('h2', { title: 'Built by the game\'s own code, read from its checkout. For comparison.' }, 'The hangar\'s own'))
     for (const l of cat.legacy) t.append(el('button', { class: l.id === state.asset ? 'on' : '', title: 'the game\'s ' + l.call, onclick: () => choose(l.id) }, l.id))
@@ -75,6 +82,7 @@ const LABUI = (() => {
     const a = libraryAsset(state.asset), st = V.fill(state)
     $('title').textContent = a ? a.about + ' · ' + a.status : 'the hangar\'s own prop, from the game'
     $('light').value = st.light; $('film').checked = st.film; $('game').checked = st.game; $('man').value = st.man
+    for (const o of $('view-name').options) if (/^eye/.test(o.value)) o.hidden = o.disabled = !(a && a.eye)
     $('view-name').value = st.cam ? 'free' : st.view
     for (const b of $('mode').children) b.classList.toggle('on', b.dataset.mode === st.mode)
     $('show').hidden = !st.part
@@ -83,7 +91,8 @@ const LABUI = (() => {
   }
   function buildControls() {
     for (const l of cat.lights) $('light').append(el('option', { value: l.id, title: l.note }, l.label))
-    for (const v of cat.views.filter(v => v !== 'skin')) $('view-name').append(el('option', { value: v }, v))
+    const named = { eye: 'from the eye (the game\'s lens)', 'eye-close': 'from the eye, close on the part' }
+    for (const v of cat.views.filter(v => v !== 'skin')) $('view-name').append(el('option', { value: v, title: v === 'eye' ? cat.eye.label : '' }, named[v] || v))
     $('view-name').append(el('option', { value: 'free' }, 'turned by hand'))
     $('man').append(el('option', { value: 'none' }, 'none'), ...cat.mannequins.map(k => el('option', { value: k }, K.MANNEQUINS[k].label)))
     for (const [k, label] of Object.entries(MODES)) $('mode').append(el('button', { 'data-mode': k, onclick: () => change({ mode: k }) }, label))
@@ -104,15 +113,18 @@ const LABUI = (() => {
   // Choosing a named view in the row above puts the camera back. ----
   function hands() {
     const c = V.canvas
+    // the game's own cameras stand where they stand: the hangar menu's, and the one at the eye
+    const fixed = () => { const st = V.fill(state); return st.game || (!st.cam && /^eye/.test(st.view)) }
     let from = null
     c.addEventListener('contextmenu', e => e.preventDefault())
     c.addEventListener('pointerdown', e => {
       if (V.fill(state).game) return
       c.setPointerCapture(e.pointerId)
+      if (fixed()) { from = { x: e.clientX, y: e.clientY, fixed: true }; return }
       from = { x: e.clientX, y: e.clientY, cam: V.camOf(state), moved: false, slide: e.shiftKey || e.button === 2, span: K.v3len(V.scene(V.fill(state)).focus.size) }
     })
     c.addEventListener('pointermove', e => {
-      if (!from) return
+      if (!from || from.fixed) return
       const dx = e.clientX - from.x, dy = e.clientY - from.y
       if (!from.moved && Math.hypot(dx, dy) < 4) return
       from.moved = true
@@ -132,7 +144,7 @@ const LABUI = (() => {
       if (hit !== state.part) change({ part: hit }, { slow: true })
     })
     c.addEventListener('wheel', e => {
-      if (V.fill(state).game) return
+      if (fixed()) return
       e.preventDefault()
       const cam = V.camOf(state); cam.zoom = Math.max(0.3, Math.min(14, cam.zoom * Math.exp(-e.deltaY * 0.0015)))
       change({ cam })
