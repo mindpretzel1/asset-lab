@@ -24,7 +24,7 @@ part('turret-interior/chutes', ({ radius, wall, boxFloor }) => {
   const one = s => {
     const out = v3norm([s * 0.385, -0.372, 0.12])                       // where the cases leave the ball
     return join(
-      rod({ path: [[s * 0.31, boxFloor + 0.006, 0.19], [s * 0.31, 0.3, 0.19], [s * 0.385, 0.24, 0.19], [s * 0.42, 0.12, 0.19], [s * 0.412, 0.03, 0.19]], section: [0.15, 0.028], across: [0, 0, 1], bends: 2, ...sheet }),
+      rod({ path: [[s * 0.31, boxFloor + 0.006, 0.19], [s * 0.31, 0.3, 0.19], [s * 0.385, 0.24, 0.19], [s * 0.42, 0.12, 0.19], [s * 0.4175, 0.068, 0.19]], section: [0.15, 0.028], across: [0, 0, 1], bends: 2, ...sheet }),
       // cases: straight down from under the gun and out through the shell
       rod({ path: [[s * 0.356, -0.08, 0.15], [s * 0.365, -0.2, 0.14], v3scale(out, inside - 0.047), v3scale(out, inside + 0.004)], section: [0.09, 0.04], across: [0, 0, 1], bends: 1, ...sheet }),
       // links: out of the inboard side of the feedway, down beside the gun and under it into the case chute

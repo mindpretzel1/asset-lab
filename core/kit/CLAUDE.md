@@ -10,7 +10,7 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 - `random.js`: `seeded()` and smooth noise (`noise3()`, `cloud3()`).
 - `shape.js`: the `Shape` class (a list of triangles), `colour()`, `tone()`,
   `join()`, and `shapeNormals()`, which makes the soft normals.
-- `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, `dome()`
+- `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, `dome()`, `pierced()`
   (part of a hollow ball, with openings), and `rounded()` for paths. Bevels
   are built into `lathe()` and `box()`.
 - `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.

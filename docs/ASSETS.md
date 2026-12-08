@@ -11,7 +11,8 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
-| `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.600 | 19726 |
+| `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
+| `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
 
 ## enamel-mug
@@ -203,11 +204,12 @@ Sources:
 Deviations, on purpose:
 
 - The panes show on both sides of the shell and of the window ring. That is what a window does; the poke-through check is told so.
-- The guns pass through the shell without a port cut for them: they are placeholders. The ports, mounts and covers come with the asset `twin-fifties`.
+- The barrel jackets pass through the shell without a port cut for them, and the shell shows through their holes there. The recoil adapters stand just inside the wall; the ports' covers outside belong to the turret's exterior, which is not built.
 - The hydraulic unit, the hand cranks, the position indicator, the heated-suit and interphone sockets and the wiring are not built.
 - The ammunition boxes are one closed shape filling the top of the ball ahead of the gunner. Their real outline is not in any source read; only that there are two, curved, across the upper front.
 - The sheet guards under the guns and the placard on the right one are read from the photograph of a restoration. The placard's words are the game's, not a wartime placard's: none could be read in any source.
-- No belts in the chutes: the linked ammunition is built with the guns.
+- The belts show only between chute and gun: four rounds each. The chutes are closed ducts, and the boxes are closed.
+- The supports that hold the rear of each gun to the ball are not built: the guns hang by their jackets in the shell and by their chutes.
 
 Not confirmed:
 
@@ -219,6 +221,60 @@ Not confirmed:
 - The wall thickness of the shell (12 mm is built; not published), and so the room inside (0.547 m radius here).
 
 Reference photos (6, in `library/turret-interior/reference/`): 1943, US Army Air Forces, AN 01-20EF-1, fig. 70; 1943, US Army Air Forces, AN 01-20EF-1, fig. 73; about 1943, US Army, Kingman Army Air Field, "Sperry Lower Ball", fig. 6; 1944, AAF Materiel Command, Index of Army Aeronautical Equipment vol. 5, p.93; 1944, AAF Materiel Command, Index of Army Aeronautical Equipment vol. 5, p.156; 30 August 2008, Mr.Z-man (Wikimedia Commons).
+
+## twin-fifties
+
+the ball turret's two .50 calibre AN-M2 guns, with their belts. Parts: adapters, barrels, belts, covers, jackets, links, receivers, retracting slides, solenoids, trunnion slides.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| spacing | 0.711 m | 0.66 to 0.76 | bore to bore: 28 in on the turret's boresight chart |
+| forward | 0.329 m | 0.2 to 0.45 | how far ahead of the middle of the ball the front face of each receiver is. 0.329 leaves 24 in of barrel outside a 44 in ball |
+| elevation | 0 degrees | -90 to 0 | where the guns point: 0 level, -90 straight down |
+| rounds | 8 | 0 to 12 | rounds of belt hanging from each feedway. In the turret all but the last four are inside the feed chute |
+| wear | 0.55 | 0 to 1 | how many missions: worn finish, bright feedways, oil and powder |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| overall length of one gun | 1.429 | 1.436 | +0.5% | 4 |
+| receiver with its buffer tube: rear of the tube to the front of the trunnion block | 0.724 | 0.724 | 0.0% | 1 |
+| receiver height | 0.130 | 0.135 | +3.8% | 1 |
+| barrel jacket, the length that shows | 0.697 | 0.707 | +1.4% | 1 |
+| barrel jacket, across | 0.049 | 0.048 | -1.0% | 1 |
+| across the two jackets: bores 28 in apart, and one jacket | 0.759 | 0.759 | -0.1% | 5 |
+| cartridge, overall | 0.138 | 0.138 | 0.0% | 7 |
+| muzzle beyond the jacket | 0.015 | not measured |  | 1 |
+| first ring of holes from the end of the jacket | 0.092 | not measured |  | 8 |
+
+Sources:
+
+1. TM 9-225, Browning Machine Gun, Caliber .50, M2, Aircraft, Fixed and Flexible, War Department, 1942: the data on p.2 and the side views, figs 1 to 4 (wartime manual, US government): https://archive.org/details/TM9-225_1942
+2. TM 9-1225, Ordnance Maintenance: Browning Machine Gun, Cal. .50, All Types, 1943 (wartime manual, US government): https://archive.org/details/1943TM9-1225
+3. TM 9-2200, Small Arms, Light Field Mortars and 20-mm Aircraft Guns, 1943, p.79 (wartime data book, US government): https://archive.org/details/TM9-2200
+4. Index of Army Aeronautical Equipment, vol. 5, Armament, AAF Materiel Command, revised 1 March 1944: the basic gun (p.309) and the A-2 turret (p.156) (wartime reference, US government): https://archive.org/details/index-of-army-aeronautical-equipment-vol.-5-armament
+5. "Sperry Lower Ball", Training Department, Kingman Army Air Field, about 1943: how the guns sit in the ball, the links, the boresight chart (wartime training manual, US government): https://archive.org/details/SLBTM
+6. TM 9-1990, Small-Arms Ammunition, 1942: bullets, tip colours and the M2 link (wartime manual, US government): https://archive.org/details/tm-9-1990-small-arms-ammunition-1942
+7. Wikipedia, ".50 BMG": the cartridge's sizes (encyclopedia: for the cartridge only): https://en.wikipedia.org/wiki/.50_BMG
+8. Warbird Information Exchange, "Browning cooling jacket question", 2013: two owners measure where the first ring of holes is (enthusiasts' measurements of surviving guns): https://warbirdinformationexchange.org/phpBB3/viewtopic.php?f=3&t=50961
+
+Deviations, on purpose:
+
+- The two guns are joined only by the ball they are bolted into, which is the asset `turret-interior`. On their own they are two things side by side, and the attached check is told so.
+- No drawing was laid under the model. The only square side view found is a printed photograph of the earlier gun with a slotted jacket; its stations were measured instead and are the dimensions above.
+- The belt leaves the feedway with its bullets forward all the way. In the turret it hangs in the box bullets down and turns in the chute.
+- Inside the receiver there is nothing: no bolt, no barrel extension, no feed lever. The bolt stud's slot is a dark strip on the side plate.
+- The retracting slide's cable and the solenoid's lead end in the air here: the turret takes them on.
+
+Not confirmed:
+
+- The holes of the jacket: round on the one wartime turret gun photographed, but how many in a ring, how many rings and how wide is counted from that one photograph (six by sixteen, 16 mm).
+- The width of the receiver. No source gives it; 66 mm is built.
+- The finish. Dark grey phosphate is built, from memory; no source read says so, and earlier guns were blued.
+- The pitch of the belt (0.93 in, remembered), and the mix of rounds: two armour piercing, two incendiary, one tracer is a common wartime mix, not one found for this turret.
+- Which way the solenoid faces on the buffer tube, and the shape of the Edgewater adapter: both are named in the manual, neither is drawn clearly.
+- Where the rear mounting lug and the trunnion slides are along the gun.
+
+Reference photos (4, in `library/twin-fifties/reference/`): 1942, US War Department, TM 9-225, figs 3 and 4; 1942, US War Department, TM 9-225, figs 1 and 2; 30 August 2008, Mr.Z-man (Wikimedia Commons); 21 November 2026, Paul Hermans (Wikimedia Commons).
 
 ## wooden-crate
 

@@ -384,3 +384,30 @@ interior has 171 pieces; at 256 its patches ran together, colours bled and
 the glass stopped being glass. Quick is now a quarter of the asset's own
 sheet each way, and never under 256.
 
+### 2026-12-08: A punched tube is a kit shape
+
+The barrel jackets of the .50s are tubes with round holes, seen from a
+hand's width in the turret. Painted holes do not let the barrel show
+through, and the game has no cut-out materials. So `pierced()` builds the
+tube with real eight-sided holes, closed and in one piece: 4,400 triangles
+for a jacket, which is why it is a hero's shape and not for scenery.
+
+### 2026-12-08: No drawing was laid under the guns
+
+The round asked for a blueprint overlay if a clean side view was found. The
+only square side view is a printed photograph in TM 9-225 (1942) of the
+earlier gun, with a slotted jacket and a slide the turret gun does not have.
+Its stations were measured (to about 4%) and are reference dimensions of
+`twin-fifties` instead. An overlay of a different gun would have shown
+differences that are not mistakes.
+
+### 2026-12-08: A hero's seeds are compared close up
+
+Two seeds must change 1% of an asset's picture. The guns are dark steel
+whose wear is chipped edges and thin scrapes: from where the whole pair
+fits the picture, one seed's wear is under a point wide and the check read
+0%. A hero is made to be seen close, so its seeds are compared in the
+close-up view, where the guns differ over 2%. The phosphate finish also had
+nothing under it, so chips and scrapes showed nothing: it now wears to bare
+steel, as these guns do.
+

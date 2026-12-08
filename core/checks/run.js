@@ -49,9 +49,10 @@ async function pictures(lab, K, id, scene) {
     if (!glows && k.clipped > CLIPPED) findings.push({ key: 'clipped: ' + light, text: light + ': ' + (k.clipped * 100).toFixed(1) + '% of it burns out to white' })
   }
   out.push({ check: 'brightness', pass: !findings.length, summary: findings.length ? findings.length + ' problems' : said.join('; ') + (glows ? '; gives off light, so not held to the range' : ''), findings })
-  const pairs = [[SEEDS[0], SEEDS[1]], [SEEDS[0], SEEDS[2]]], seedFindings = [], shares = []
+  // a hero is seen close, and its wear is fine: its seeds are compared close up
+  const pairs = [[SEEDS[0], SEEDS[1]], [SEEDS[0], SEEDS[2]]], seedFindings = [], shares = [], view = def.tier === 'hero' ? 'close-up' : 'three-quarter'
   for (const [a, b] of pairs) {
-    const d = await lab.run((V, id, a, b) => V.differ({ asset: id, set: { seed: a } }, { asset: id, set: { seed: b } }, 192), id, a, b)
+    const d = await lab.run((V, id, a, b, view) => V.differ({ asset: id, view, set: { seed: a } }, { asset: id, view, set: { seed: b } }, 192), id, a, b, view)
     shares.push((d.changed * 100).toFixed(1) + '%')
     if (d.changed < SEEDS_DIFFER) seedFindings.push({ key: 'seeds: ' + a + ' ' + b, text: 'seeds ' + a + ' and ' + b + ' look the same: only ' + (d.changed * 100).toFixed(2) + '% of the picture differs' })
   }
