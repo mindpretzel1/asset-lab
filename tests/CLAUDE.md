@@ -5,6 +5,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 `run.js`.
 
 - `docs.test.js`: the docs check (`checkDocs()` in `core/cli/docs.js`).
+- `kit.test.js`: the kit. Primitives are closed and face outward, bevels and
+  wear do what they say, the same seed gives the same shape, the registry
+  checks settings. No browser.
 
 ## Rules
 
