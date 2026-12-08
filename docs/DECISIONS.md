@@ -105,3 +105,51 @@ free. Marks (`marks`) are small crisp shapes cut to fit the surface under
 them, a few triangles each: chips, stains, rust blooms. Why: the game's
 props have no painted texture, so colour per point is all a prop has, and
 that is too coarse for a chip. Marks give crisp detail without a texture.
+
+### One renderer: the game's files, read at build time, with three seams
+
+The page holds 27 of the game's own source files (renderer, shaders, film
+look, kit, hangar), read from the game's checkout when the page is built and
+run unchanged. A hangar picture is the game's `hangarDraw()`; a sun picture
+is its `renderFrame()`. The lab adds what stands in the frame, not how the
+frame is drawn.
+
+Three small seams (`plugins/forty-below/seam-*.js`) run just before one game
+file each: one stands in for the aircraft models and game state the lab does
+not load, one for the mission table, one keeps the hangar's floor clutter
+that the game builds and then drops. Why seams and not a copy: a copy drifts
+the day the game changes; a seam breaks loudly, and the plugin test says so.
+
+The game was not changed. A cleaner hook on the game's side (a way to ask
+for "the hangar without the bomber") would replace the wrapping in
+`plugins/forty-below/adapter.js`. That is a request for the game's
+developer, not something the lab does.
+
+### The built page is not committed
+
+`asset-lab.html` is written by `node lab.js build` and ignored by git. Why:
+it holds the game's code and each asset's previous version, so it would
+change with every commit to either repo and could never be kept current by a
+check. One command makes it.
+
+### Where the lights stand
+
+- Hangar lamp: clear floor off the bomber's port wing, under a lit pendant,
+  in view of the menu camera. The game-distance view uses the same place.
+- Overcast doorway: four metres inside the open doors.
+- High altitude sun: the play frame's light as the game starts it.
+- Neutral: the lab's own. White key, grey fill, grey backdrop.
+
+The places are the lab's choice. The light at them is the game's.
+
+### Film look off
+
+Exposure and screen gamma only. No bloom, film curve, colour grade, vignette
+or grain. Why: it shows what the film look adds, and a picture without grain
+is easier to compare.
+
+### Tests that need the game fail without it
+
+`plugin` and `render` tests need the game's checkout and Chromium. Without
+the checkout they fail with one line saying so. Why: a quiet skip reads as a
+pass.

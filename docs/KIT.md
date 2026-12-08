@@ -184,3 +184,17 @@ the lab's own registry; a second one is made to build an asset's previous versio
 
 run a piece of asset source with a scope's names in reach. `scope` is the object the lab's names live in;
 `over` swaps some of them (a second registry's asset, part and reference, to build a previous version)
+
+## core/scale/mannequin.js
+
+The scale figure: a featureless grey mannequin with dark bands at the eye, elbow, waist and knee, so that the
+size of an asset can be judged against a body. It is a lab tool and never ships: the game shows no people.
+Landmark heights are shares of stature.
+
+### `landmark(name, stature = SOLDIER_HEIGHT)`
+
+the height of a standing landmark above the floor, in metres
+
+### `mannequin(kind)`
+
+kind: 'standing', 'seated' or 'seated-small'. He stands at the origin facing +z; seated, he sits on a plain block.

@@ -8,6 +8,16 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 - `kit.test.js`: the kit. Primitives are closed and face outward, bevels and
   wear do what they say, the same seed gives the same shape, the registry
   checks settings. No browser.
+- `plugin.test.js`: the game's files are in the page unchanged, every light
+  draws, the same state gives the identical picture, the hangar's props
+  build, and the plugin's notes about the game are still true.
+- `render.test.js`: sheets, comparisons, links, picking, numbers from
+  pictures, the scale figure.
+- `fixture.js`: a small asset the picture tests give to the page. Not in the
+  library.
+
+`plugin` and `render` need the game's checkout and Chromium. Without the
+checkout they fail and say so; they are never skipped quietly.
 
 ## Rules
 

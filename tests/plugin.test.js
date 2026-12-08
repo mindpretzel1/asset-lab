@@ -1,0 +1,63 @@
+// The Forty Below plugin: the page runs the game's own files unchanged, every light draws, a picture is the same
+// every time, and what the plugin's notes say about the game is still true. Needs the game's checkout and Chromium.
+const fs = require('fs'), path = require('path')
+const { ROOT, plugin } = require('../core/cli/files')
+
+module.exports = async t => {
+  const P = plugin()
+  if (!P.hasGame()) { t.ok('the game checkout is there (clone it beside this repo, or set FORTY_BELOW_DIR)', false, P.gameDir()); return }
+  const { labPage } = require('../core/cli/page'), lab = await labPage()
+  await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets.fixture) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
+  t.note('game ' + P.gameCommit().slice(0, 7))
+
+  // the game's files are in the page as they are in its checkout
+  const html = fs.readFileSync(path.join(ROOT, 'out', 'lab.html'), 'utf8')
+  const changed = P.gameFiles.filter(f => !html.includes(fs.readFileSync(path.join(P.gameDir(), 'src', f), 'utf8')))
+  t.ok('every game file is in the page unchanged', changed.length === 0, changed.join(', '))
+  for (const seam of Object.values(P.seams)) t.ok(seam + ' is in the page', html.includes(fs.readFileSync(path.join(ROOT, P.dir, seam), 'utf8')))
+
+  const pic = (state, n = 128) => lab.run((V, state, n) => V.png(V.tile(state, n, n)), state, n)
+  const look = state => lab.run((V, state) => V.look(state, 128), state)
+  const base = { asset: 'fixture' }
+
+  // every light draws the asset, neither black nor burnt out
+  const cat = await lab.run(V => V.catalogue())
+  t.ok('four lights', cat.lights.length === 4, cat.lights.map(l => l.id).join(', '))
+  const first = {}
+  for (const l of cat.lights) {
+    const k = await look(Object.assign({ light: l.id }, base))
+    t.ok(l.id + ' lights the asset', k.mean > 8 && k.mean < 235 && k.clipped < 0.2, 'mean ' + k.mean.toFixed(1) + ', clipped ' + k.clipped.toFixed(3))
+    t.ok(l.id + ' has the asset in the picture', k.cover > 0.05 && k.cover < 0.8, 'cover ' + k.cover.toFixed(3))
+    first[l.id] = await pic(Object.assign({ light: l.id }, base))
+  }
+  // the same state is the identical picture, also after other pictures in between
+  for (const l of cat.lights) t.ok(l.id + ': same state, identical picture', await pic(Object.assign({ light: l.id }, base)) === first[l.id])
+  t.ok('another light, another picture', first['hangar-lamp'] !== first['hangar-door'] && first['altitude-sun'] !== first.neutral)
+  t.ok('another seed, another picture', await pic({ asset: 'fixture', set: { seed: 2 } }) !== first['hangar-lamp'])
+  for (const light of ['hangar-lamp', 'altitude-sun']) t.ok(light + ': film look off is another picture', await pic({ asset: 'fixture', light, film: false }) !== first[light])
+  t.ok('a part alone is not the part with the rest ghosted', await pic({ asset: 'fixture', part: 'handle', show: 'alone' }) !== await pic({ asset: 'fixture', part: 'handle', show: 'ghost' }))
+
+  // plugins/forty-below/materials.js says the game's material codes between paint and flame change nothing on a
+  // prop. If this fails the game has learnt to make props shine: correct that note and give the materials their looks.
+  for (const light of ['hangar-lamp', 'altitude-sun']) {
+    const same = []
+    for (const finish of ['enamel', 'steel', 'brass']) if (await pic({ asset: 'fixture', light, set: { finish } }) !== first[light]) same.push(finish)
+    t.ok(light + ': enamel, steel and brass still look exactly like paint', same.length === 0, 'now different: ' + same.join(', '))
+    t.ok(light + ': flame does not', await pic({ asset: 'fixture', light, set: { finish: 'flame' } }) !== first[light])
+  }
+
+  // the hangar's own props, as the game builds them
+  for (const l of cat.legacy) {
+    const s = await lab.run((V, id) => { const s = V.subject({ asset: id }); return { triangles: s.shape.triangles, size: s.bounds.size } }, l.id)
+    t.ok(l.id + ' builds', s.triangles > 20 && Math.max(...s.size) > 0.05 && Math.max(...s.size) < 2, s.triangles + ' triangles, ' + s.size.map(v => v.toFixed(2)).join(' x '))
+    t.ok(l.id + ' draws', (await look({ asset: l.id })).cover > 0.03)
+  }
+
+  // the game-distance view: the asset is inside the hangar menu's own frame, among the hangar's clutter
+  const spot = await lab.run(V => LAB_HOST.gameSpot('hangar-lamp', [0, 0.2, 0], 16 / 9))
+  t.ok('the lab\'s place on the hangar floor is in the menu\'s frame', Math.abs(spot.x) < 0.9 && Math.abs(spot.y) < 0.9, JSON.stringify(spot))
+  const alone = await pic({ asset: 'fixture', game: true }, 160), moved = await pic({ asset: 'fixture', game: true, set: { height: 0.6 } }, 160)
+  t.ok('the asset shows at game distance', alone !== moved)
+  t.note('the hangar floor clutter is ' + cat.facts.clutterTriangles + ' triangles; the asset stands ' + spot.distance.toFixed(1) + ' m from the menu camera')
+  t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
+}
