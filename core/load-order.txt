@@ -11,3 +11,4 @@ core/kit/deform.js
 core/kit/surface.js
 core/kit/measure.js
 core/kit/registry.js
+core/scale/mannequin.js
