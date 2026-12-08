@@ -37,6 +37,27 @@ part('turret-interior/sight fittings', () => {
 })
 
 // The glass itself: a plate leaning back at 45 degrees, its top away from the gunner. A part of its own, so that
-// the game can draw it as glazing.
-part('turret-interior/sight glass', () => box({ size: [0.078, 0.108, 0.004], at: [0, 0, 0], colour: colour('#b4beb8'), material: 'glass' })
-  .turn({ x: 45 }).move([SIGHT_LINE, -0.016, SIGHT_BACK + 0.079]))
+// the game can draw it as glazing. The stage set stands it elsewhere and nearly upright (`glass` of the composition).
+const GLASS_WIDE = 0.078, GLASS_AT = [SIGHT_LINE, -0.016, SIGHT_BACK + 0.079]          // its width, and its middle as built
+part('turret-interior/sight glass', ({ composition: { glass } }) => box({ size: [GLASS_WIDE, glass.long, 0.004], at: [0, 0, 0], colour: colour('#b4beb8'), material: 'glass' })
+  .turn({ x: glass.lean }).move(v3add(GLASS_AT, [0, 0, glass.ahead])))
+
+// What holds the glass in the stage set, where the sight's case and head are not drawn: a thin frame up its two
+// sides, a cradle under it, and a stem down to the window ring. On the stem, a ring: the game draws its azimuth
+// card there, and gives it a ring to live in; the real K-4 has none.
+// Sizes are the game's, not the K-4's: the glass, the cradle and the ring stand where the game's own painted
+// sight has them in the frame (game:src/ui/interior.js), so that its reticle and its card need not move.
+part('turret-interior/reflector', ({ radius, wall, composition: { windowRing, glass } }) => {
+  const dark = { colour: colour('#1b1d1c'), material: 'painted aluminium' }, [x, y] = GLASS_AT, z = GLASS_AT[2] + glass.ahead
+  // the plate's edges: beside the sight line, and how far above and behind its middle its top edge is
+  const half = GLASS_WIDE / 2 + 0.0012, up = glass.long / 2 * Math.cos(glass.lean * DEG), back = glass.long / 2 * Math.sin(glass.lean * DEG)
+  const edge = s => rod({ path: [[x + s * half, y - up, z - back], [x + s * half, y + up, z + back]], radius: 0.0008, sides: 5, ...dark })
+  const cradle = box({ size: [GLASS_WIDE + 0.004, 0.0025, 0.004], at: [x, y - up - 0.002, z - back], ...dark })
+  // the ring for the azimuth card: its middle 0.58 of the frame's half height below the sight line, 0.2 of it in radius, as the game has it
+  const cardY = y - 0.0925, card = lathe({ profile: [[0.032, -0.004], [0.0352, -0.004], [0.0352, 0.004], [0.032, 0.004], [0.032, -0.004]], sides: 28, open: true, ...dark }).turn({ x: 90 }).move([x, cardY, z])
+  const neck = rod({ path: [[x, y - up - 0.003, z - back], [x, cardY + 0.034, z]], radius: 0.0025, sides: 6, ...dark })
+  // the stem: from under the card's ring down and forward to the foot of the window ring
+  const footZ = Math.sqrt((radius - wall) ** 2 - windowRing ** 2) + 0.004
+  const stem = rod({ path: [[x, cardY - 0.034, z], [x, -0.2, z + 0.03], [x, -(windowRing - 0.006), footZ]], radius: 0.0055, sides: 6, ...dark })
+  return join(edge(-1), edge(1), cradle, card, neck, stem)
+})

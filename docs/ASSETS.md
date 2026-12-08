@@ -172,7 +172,7 @@ Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vander
 
 ## turret-interior
 
-the inside of a B-17's Sperry ball turret, from the gunner's seat. Parts: ammunition boxes, back rest, charging handles, chutes, door, foot rest, gear cases, grips, guards, guns, hand control, oxygen regulator, panes, range pedal, ribs, seat, shell, sight, sight fittings, sight glass, strap, switch box, trunnions.
+the inside of a B-17's Sperry ball turret, from the gunner's seat. Parts: ammunition boxes, back rest, charging handles, chutes, door, foot rest, gear cases, grips, guards, guns, hand control, oxygen regulator, panes, range pedal, reflector, ribs, seat, shell, sight, sight fittings, sight glass, strap, switch box, trunnions.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
@@ -181,6 +181,7 @@ the inside of a B-17's Sperry ball turret, from the gunner's seat. Parts: ammuni
 | elevation | 0 degrees | -90 to 0 | where the guns point: 0 level, -90 straight down. The ball turns in its trunnions and everything inside turns with it |
 | castings | dull dark green | dull dark green, black, bare metal | the paint on the cast parts. Wartime photographs are black and white; green is what restored turrets wear |
 | wear | 0.55 | 0 to 1 | how many missions: chipped paint, polished grips, oil and grime |
+| composition | as built | as built, at the sight | the ball as it was built, or the stage set the game plays from with the eye at the sight (every difference is a deviation in the reference) |
 
 | dimension | reference | model | off by | source |
 | --- | --- | --- | --- | --- |
@@ -210,10 +211,19 @@ Deviations, on purpose:
 - The sheet guards under the guns and the placard on the right one are read from the photograph of a restoration. The placard's words are the game's, not a wartime placard's: none could be read in any source.
 - The belts show only between chute and gun: four rounds each. The chutes are closed ducts, and the boxes are closed.
 - The supports that hold the rear of each gun to the ball are not built: the guns hang by their jackets in the shell and by their chutes.
+- At the sight, the eye is 20 cm ahead of where the gunner's eye is: at the middle of the ball. Why: a gunner leans in to his sight, and moving the eye forward opens the view without a longer lens, so nothing in the sky changes size. No man can lean that far in the real ball: the K-4's case is there.
+- At the sight, the K-4's case, head and fittings are not drawn: only a glass, in a thin frame on a stem. Why: seen from behind the glass the case fills the top of the frame (it covers 31% of the frame from the true eye). The glass is the K-4's width, but stands 6 cm ahead of its true place, nearly upright (11.5 degrees, not 45) and a little shorter: where the game's painted sight has its glass, so that the reticle the game draws lies in it.
+- At the sight, a ring hangs under the glass. The real K-4 has none. Why: the game draws its azimuth card there and paints a ring for it; the ring stands where the game has it.
+- At the sight, the round window is 0.50 m of clear glass, not 0.40 m, in a narrower ring (32 mm, not 45). Why: it is the frame of the whole view. 0.50 m is the most the photographs allow; its real size is not published.
+- At the sight, the front of the ball is open between four ribs, with no Plexiglas in the openings. The real ball is cast aluminium there, with five small panels. Why: the game's own view is open to the sides, and fighters are spotted there; with the real shell the view from this eye is three quarters covered. The ribs are where the game's painting has them. No Plexiglas, because the game's glazing hides three tenths of what is behind it, and here that is the sky and the guns.
+- At the sight, the guns are drawn 13 cm lower and 30 cm further back than they are, out through the side openings. Why: at their true height they are a bar across the frame at eye level with their muzzles in the round window; lower, they run in from the lower corners toward the aim point, and further back their muzzles end behind the window's ring, out of the middle of the frame. They are true size and true distance apart, so they fill 3.9% of the frame; the 8 to 10% asked for would need them half as thick again or much closer together.
+- At the sight, nothing else is built: no hand control, grips, pedals, guards, chutes, boxes, switch box, regulator, seat or door. Why: what would show is bright near the corners of the frame (the guards most of all), and it all hangs from the guns and the sight where they really are.
+- At the sight, everything but the guns is painted darker and flatter the further it is from the sight line. Why: so that the sky is the brightest thing in the frame and the edges are quiet. The guns are left as they are: their pierced jackets are meant to read.
 
 Not confirmed:
 
 - How far behind the middle of the ball the eye is. No source gives it; 0.20 m is built (setting `eyeBack`, 0.10 to 0.30), 0.25 m is as likely.
+- The stencils on the feed chutes and the plate on the left guard. The round counts are the Kingman manual's and the turret is a Type A-2 of Sperry's design; that such stencils were there, and their wording, is not from any photograph read.
 - The size of the round window (0.40 m of clear glass is built; photographs put it between 0.40 and 0.50 m) and of every Plexiglas panel, and where exactly the panels are.
 - Colours. No wartime colour evidence was found; these are a restoration's.
 - Where the switch box, the regulator, the gear cases, the pedals and the charging handles sit to within about 5 cm: read from keyed photographs, not from drawings.

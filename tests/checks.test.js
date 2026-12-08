@@ -92,6 +92,10 @@ module.exports = async t => {
   t.ok('one over its budget is caught', keys(versions(heroOf({ far: true }), block().refine(0.3))[0]) === 'far: triangles')
   const posed = versions({ id: 'p', poses: [{ name: 'as built', set: {} }, { name: 'raised', set: { tall: 1 } }] }, null)
   t.ok('every pose is built and checked', posed.length === 1 && keys(posed[0]) === 'raised: poke: rod > block', keys(posed[0]))
+  const allowIn = allows => versions({ id: 'p', poses: [{ name: 'as built', set: {} }, { name: 'raised', set: { tall: 1 } }], reference: { deviations: [{ what: 'x', allows }] } }, null)[0]
+  t.ok('a deviation can allow something in one pose only', allowIn(['raised: poke: rod > block']).pass)
+  t.ok('  and goes stale there when it is not found', keys(allowIn(['raised: poke: rod > block', 'raised: poke: block > rod'])) === 'stale: raised: poke: block > rod')
+  t.ok('  the shape checks leave it to the poses', !K.checkShape(block(), { poses: [{ name: 'raised', set: {} }], reference: { deviations: [{ what: 'x', allows: ['raised: poke: rod > block'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
   t.ok('poses that are sound pass', versions({ id: 'p', poses: [{ name: 'as built', set: {} }] }, null)[0].pass)
 
   // ---- a big piece is searched by where its triangles are: the answers must not change ----
