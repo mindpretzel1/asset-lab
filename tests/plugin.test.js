@@ -37,14 +37,26 @@ module.exports = async t => {
   for (const light of ['hangar-lamp', 'altitude-sun']) t.ok(light + ': film look off is another picture', await pic({ asset: 'fixture', light, film: false }) !== first[light])
   t.ok('a part alone is not the part with the rest ghosted', await pic({ asset: 'fixture', part: 'handle', show: 'alone' }) !== await pic({ asset: 'fixture', part: 'handle', show: 'ghost' }))
 
-  // plugins/forty-below/materials.js says the game's material codes between paint and flame change nothing on a
-  // prop. If this fails the game has learnt to make props shine: correct that note and give the materials their looks.
+  // plugins/forty-below/materials.js says how the game's shader treats material codes. Three proofs. If one fails
+  // the game's shader has changed: correct that note and look again at what each material's code should be.
+  const forget = () => lab.run(V => V.forget()), code = (name, v) => lab.page.evaluate(([name, v]) => { const was = LAB.MATERIALS[name].code; LAB.MATERIALS[name].code = v; return was }, [name, v])
   for (const light of ['hangar-lamp', 'altitude-sun']) {
-    const same = []
-    for (const finish of ['enamel', 'steel', 'brass']) if (await pic({ asset: 'fixture', light, set: { finish } }) !== first[light]) same.push(finish)
-    t.ok(light + ': enamel, steel and brass still look exactly like paint', same.length === 0, 'now different: ' + same.join(', '))
-    t.ok(light + ': flame does not', await pic({ asset: 'fixture', light, set: { finish: 'flame' } }) !== first[light])
+    // 1. with no painted sheet (as the hangar's own props are) the code changes nothing
+    const bare = await pic({ asset: 'fixture-bare', light }), differ = []
+    for (const finish of ['steel', 'enamel']) if (await pic({ asset: 'fixture-bare', light, set: { finish } }) !== bare) differ.push(finish)
+    t.ok(light + ': with no sheet, steel and enamel look exactly like paint', differ.length === 0, 'now different: ' + differ.join(', '))
+    // 2. with a sheet, a grey point shines as much as its code says
+    const steel = await pic({ asset: 'fixture', light, set: { finish: 'steel' } }), was = await code('steel', 0)
+    await forget(); const dull = await pic({ asset: 'fixture', light, set: { finish: 'steel' } }); await code('steel', was); await forget()
+    t.ok(light + ': with a sheet, the code changes how grey steel looks', steel !== dull)
+    // 3. a coloured point stays matt whatever its code
+    const paint = await pic({ asset: 'fixture-red', light }), old = await code('paint', 0.5)
+    await forget(); const coded = await pic({ asset: 'fixture-red', light }); await code('paint', old); await forget()
+    t.ok(light + ': a coloured point looks the same whatever its code', paint === coded)
+    t.ok(light + ': flame does not look like paint', await pic({ asset: 'fixture', light, set: { finish: 'flame' } }) !== first[light])
   }
+  const names = await lab.page.evaluate(() => [Object.keys(LAB.MATERIAL_LOOKS), Object.keys(LAB.MATERIALS)])
+  t.ok('the plugin has a code for every material of the kit, and no others', names[0].slice().sort().join() === names[1].slice().sort().join(), names[0].filter(n => !names[1].includes(n)).concat(names[1].filter(n => !names[0].includes(n))).join(', '))
 
   // the hangar's own props, as the game builds them
   for (const l of cat.legacy) {
