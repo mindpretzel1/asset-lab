@@ -500,3 +500,23 @@ with guns of true size and spacing: their share is their thickness over
 their distance from the sight line. It would need jackets half as thick
 again, or guns so close together that their muzzles stand in the middle of
 the frame. Left as a decision.
+
+### 2026-12-08: Baked light is soft shadow only, with no direction in it
+
+The game's play pass casts no shadows and knows no inside, so a crevice in
+the interior is lit as brightly as an open face. The sheet now says where
+light has trouble getting to: `shadowed()` darkens a point by how much
+surface there is in the space its face looks into, close by (crevices,
+joints, the gap under a part) and further off (under or behind something
+bigger). The interior and the guns both use it, at 0.6.
+
+Nothing about where the light is goes into the sheet: no sun, no cast
+shadow of one part on another across open space, no colour. So it holds
+under any of the game's lights and under the painted interior's own
+lighting in the last pass, and the game's light still does the shaping.
+It only multiplies the paint; a point it darkens also stops shining in the
+game's shader, which is right for a crevice.
+
+It is found with a grid of boxes (at most 180 along the longest side), not
+with rays: a 4096 sheet has 16 million points. It adds about a tenth to the
+time a sheet takes to paint.

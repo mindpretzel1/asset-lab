@@ -6,6 +6,8 @@
 //   gap     how far to another piece (a joint is dark: no light gets in)
 //   above   how far below the nearest edge or seam straight above it (where drips and streaks run down)
 //   up      how much the surface faces up (where dust settles), and its height above the floor
+//   shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
+//           worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
 // The materials and the kinds of wear themselves are in materials.js.
 
 const SKIN_SIZE = 1024       // the sheet is this many points square
@@ -102,6 +104,59 @@ function _unwrap(tris, piece, size, fine) {
   for (let k = 0; k < 24; k++) { const mid = (lo + hi) / 2; if (lay(mid)) lo = mid; else hi = mid }
   lay(lo)
   return { charts, scale: lo }
+}
+
+/* How shut in a point of a shape is, for baked soft shadow. The shape's surfaces are marked in a grid of small boxes
+   (glass is left out: light goes through it), and the grid is summed so that "how much surface is in this block of
+   space" is a few look-ups. A point is shut in if there is surface in the space its face looks into: close by (a
+   crevice, a joint, the gap under a part) or further off (under or behind something bigger).
+   No direction of light is in it: it says only where light of any kind has trouble getting to.
+   -> (p, n) => 0 (open) .. 1 (shut in) */
+const SHADE_GRID = 180       // the grid has at most this many boxes along the shape's longest side
+const SHADE_BOX = 0.004      // and its boxes are no smaller than this (m)
+const SHADE_NEAR = 0.02      // the reach of the close look, m
+const SHADE_FAR = 0.07       // the reach of the wide look, m
+function _shadeField(tris) {
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]
+  for (const t of tris) for (const p of t.p) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k] }
+  const v = Math.max(SHADE_BOX, Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / SHADE_GRID)
+  const n = [0, 1, 2].map(k => Math.max(1, Math.ceil((hi[k] - lo[k]) / v) + 1)), [nx, ny, nz] = n, full = new Uint8Array(nx * ny * nz)
+  // mark every box a surface passes through: points on each triangle, half a box apart
+  for (const t of tris) {
+    if (t.mat === 'glass') continue
+    const [a, b, c] = t.p, steps = Math.max(1, Math.ceil(2 * Math.sqrt(Math.max(_d2(a, b), _d2(b, c), _d2(c, a))) / v))
+    for (let i = 0; i <= steps; i++) for (let j = 0; j <= steps - i; j++) {
+      const u = i / steps, w = j / steps, q = 1 - u - w
+      const x = Math.floor((a[0] * q + b[0] * u + c[0] * w - lo[0]) / v), y = Math.floor((a[1] * q + b[1] * u + c[1] * w - lo[1]) / v), z = Math.floor((a[2] * q + b[2] * u + c[2] * w - lo[2]) / v)
+      // (kept inside the grid: a point on the shape's lowest face can come out a hair below it)
+      full[(Math.max(0, Math.min(z, nz - 1)) * ny + Math.max(0, Math.min(y, ny - 1))) * nx + Math.max(0, Math.min(x, nx - 1))] = 1
+    }
+  }
+  // sums: S at a corner is how many marked boxes lie below, behind and to the left of it
+  const sx = nx + 1, sy = ny + 1, S = new Uint32Array(sx * sy * (nz + 1))
+  for (let z = 1; z <= nz; z++) for (let y = 1; y <= ny; y++) { let row = 0; for (let x = 1; x <= nx; x++) { row += full[((z - 1) * ny + (y - 1)) * nx + (x - 1)]; S[(z * sy + y) * sx + x] = row + S[(z * sy + y - 1) * sx + x] + S[((z - 1) * sy + y) * sx + x] - S[((z - 1) * sy + y - 1) * sx + x] } }
+  // the sum at any place between corners, so that a block may lie anywhere and shade has no steps in it
+  const at = (x, y, z) => {
+    x = x < 0 ? 0 : x > nx ? nx : x; y = y < 0 ? 0 : y > ny ? ny : y; z = z < 0 ? 0 : z > nz ? nz : z
+    const x0 = Math.min(nx - 1, Math.floor(x)), y0 = Math.min(ny - 1, Math.floor(y)), z0 = Math.min(nz - 1, Math.floor(z)), fx = x - x0, fy = y - y0, fz = z - z0, o = (z0 * sy + y0) * sx + x0, o1 = o + sx * sy
+    const low = (S[o] * (1 - fx) + S[o + 1] * fx) * (1 - fy) + (S[o + sx] * (1 - fx) + S[o + sx + 1] * fx) * fy
+    const high = (S[o1] * (1 - fx) + S[o1 + 1] * fx) * (1 - fy) + (S[o1 + sx] * (1 - fx) + S[o1 + sx + 1] * fx) * fy
+    return low * (1 - fz) + high * fz
+  }
+  // how much surface is in a block of half-width r boxes about a place, as a share of one whole wall across it
+  const within = (cx, cy, cz, r) => {
+    const x0 = cx - r, x1 = cx + r, y0 = cy - r, y1 = cy + r, z0 = cz - r, z1 = cz + r
+    const sum = at(x1, y1, z1) - at(x0, y1, z1) - at(x1, y0, z1) - at(x1, y1, z0) + at(x0, y0, z1) + at(x0, y1, z0) + at(x1, y0, z0) - at(x0, y0, z0)
+    return sum / (4 * r * r)
+  }
+  const near = Math.max(1.5, SHADE_NEAR / v / 2), far = Math.max(3, SHADE_FAR / v / 2)
+  return (p, nrm) => {
+    const x = (p[0] - lo[0]) / v, y = (p[1] - lo[1]) / v, z = (p[2] - lo[2]) / v
+    // each block stands off the point's own face by a box and a half, so that a flat wall does not shade itself
+    const a = near + 1.5, b = far + 1.5
+    const close = within(x + nrm[0] * a, y + nrm[1] * a, z + nrm[2] * a, near), wide = within(x + nrm[0] * b, y + nrm[1] * b, z + nrm[2] * b, far)
+    return Math.min(1, 0.7 * Math.min(1, close) + 0.6 * Math.min(1, wide))
+  }
 }
 
 /* Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
@@ -206,11 +261,12 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
   tris.forEach((t, i) => { const q = pieceInfo[piece[i]] || (pieceInfo[piece[i]] = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], id: piece[i] }); for (const p of t.p) for (let k = 0; k < 3; k++) { if (p[k] < q.lo[k]) q.lo[k] = p[k]; if (p[k] > q.hi[k]) q.hi[k] = p[k] } })
   for (const q of pieceInfo) if (q) { const s = v3sub(q.hi, q.lo); q.long = s[0] >= s[1] && s[0] >= s[2] ? 0 : s[1] >= s[2] ? 1 : 2; q.size = s }
   const normals = tris.map(t => _triNormal(t.p))
+  const shadeAt = layers.some(l => l.needs === 'shade') ? _shadeField(tris) : null
 
   // ---- paint ----
-  const pixels = new Uint8ClampedArray(N * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, chipped: 0, rusted: 0, bare: 0 }
+  const pixels = new Uint8ClampedArray(N * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0 }
   const toScreen = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)
-  let sum = [0, 0, 0], count = 0, was = false, inward = 0
+  let sum = [0, 0, 0], count = 0, was = false, inward = 0, shadeTri = -1
   const last = [0, 0, 0], here = { convex: null, concave: null, near: null }
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const k = y * size + x, i = tri[k]
@@ -246,6 +302,8 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
         if (dy > 0.002 && dy < c.above && (qx - p[0]) * (qx - p[0]) + (qz - p[2]) * (qz - p[2]) < 0.008 * 0.008) c.above = dy
       }
     }
+    // shade is soft: along a row of the sheet it is worked out at every fourth point of a triangle, and kept between
+    if (shadeAt && (i !== shadeTri || (x & 3) === 0)) { c.shade = shadeAt(p, c.n); shadeTri = i }
     c.look = MATERIAL_LOOKS[c.mat] || MATERIAL_LOOKS.paint
     c.chipped = c.rusted = c.bare = 0
     c.look.paint(c)

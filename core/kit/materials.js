@@ -227,6 +227,17 @@ function soot({ from = 0, to = 1, amount = 0.5, part } = {}) {
 
 // ---- markings: what is written and drawn on things ----
 // Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+/* Baked light: soft shadow where little light of any kind gets in. In crevices and inward corners, at joints, in
+   the gap under a part, and under or behind anything bigger. The game's play pass casts no shadows; this is the
+   part of them that does not depend on where the light is, so it holds under any of the game's lights.
+   amount 0..1: how dark the most shut-in places are. */
+function shadowed({ amount = 0.5, part } = {}) {
+  return { kind: 'shadowed', needs: 'shade', part, amount, paint(c) {
+    // the grid's two looks, and closer than the grid can see: how near the next piece is
+    const tight = 1 - _step(0.004, 0.02, c.gap), k = 1 - amount * Math.min(1, c.shade + 0.35 * tight)
+    c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
+  } }
+}
 /* Quiet away from a line of sight, for something composed for one eye: a point is darkened and flattened by how far
    off the line from `from` along `ahead` it lies. Within `clear` degrees nothing changes; beyond `full` it is at its
    darkest. amount 0..1: how dark that is. except: parts left as they are. */

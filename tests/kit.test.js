@@ -286,6 +286,17 @@ module.exports = async t => {
     const heads = [K.rivets({ at: [[0.05, 0, 0.005]], radius: 0.008 })]
     const crown = p => Math.hypot(p[0] - 0.05, p[1]) < 0.004, rim = p => { const d = Math.hypot(p[0] - 0.05, p[1]); return d > 0.0062 && d < 0.0076 }
     t.ok('a rivet is a bright crown in a dark ring', mean('painted aluminium', heads, crown) > mean('painted aluminium', [], crown) * 1.5 && mean('aluminium', heads, rim) < mean('aluminium', [], rim) * 0.7 && Math.abs(mean('painted aluminium', heads, far) - mean('painted aluminium', [], far)) < 1e-9)
+    // baked light: a floor with a shelf 5 cm over one corner of it, and the same with a shelf of glass
+    {
+      const scene = material => K.join(K.box({ size: [1, 0.02, 1], at: [0, -0.01, 0] }).named('floor'), K.box({ size: [0.3, 0.02, 0.3], at: [0.35, 0.06, 0.35], material }).named('shelf'))
+      const read = (material, layers) => { const got = { under: [0, 0, 0], open: [0, 0, 0] }
+        K.paintSkin(scene(material), layers.concat({ kind: 'look', paint(c) { if (c.part !== 'floor' || c.n[1] < 0.9) return; const g = Math.hypot(c.p[0] - 0.35, c.p[2] - 0.35) < 0.08 ? got.under : c.p[0] < -0.3 && c.p[2] < -0.3 ? got.open : null; if (g) { g[0] += c.shade; g[1] += bright(c.col); g[2]++ } } }), { size: 256 })
+        return { under: got.under[0] / got.under[2], open: got.open[0] / got.open[2], underCol: got.under[1] / got.under[2], openCol: got.open[1] / got.open[2] } }
+      const lit = read('paint', [K.shadowed({ amount: 0.6 })]), plain = read('paint', []), glazed = read('glass', [K.shadowed({ amount: 0.6 })])
+      t.ok('a point under a shelf is shut in, a point in the open is not', lit.under > 0.4 && lit.open < 0.01, lit.under.toFixed(3) + ' ' + lit.open.toFixed(3))
+      t.ok('  baked light darkens the one and leaves the other', lit.underCol < plain.underCol * 0.8 && Math.abs(lit.openCol - plain.openCol) < 0.005, lit.underCol + ' of ' + plain.underCol)
+      t.ok('  glass casts none, and shade is only worked out when a layer asks', glazed.under < 0.01 && plain.under === 0, glazed.under + ' ' + plain.under)
+    }
     // quiet away from a line of sight: looking straight down at the plate from above `near`
     let partName = null; K.paintSkin(plate('paint'), [{ kind: 'look', paint(c) { partName = c.part } }], { size: 64 })
     const quiet = o => [K.dimmed(Object.assign({ from: [0.05, 0, 0.5], ahead: [0, 0, -1], clear: 3, full: 8, amount: 0.5 }, o))]

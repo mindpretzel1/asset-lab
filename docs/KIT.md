@@ -266,10 +266,17 @@ amount 0..1.
 
 Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
 
-### `dimmed({ from, ahead = [0, 0, 1], clear = 10, full = 40, amount = 0.6, except = [], part } = {})`
+### `shadowed({ amount = 0.5, part } = {})`
 
 ---- markings: what is written and drawn on things ----
 Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+Baked light: soft shadow where little light of any kind gets in. In crevices and inward corners, at joints, in
+the gap under a part, and under or behind anything bigger. The game's play pass casts no shadows; this is the
+part of them that does not depend on where the light is, so it holds under any of the game's lights.
+amount 0..1: how dark the most shut-in places are.
+
+### `dimmed({ from, ahead = [0, 0, 1], clear = 10, full = 40, amount = 0.6, except = [], part } = {})`
+
 Quiet away from a line of sight, for something composed for one eye: a point is darkened and flattened by how far
 off the line from `from` along `ahead` it lies. Within `clear` degrees nothing changes; beyond `full` it is at its
 darkest. amount 0..1: how dark that is. except: parts left as they are.
@@ -315,7 +322,18 @@ Wear is driven by the shape, read here once for every point:
   gap     how far to another piece (a joint is dark: no light gets in)
   above   how far below the nearest edge or seam straight above it (where drips and streaks run down)
   up      how much the surface faces up (where dust settles), and its height above the floor
+  shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
+          worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
 The materials and the kinds of wear themselves are in materials.js.
+
+### `SHADE_GRID`
+
+How shut in a point of a shape is, for baked soft shadow. The shape's surfaces are marked in a grid of small boxes
+(glass is left out: light goes through it), and the grid is summed so that "how much surface is in this block of
+space" is a few look-ups. A point is shut in if there is surface in the space its face looks into: close by (a
+crevice, a joint, the gap under a part) or further off (under or behind something bigger).
+No direction of light is in it: it says only where light of any kind has trouble getting to.
+-> (p, n) => 0 (open) .. 1 (shut in)
 
 ### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {})`
 
