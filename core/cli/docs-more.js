@@ -27,5 +27,16 @@ function kitDoc() {
   return out
 }
 
-const GENERATED = [['docs/KIT.md', kitDoc]]
+// ---- docs/SIZES.md: the everyday sizes and the scale figure's landmarks ----
+function sizesDoc() {
+  const K = require('./scope').loadLab(), m = v => v.toFixed(v < 0.2 ? 3 : 2)
+  let out = BANNER('core/scale/everyday.js and core/scale/mannequin.js') + '# Sizes\n\nHow big ordinary things of the 1940s are, and where the scale figure\'s bands sit. Metres.\nA reference dimension can cite a row by its key: `like: \'drum-height\'`.\n\n## Everyday sizes\n\n| key | size | usual range | trust | what was read | source |\n| --- | --- | --- | --- | --- | --- |\n'
+  for (const [k, e] of Object.entries(K.EVERYDAY)) out += '| ' + [k, m(e.value), e.range ? m(e.range[0]) + ' to ' + m(e.range[1]) : '', e.trust, e.note, e.source.join(', ')].join(' | ') + ' |\n'
+  out += '\n## The scale figure\n\nShares of stature, bare and barefoot (boots add 25 to 30 mm). The reasons for 1.74 m and 1.65 m are at the top of\n`core/scale/mannequin.js`.\n\n| landmark | share of stature | at ' + K.SOLDIER_HEIGHT + ' m | at ' + K.TURRET_GUNNER_HEIGHT + ' m |\n| --- | --- | --- | --- |\n'
+  for (const [k, v] of Object.entries(K.LANDMARKS)) out += '| ' + [k, v.toFixed(3), (v * K.SOLDIER_HEIGHT).toFixed(2), (v * K.TURRET_GUNNER_HEIGHT).toFixed(2)].join(' | ') + ' |\n'
+  out += '\n## Sources\n\n' + Object.entries(K.SIZE_SOURCES).map(([k, v]) => '- **' + k + '**: ' + v).join('\n') + '\n'
+  return out
+}
+
+const GENERATED = [['docs/KIT.md', kitDoc], ['docs/SIZES.md', sizesDoc]]
 module.exports = { GENERATED }
