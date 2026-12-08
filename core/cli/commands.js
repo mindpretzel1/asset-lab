@@ -26,8 +26,9 @@ function stateOf(a) {
 async function cached(name, key, make) {
   const file = 'out/' + name + '.png', stamp = path.join(ROOT, 'out', name + '.key'), print = build.fingerprint(key)
   if (fs.existsSync(path.join(ROOT, file)) && fs.existsSync(stamp) && fs.readFileSync(stamp, 'utf8') === print) return [file, false]
-  const { labPage, savePNG } = require('./page'), lab = await labPage()
-  savePNG(name, await make(lab)); fs.writeFileSync(stamp, print)
+  const { labPage, savePNG } = require('./page')
+  // a picture that is not drawn by the lab's own page (make takes no page) does not open it
+  savePNG(name, await make(make.length ? await labPage() : null)); fs.writeFileSync(stamp, print)
   return [file, true]
 }
 const sourcesOf = id => { const a = assetFolders().find(a => a.id === id); return a ? a.files.map(read) : [] }
@@ -82,4 +83,47 @@ function buildPage(a) {
   return 0
 }
 
-module.exports = { list, render, compare, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+// The game itself, in play: the frame as the game draws it, and the same moment with the asset at the gunner's eye.
+// The game plugin opens the game's own page for this (its `play`); the two pictures are set side by side there.
+async function inplay(a) {
+  const st = stateOf(a), p = require('./files').plugin()
+  if (!p || !p.play) throw new Error('the game plugin cannot open the game in play')
+  const W = a.small ? 640 : 960, H = W * 9 / 16, num = k => a[k] === undefined ? undefined : +a[k]
+  const o = { width: W, height: H, mission: num('mission') ? num('mission') - 1 : 0, seconds: num('seconds'), az: num('az'), el: num('el') }
+  const opt = { set: st.set, painting: !!a['with-painting'], guns: !!a['with-guns'] }
+  const name = 'inplay/' + st.asset + (a.small ? '.small' : '')
+  let said = ''
+  const [file, made] = await cached(name, ['inplay', st, o, opt, sourcesOf(st.asset), p.play.files.map(read)], async () => {
+    const play = await require(path.join(ROOT, p.play.module)).playPage(o)
+    try {
+      const before = await play.shot(), built = await play.put(st.asset, opt), after = await play.shot()
+      if (play.errors.length) throw new Error('the game\'s page reported: ' + play.errors.join('; '))
+      const i = play.info
+      const head = st.asset + ' in play: ' + built.triangles + ' triangles' + (built.sheet ? ', a ' + built.sheet + ' point sheet' : '') + '   mission ' + (o.mission + 1) + ' at ' + i.time + ' s, turret ' + i.az + ' round, ' + i.el + ' up   lens ' + i.fovY + ' degrees, near ' + i.near + ' m   game ' + p.gameCommit().slice(0, 7)
+      const r = await play.page.evaluate(sideBySide, [['data:image/png;base64,' + before.toString('base64'), 'data:image/png;base64,' + after.toString('base64')],
+        ['the game as it is', 'with ' + st.asset + (opt.painting ? ', under the painted interior' : ' in place of the painted interior') + (opt.guns ? ', the game\'s guns kept' : '')], head])
+      said = r.changed
+      return r.png
+    } finally { await play.close() }
+  })
+  const note = path.join(ROOT, 'out', name + '.txt')
+  if (made) fs.writeFileSync(note, said)
+  console.log(file + '  changed: ' + fs.readFileSync(note, 'utf8') + (made ? '' : '  (unchanged, not rendered again)'))
+  return 0
+}
+// runs in a page: pictures side by side under one heading, each with a caption. -> { png, changed: how much of the
+// second differs from the first }
+async function sideBySide([urls, captions, head]) {
+  const imgs = await Promise.all(urls.map(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u })))
+  const w = imgs[0].width, h = imgs[0].height, c = document.createElement('canvas'), FONT = '12px "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace'
+  c.width = w * imgs.length; c.height = 22 + h + 18
+  const g = c.getContext('2d'); g.fillStyle = '#15171a'; g.fillRect(0, 0, c.width, c.height); g.textBaseline = 'middle'
+  g.fillStyle = '#d9d5c7'; g.font = 'bold ' + FONT; g.fillText(head, 6, 11, c.width - 12); g.font = FONT
+  imgs.forEach((im, k) => { g.drawImage(im, k * w, 22); g.fillText(captions[k], k * w + 5, 22 + h + 9, w - 10) })
+  const a = g.getImageData(0, 22, w, h).data, b = g.getImageData(w, 22, w, h).data
+  let n = 0
+  for (let k = 0; k < a.length; k += 4) if (Math.max(Math.abs(a[k] - b[k]), Math.abs(a[k + 1] - b[k + 1]), Math.abs(a[k + 2] - b[k + 2])) > 12) n++
+  return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
+}
+
+module.exports = { list, render, compare, inplay, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
