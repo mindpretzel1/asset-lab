@@ -31,7 +31,8 @@ checks that need pictures; `--verbose` prints the passing ones too.
 - `run.js`: the command, and the two picture checks.
   - brightness: under the two hangar lights the asset is no darker or
     brighter than the hangar's own props, and does not burn out.
-  - seeds: seeds 1, 2 and 3 give visibly different pictures.
+  - seeds: seeds 1, 2 and 3 give visibly different pictures (a hero is
+    compared in the close-up view: its wear is fine).
 
 ## Hero assets
 

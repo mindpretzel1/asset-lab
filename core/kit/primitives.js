@@ -193,6 +193,44 @@ function dome({ radius, thick = 0.004, from = 0, to = 180, round = [0, 360], ope
   return new Shape(out)
 }
 
+// A tube with rings of round holes through its wall: a gun's cooling jacket, a heat shield, a strainer.
+// It stands along +y from y = 0. radius: of the outside. thick: the wall, inward. length.
+// holes: { across: a hole's diameter, round: how many to a ring, rings: how many rings, from: y of the first
+// ring's middle, pitch: ring to ring }. Alternate rings are turned half a step, as punched tube is. A hole has
+// eight sides, and the tube twice as many faces round as a ring has holes.
+function pierced({ radius, thick = 0.002, length, holes, colour = _PLAIN, material = 'paint' }) {
+  const N = holes.round, step = Math.PI / N, ri = radius - thick, h = holes.across / 2, half = holes.pitch / 2, out = [], sOut = _smoothGroup(), sIn = _smoothGroup()
+  if (h >= half || h >= radius * step) throw new Error('pierced: the holes are wider than the room between them')
+  const lo = holes.from - half, hi = holes.from + (holes.rings - 1) * holes.pitch + half
+  if (lo < -1e-9 || hi > length + 1e-9) throw new Error('pierced: the rings of holes run off the end of the tube')
+  const at = (r, angle, y) => [r * Math.cos(angle), y, r * Math.sin(angle)], away = m => [m[0], 0, m[2]], toward = m => [-m[0], 0, -m[2]]
+  // a plain length of tube, both skins
+  const plain = (y0, y1) => { if (y1 - y0 < 1e-9) return; for (let j = 0; j < 2 * N; j++) { const a = j * step, b = a + step
+    _quad(at(radius, a, y0), at(radius, b, y0), at(radius, b, y1), at(radius, a, y1), colour, material, sOut, out, away)
+    _quad(at(ri, a, y0), at(ri, b, y0), at(ri, b, y1), at(ri, a, y1), colour, material, sIn, out, toward) } }
+  const end = (y, facing) => { for (let j = 0; j < 2 * N; j++) { const a = j * step, b = a + step; _quad(at(radius, a, y), at(radius, b, y), at(ri, b, y), at(ri, a, y), colour, material, null, out, facing) } }
+  plain(0, lo); plain(hi, length); end(0, [0, -1, 0]); end(length, [0, 1, 0])
+  // one hole in its patch of wall. The patch is laid flat as [along the turn, along the tube] from the hole's
+  // middle: its outline has six corners (the neighbours above and below are half a step round), the hole eight.
+  const w = radius * step, outline = [[-w, -half], [0, -half], [w, -half], [w, half], [0, half], [-w, half]], rim = []
+  for (let k = 0; k < 8; k++) rim.push([h * Math.cos((k * 45 - 157.5) * DEG), h * Math.sin((k * 45 - 157.5) * DEG)])
+  const turn = p => (Math.atan2(p[1], p[0]) + 2 * Math.PI + 1e-9) % (2 * Math.PI)
+  const O = outline.slice().sort((p, q) => turn(p) - turn(q)), I = rim.slice().sort((p, q) => turn(p) - turn(q))
+  // the wall between the two outlines, as triangles: walk round both at once, always stepping the one that is behind
+  const between = []
+  for (let i = 0, j = 0; i < O.length || j < I.length;) {
+    const nextO = i < O.length ? turn(O[(i + 1) % O.length]) + (i + 1 === O.length ? 2 * Math.PI : 0) : Infinity, nextI = j < I.length ? turn(I[(j + 1) % I.length]) + (j + 1 === I.length ? 2 * Math.PI : 0) : Infinity
+    if (nextO <= nextI) { between.push([O[i % O.length], O[(i + 1) % O.length], I[j % I.length]]); i++ } else { between.push([O[i % O.length], I[(j + 1) % I.length], I[j % I.length]]); j++ }
+  }
+  for (let k = 0; k < holes.rings; k++) for (let i = 0; i < N; i++) {
+    const mid = (2 * i + (k % 2)) * step, y = holes.from + k * holes.pitch, on = (r, p) => at(r, mid + p[0] / radius, y + p[1])
+    for (const t of between) { _tri(on(radius, t[0]), on(radius, t[1]), on(radius, t[2]), colour, material, sOut, out, away); _tri(on(ri, t[0]), on(ri, t[1]), on(ri, t[2]), colour, material, sIn, out, toward) }
+    const bore = _smoothGroup(), centre = at(radius - thick / 2, mid, y)
+    for (let e = 0; e < 8; e++) { const p = I[e], q = I[(e + 1) % 8]; _quad(on(radius, p), on(radius, q), on(ri, q), on(ri, p), colour, material, bore, out, m => v3sub(centre, m)) }
+  }
+  return new Shape(out)
+}
+
 // A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
 function disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' }) {
   const n = v3norm(facing), u = v3perp(n), w = v3cross(n, u), out = [], smooth = _smoothGroup()

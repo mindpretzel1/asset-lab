@@ -38,6 +38,19 @@ module.exports = async t => {
   t.ok('lathe closes its ends', openEdges(K, can) === 0)
   t.ok('lathe: 12 sides, 2 ends', can.triangles === 12 * 2 + 12 * 2, can.triangles)
   t.ok('lathe faces outward', inward(K, can, [0, 0.15, 0]) === 0)
+  // a punched tube: closed, facing outward, and with holes one can see through
+  const tube = K.pierced({ radius: 0.024, thick: 0.002, length: 0.2, holes: { across: 0.016, round: 6, rings: 3, from: 0.05, pitch: 0.03 }, colour: grey })
+  t.ok('a pierced tube is closed', openEdges(K, tube) === 0)
+  t.ok('a pierced tube is one piece', K.pieces(tube).length === 1)
+  // a ray out from the axis at a ring's height, every 30 degrees: six of the twelve go out through a hole
+  const hits = (o, d) => tube.tris.some(tr => { const e1 = K.v3sub(tr.p[1], tr.p[0]), e2 = K.v3sub(tr.p[2], tr.p[0]), h = K.v3cross(d, e2), det = K.v3dot(e1, h)
+    if (Math.abs(det) < 1e-12) return false
+    const sv = K.v3sub(o, tr.p[0]), u = K.v3dot(sv, h) / det, q = K.v3cross(sv, e1), v = K.v3dot(d, q) / det
+    return u >= 0 && v >= 0 && u + v <= 1 && K.v3dot(e2, q) / det > 0 })
+  const through = Array.from({ length: 12 }, (_, k) => !hits([0, 0.05, 0], [Math.cos(k * Math.PI / 6 + 0.01), 0, Math.sin(k * Math.PI / 6 + 0.01)])).filter(Boolean).length
+  t.ok('a pierced tube has six holes in a ring that one can see out through', through === 6, through)
+  let threw = false; try { K.pierced({ radius: 0.024, length: 0.2, holes: { across: 0.04, round: 6, rings: 3, from: 0.05, pitch: 0.03 } }) } catch (e) { threw = true }
+  t.ok('pierced refuses holes wider than the room between them', threw)
   const canB = K.lathe({ profile: [[0.1, 0], [0.1, 0.3]], sides: 12, bevel: 0.01, colour: grey })
   t.ok('a bevelled lathe has more rings', canB.triangles > can.triangles)
   t.near('a bevel keeps the height', canB.bounds().size[1], 0.3, 1e-9)

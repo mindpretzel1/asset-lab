@@ -84,6 +84,7 @@ const MATERIAL_LOOKS = {
     polish(c, k) { _toward(c, _steelAt(c, 0.6), k * 0.4) } },
   parkerized: { note: 'steel with a phosphate finish, as on a gun: dull dark grey, wearing to brighter steel where it is handled', rusts: true,
     paint(c) { const v = Math.min(0.12, Math.max(0.035, _lum(c.tint))) * (0.85 + 0.3 * _cloud(c.p, 0.04, c.seed + 11) + 0.1 * _n(c.p[0] * 600, c.p[1] * 600, c.p[2] * 600, c.seed)); _set(c, v, v, v * 1.03) },
+    under(c) { return _steelAt(c, 0.3) },                                           // the finish is thin: knocked or rubbed, it is steel
     polish(c, k) { _toward(c, _steelAt(c, 0.3), k * 0.7) } },
   steel: { note: 'bare or tinned steel. Its colour only sets how dark it is: it stays grey so that it shines', rusts: true,
     paint(c) { const s = _steelAt(c, Math.min(0.6, Math.max(0.17, _lum(c.tint)))); _set(c, s[0], s[1], s[2]) },

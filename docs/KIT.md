@@ -127,6 +127,14 @@ other). round: [from, to] degrees round the axis (the whole turn unless given; 0
 openings: [{ from, to, round: [a, b] }] in the same angles: what is cut out. step: degrees to a face.
 faces: 'both', or 'inside' / 'outside' to build only that skin (the other is never seen).
 
+### `pierced({ radius, thick = 0.002, length, holes, colour = _PLAIN, material = 'paint' })`
+
+A tube with rings of round holes through its wall: a gun's cooling jacket, a heat shield, a strainer.
+It stands along +y from y = 0. radius: of the outside. thick: the wall, inward. length.
+holes: { across: a hole's diameter, round: how many to a ring, rings: how many rings, from: y of the first
+ring's middle, pitch: ring to ring }. Alternate rings are turned half a step, as punched tube is. A hole has
+eight sides, and the tube twice as many faces round as a ring has holes.
+
 ### `disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' })`
 
 A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
