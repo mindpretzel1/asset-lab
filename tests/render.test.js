@@ -20,11 +20,11 @@ module.exports = async t => {
   // ---- sheets and comparisons ----
   const T = 96, size = c => [c.width, c.height]
   const sheet = await lab.run((V, T) => { const c = V.sheet({ asset: 'fixture' }, { tile: T }); return [c.width, c.height] }, T)
-  t.ok('a contact sheet is nine labelled tiles', sheet[0] === 3 * T && sheet[1] === 40 + 3 * (T + 18), sheet.join('x'))
+  t.ok('a contact sheet is twelve labelled tiles', sheet[0] === 4 * T && sheet[1] === 40 + 3 * (T + 18), sheet.join('x'))
   const part = await lab.run((V, T) => { const c = V.sheet({ asset: 'fixture', part: 'handle', show: 'alone' }, { tile: T }); return [c.width, c.height] }, T)
-  t.ok('a part has a sheet of its own', part[0] === 3 * T)
+  t.ok('a part has a sheet of its own', part[0] === 4 * T)
   const old = await lab.run((V, T) => { const c = V.sheet({ asset: 'hangar-drum' }, { tile: T }); return [c.width, c.height] }, T)
-  t.ok('a hangar prop has a sheet', old[0] === 3 * T)
+  t.ok('a hangar prop has a sheet', old[0] === 4 * T)
   const cmp = await lab.run((V, T) => { const c = V.compare({ asset: 'hangar-crate' }, { asset: 'fixture' }, { tile: T }); return [c.width, c.height] }, T)
   t.ok('a comparison is two pictures and their difference, three views', cmp[0] === 3 * T && cmp[1] === 40 + 3 * (T + 18), cmp.join('x'))
   const none = await lab.run(V => { try { V.sheet({ asset: 'fixture', version: 'previous' }, { tile: 64 }); return '' } catch (e) { return e.message } })
@@ -61,7 +61,7 @@ module.exports = async t => {
   t.ok('an asset that ignores its seed is caught', !plain.seeds.pass && plain.brightness.pass, plain.seeds.summary)
   t.ok('a black block is caught as too dark', !black.brightness.pass && /dark/.test(black.brightness.findings[0].key), black.brightness.summary)
   t.ok('a white block is caught as too bright', !white.brightness.pass && /bright|clipped/.test(white.brightness.findings[0].key), white.brightness.summary)
-  for (const id of ['fixture', 'fixture-plain', 'fixture-black', 'fixture-white']) delete K.REGISTRY.assets[id]      // keep the tests' assets out of the library
+  for (const id of Object.keys(K.REGISTRY.assets).filter(id => id.startsWith('fixture'))) delete K.REGISTRY.assets[id]      // keep the tests' assets out of the library
 
 
   const { cached } = require('../core/cli/commands'), fs = require('fs'), path = require('path'), { ROOT } = require('../core/cli/files')
