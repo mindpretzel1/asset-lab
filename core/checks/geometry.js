@@ -290,12 +290,13 @@ function checkTriangles(shape, budgets, def, hero) {
 
 /* All of the above for one built shape. def: the asset as declared (its reference inside).
    A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
-   (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js.) */
+   (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js. What is allowed in one
+   pose only, '<pose>: <key>', likewise by checkPoses.) */
 function checkShape(shape, def, budgets, hero) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
   const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
-  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a))
+  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !inPose(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
 }
@@ -321,9 +322,12 @@ function checkFar(full, far, def, hero) {
 function checkPoses(shapes, def) {
   const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []), findings = []
   for (const { name, shape } of shapes) {
+    // a deviation may allow something in one pose only: '<pose>: <key>'
+    const own = allows.filter(a => a.startsWith(name + ': ')).map(a => a.slice(name.length + 2)), here = allows.concat(own), found = new Set()
     const ps = pieces(shape), meet = _meetings(ps)
-    for (const r of [checkAttached(ps, meet, allows), checkPoke(ps, meet, allows, shape.bounds().min[1])])
-      for (const f of r.findings) if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text })
+    for (const r of [checkAttached(ps, meet, here), checkPoke(ps, meet, here, shape.bounds().min[1])])
+      for (const f of r.findings) { found.add(f.key); if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text }) }
+    for (const a of own) if (!found.has(a)) findings.push({ key: 'stale: ' + name + ': ' + a, text: name + ': allowed but not found: ' + a })
   }
   return _result('poses', findings, shapes.length + ' poses (' + shapes.map(s => s.name).join(', ') + '): all hold together, nothing pokes through', [])
 }

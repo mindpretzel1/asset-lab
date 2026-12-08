@@ -266,6 +266,14 @@ amount 0..1.
 
 Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
 
+### `dimmed({ from, ahead = [0, 0, 1], clear = 10, full = 40, amount = 0.6, except = [], part } = {})`
+
+---- markings: what is written and drawn on things ----
+Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+Quiet away from a line of sight, for something composed for one eye: a point is darkened and flattened by how far
+off the line from `from` along `ahead` it lies. Within `clear` degrees nothing changes; beyond `full` it is at its
+darkest. amount 0..1: how dark that is. except: parts left as they are.
+
 ### `lettering({ text, at, across = [1, 0, 0], up = [0, 1, 0], height = 0.006, colour = [0.75, 0.74, 0.68], plate, part })`
 
 Lettering: a stencil, a placard, the name over a switch. Lines of capitals, painted on the surface that lies
@@ -451,7 +459,8 @@ budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
 
 All of the above for one built shape. def: the asset as declared (its reference inside).
 A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
-(What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js.)
+(What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js. What is allowed in one
+pose only, '<pose>: <key>', likewise by checkPoses.)
 
 ### `checkFar(full, far, def, hero)`
 

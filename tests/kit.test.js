@@ -286,6 +286,11 @@ module.exports = async t => {
     const heads = [K.rivets({ at: [[0.05, 0, 0.005]], radius: 0.008 })]
     const crown = p => Math.hypot(p[0] - 0.05, p[1]) < 0.004, rim = p => { const d = Math.hypot(p[0] - 0.05, p[1]); return d > 0.0062 && d < 0.0076 }
     t.ok('a rivet is a bright crown in a dark ring', mean('painted aluminium', heads, crown) > mean('painted aluminium', [], crown) * 1.5 && mean('aluminium', heads, rim) < mean('aluminium', [], rim) * 0.7 && Math.abs(mean('painted aluminium', heads, far) - mean('painted aluminium', [], far)) < 1e-9)
+    // quiet away from a line of sight: looking straight down at the plate from above `near`
+    let partName = null; K.paintSkin(plate('paint'), [{ kind: 'look', paint(c) { partName = c.part } }], { size: 64 })
+    const quiet = o => [K.dimmed(Object.assign({ from: [0.05, 0, 0.5], ahead: [0, 0, -1], clear: 3, full: 8, amount: 0.5 }, o))]
+    t.ok('dimming leaves what is on the line of sight and darkens what is off it', Math.abs(mean('paint', quiet(), near) - mean('paint', [], near)) < 1e-9 && mean('paint', quiet(), far) < mean('paint', [], far) * 0.6 && mean('paint', quiet(), far) > 0, mean('paint', quiet(), far) + ' of ' + mean('paint', [], far))
+    t.ok('  and leaves the parts it is told to', Math.abs(mean('paint', quiet({ except: [partName] }), far) - mean('paint', [], far)) < 1e-9)
     t.ok('the new metals have looks of their own', ['painted aluminium', 'aluminium', 'parkerized'].every(m => K.MATERIAL_LOOKS[m]))
   }
   {

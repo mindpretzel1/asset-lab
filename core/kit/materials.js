@@ -227,6 +227,22 @@ function soot({ from = 0, to = 1, amount = 0.5, part } = {}) {
 
 // ---- markings: what is written and drawn on things ----
 // Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+/* Quiet away from a line of sight, for something composed for one eye: a point is darkened and flattened by how far
+   off the line from `from` along `ahead` it lies. Within `clear` degrees nothing changes; beyond `full` it is at its
+   darkest. amount 0..1: how dark that is. except: parts left as they are. */
+function dimmed({ from, ahead = [0, 0, 1], clear = 10, full = 40, amount = 0.6, except = [], part } = {}) {
+  const a = v3norm(ahead)
+  return { kind: 'dimmed', part, amount, paint(c) {
+    if (except.includes(c.part)) return
+    const d = v3sub(c.p, from), len = v3len(d) || 1, off = Math.acos(Math.max(-1, Math.min(1, v3dot(d, a) / len))) / DEG
+    const k = _step(clear, full, off) * amount
+    if (k <= 0) return
+    // flatter: toward its own grey, then darker
+    const grey = 0.3 * c.col[0] + 0.59 * c.col[1] + 0.11 * c.col[2]
+    _toward(c, [grey * 0.6, grey * 0.62, grey * 0.6], k * 0.6)
+    c.col[0] *= 1 - k; c.col[1] *= 1 - k; c.col[2] *= 1 - k
+  } }
+}
 const _LETTERS = {
   A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30],
   E: [31, 16, 16, 30, 16, 16, 31], F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17],

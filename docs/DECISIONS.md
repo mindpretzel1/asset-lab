@@ -473,3 +473,30 @@ of its middle (window ring 10.2%, ribs and placards 6.6%, knees 6.5%, guns
 An eye that `plays` may cover no more of the frame and no more of its
 middle. An eye may also hold parts to a share of the frame (`shares`). The
 per-part middle rule is gone; the middle is still reported for every eye.
+
+### 2026-12-08: The turret has two compositions; the one played from is a stage set
+
+Accuracy serves the player (STYLE.md). The real ball cannot be played from:
+from any eye in it at least two thirds of the frame is covered. So the
+interior has a setting, `composition`. `as built` is the ball as it was,
+and everything in its reference is held to it; the authentic eye and the
+resting eye look at it. `at the sight` is a stage set for the eye named
+`sight`: a wider window, the front of the shell open between four ribs,
+the K-4 reduced to its glass, the guns drawn lower and further back, and
+nothing else built. Each difference is a deviation in the reference with
+its reason.
+
+It is laid out as the game's own painted view is (ribs, glass, the ring for
+the azimuth card), so that the game's reticle and card need not move, and
+it is held to what that view covers: it covers 26% of the frame against the
+painting's 29%, and 2.7% of its middle against 3.1%.
+
+The stage set is one asset with the real one, not a second asset: it shares
+the shell's and the guns' code, and is checked as a pose. An allowance may
+be for one pose only (`'<pose>: <key>'`).
+
+The guns fill about 4% of that frame. The 8 to 10% asked for cannot be had
+with guns of true size and spacing: their share is their thickness over
+their distance from the sight line. It would need jackets half as thick
+again, or guns so close together that their muzzles stand in the middle of
+the frame. Left as a decision.

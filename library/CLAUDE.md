@@ -63,6 +63,10 @@ describe it.
   draw the rib into the face's own outline.
 - A bracket to a thin wall ends inside the wall, square to it. One that
   arrives on a slant puts a corner out the far side.
+- A choice setting's values may be whole sets of measurements: the turret
+  interior's `composition` picks between the ball as built and a stage set
+  for one eye. Name the second one as a pose, so that it is checked too,
+  and record every difference as a deviation.
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
 
