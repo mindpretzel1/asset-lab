@@ -14,14 +14,20 @@ const LAB_HOST = (() => {
   let CUR = null                                     // the request being drawn, read by the wrapped game functions
 
   // ---- meshes: a lab Shape packed by the game's own builder, or a game builder as it is (shape.raw) ----
-  function upload(shape) {
+  // sheet: the asset's painted skin as a texture (from sheet() below). A corner with a place on it is drawn in the
+  // sheet's colours; one without (a mark) keeps its own colour and points at the sheet's white corner, as the game's do.
+  function upload(shape, sheet) {
     let d = shape.raw
     if (!d) {
-      const b = new MB(1), N = LAB.shapeNormals(shape)
-      shape.tris.forEach((t, i) => { const m = LAB.MATERIALS[t.mat].code; for (let k = 0; k < 3; k++) b.vtx(t.p[k], N[i][k], t.c[k], m) })
+      const b = new MB(1), N = LAB.shapeNormals(shape), white = [1, 1, 1]
+      shape.tris.forEach((t, i) => {
+        const look = LAB.MATERIALS[t.mat]
+        if (!look) throw new Error('the game plugin has no material "' + t.mat + '" (has: ' + Object.keys(LAB.MATERIALS).join(', ') + ')')
+        for (let k = 0; k < 3; k++) t.uv && sheet ? b.vtx(t.p[k], N[i][k], white, look.code, 1, .5, .5, t.uv[k][0], t.uv[k][1]) : b.vtx(t.p[k], N[i][k], t.c[k], look.code)
+      })
       d = b.d
     }
-    const mesh = mkMesh({ d }), buffers = [null, null]
+    const mesh = mkMesh({ d }, sheet || null), buffers = [null, null]
     gl.bindVertexArray(mesh.vao); buffers[0] = gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)
     // every triangle's three edges, for the wireframe
     const L = new Float32Array(d.length / VSZ * 6)
@@ -32,6 +38,18 @@ const LAB_HOST = (() => {
     return { mesh, d, lines: { vao, n: L.length / 3 }, buffers, id: ++upload.count }
   }
   upload.count = 0
+  // a painted skin as a texture, set up as the game sets up an aircraft's sheet (src/models/skin.js): colours as a
+  // screen shows them, shrunk copies for distance
+  function sheet(skin) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, skin.size, skin.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(skin.pixels.buffer, skin.pixels.byteOffset, skin.pixels.length))
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    if (ANISO) gl.texParameterf(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ANISO.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    return t
+  }
+  const freeSheet = t => gl.deleteTexture(t)
   function free(h) { gl.deleteVertexArray(h.mesh.vao); gl.deleteVertexArray(h.lines.vao); for (const b of h.buffers) gl.deleteBuffer(b) }
   // a game builder's triangles as the lab's own kind of shape, so that the same checks and views work on both
   function shapeOf(mb, part) {
@@ -160,7 +178,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     return { x: vdot(v, B[0]) / (z * k.tanY * aspect), y: vdot(v, B[1]) / (z * k.tanY), distance: vlen(v) }
   }
 
-  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, shapeOf, draw, ray, gameSpot, nearest: NEAR_LAB + 0.05,
+  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, nearest: NEAR_LAB + 0.05,
     addLight(l) { lights.push(l) },
     facts: () => ({ clutterTriangles: LAB_CLUTTER.length / VSZ / 3, lamps: HG_LMAX }) }
 })()

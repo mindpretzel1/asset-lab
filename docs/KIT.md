@@ -141,6 +141,11 @@ part, from and to (heights) say where they may fall. Refine first if the faces a
 A slow wander of every point by up to `amount` metres, with features about `scale` metres across:
 boards that are not quite flat, a drum that is not quite round.
 
+### `shape.trim({ below })`
+
+Cut off everything below a height and close the cut with a flat face: a leg's foot cut level with the floor.
+The cut must be through one simple outline (one leg, one post), so trim each before joining them.
+
 ## core/kit/surface.js
 
 Wear on the surface: what people notice. Two kinds.
@@ -167,10 +172,35 @@ Marks: `count` small crisp patches of `colour`, each about `size` across (a numb
 on: 'edges' (chipped paint: they sit on sharp edges) or 'faces' (stains, rust blooms, scuffs).
 part, from and to (heights) say where. core: a darker middle, as { colour, share }. Put marks last.
 
+## core/kit/materials.js
+
+Materials and wear: what paintSkin() paints with. A material is chosen where a shape is built
+(box({ material: 'wood', colour })) and gives every point its base look, using the colour as its tint.
+Wear is a list of layers an asset declares once, laid over the materials in order:
+  wear: s => [chips({ amount: s.wear }), rust({ amount: 0.6 }), streaks({}), dust({}), grime({})]
+Every layer is driven by the shape: see the top of skin.js for what a point knows about where it is.
+
+One rule comes from the game's shader and shapes all of this: only a neutral grey point of the sheet can shine
+(bare steel, tin, pale enamel, glass); anything coloured, very dark or very light is matt. So worn-through
+metal is painted grey and catches the light, and rust, dirt and dust are coloured and dull it.
+
+### `MATERIAL_LOOKS`
+
+The base materials. paint(c) sets c.col. under(c): what shows where the surface is chipped away (none: it does
+not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it.
+
+### `dust({ amount = 0.5, part } = {})`
+
+Dust settled on whatever faces up, thicker in the open, thin where things are handled. amount 0..1. 
+
+### `soot({ from = 0, to = 1, amount = 0.5, part } = {})`
+
+Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1. 
+
 ## core/kit/registry.js
 
 How asset files declare themselves, and how anything gets a Shape from them.
-  asset('enamel-mug', { about, status, settings, assemble })      in <asset>/asset.js
+  asset('enamel-mug', { about, status, settings, assemble, wear })   in <asset>/asset.js
   part('enamel-mug/cup', settings => Shape)                         one file per part
   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })

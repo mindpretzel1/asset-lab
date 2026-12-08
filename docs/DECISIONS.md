@@ -106,6 +106,10 @@ them, a few triangles each: chips, stains, rust blooms. Why: the game's
 props have no painted texture, so colour per point is all a prop has, and
 that is too coarse for a chip. Marks give crisp detail without a texture.
 
+Later the same day: an asset now has a painted texture after all (see
+"Surfaces: one painted skin for each asset"). Washes and marks stay; the
+five props use the skin for chips and rust.
+
 ### One renderer: the game's files, read at build time, with three seams
 
 The page holds 27 of the game's own source files (renderer, shaders, film
@@ -178,3 +182,55 @@ turret gunners in particular was found; 1.65 m is about the 15th percentile
 of AAF gunners measured in 1942, so the smaller figure is "a small gunner",
 not a documented average. Landmarks are from 4,000 USAF flyers measured in
 1950. Sources: `docs/SIZES.md`.
+
+### Surfaces: one painted skin for each asset
+
+Asked for during the round: the shapes were good, the surfaces flat. The
+game's hangar pass has one way to carry detail finer than a triangle: a
+texture on the mesh, which is how the aircraft get their skins. So an asset
+gets one sheet, painted by code from the shape (`core/kit/skin.js`), and the
+plugin hands it to the game as that texture. Why this and not a lab shader:
+the lab must show what the game will show, through the game's renderer.
+
+- The materials and the wear are a shared library (`core/kit/materials.js`),
+  not written into each prop.
+- Wear is placed by the shape, read once for every point of the sheet: how
+  far to an outward edge, to an inward corner, to another piece, how far
+  below an edge, which way it faces, how high it is.
+- The earlier washes (`surface.js`) stay. They colour corners of triangles,
+  and now tint the material under the skin.
+- Learned from the game's aircraft skin (`game:src/models/skin.js`):
+  wear in layers over a base, streaks that start at a seam and run one way,
+  chips that show the metal under the paint. Not copied: that painter is
+  written for one aircraft's panels.
+
+### What shines is the game's rule, and it limits the props
+
+The game's mesh shader lets a point reflect only if its texture colour is a
+neutral mid grey, and then as much as the material code allows. Found by
+reading `game:src/shaders/mesh.js` and proved by three tests. What follows:
+
+- Bare steel, tinplate and pale enamel are painted grey, and shine.
+- Brass, coloured enamel and anything dark or near white are matt.
+- The hangar's own props have no texture, so their material codes do
+  nothing. Worth telling the game's developer.
+- Worn spots are painted as bright grey metal so that they shine, and dirt
+  is brown so that it does not: that is how "polished where worn, matt where
+  dirty" is done here.
+
+The lab does not change the shader. A wider rule is the game's to decide.
+
+### Joints are painted dark
+
+The game's hangar light has no shading in corners, so two boards side by
+side read as one lit surface with a bright line where a bevel catches the
+lamp. The skin darkens every point within 5 mm of another piece. It is a
+painted shadow, the same in every light.
+
+### A piece is one thing for the checks and another for the skin
+
+The checks call triangles that share corners one piece: a nailed box is one
+object and must not be reported as boards poking through boards. The skin
+needs each board on its own (its own grain, a seam to its neighbour), so it
+joins triangles only across whole shared edges. One helper, one switch.
+

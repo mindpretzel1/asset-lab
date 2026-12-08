@@ -12,10 +12,17 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `join()`, and `shapeNormals()`, which makes the soft normals.
 - `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, and
   `rounded()` for paths. Bevels are built into `lathe()` and `box()`.
-- `deform.js`: `refine()`, `dent()`, `warp()`, as methods of a Shape.
+- `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.
 - `surface.js`: `grime()`, `rust()`, `mottle()` (soft washes of colour) and
   `marks()` (small crisp patches laid on the surface).
-- `measure.js`: `measure()`.
+- `measure.js`: `measure()`, and the geometry helpers the checks and the skin
+  share.
+- `materials.js`: `MATERIAL_LOOKS` (what each material looks like close up:
+  wood grain, enamel, painted steel) and the wear layers: `chips()`,
+  `streaks()`, `dust()`, `polish()`, `scuffs()`, `stains()`, `soot()`, and
+  the skin's own rust and grime.
+- `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
+  points square) and paints every point from where it lies on the model.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
   `makeRegistry()`, `runSource()`.
 
@@ -39,8 +46,31 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   That is what lets them run over a whole joined assembly.
 - `marks()` go last: they are laid on the surface as it is at that moment.
 
+## Surfaces: the painted skin
+
+An asset's look close up is not in its triangles. `paintSkin()` paints one
+sheet for the whole asset: each material's own look first, then the wear
+layers the asset lists under `wear`. Wear is placed by the shape: chips on
+outward edges, rust in chips and seams, dust on what faces up, grime in
+inward corners and near the floor, streaks below edges. A joint between two
+pieces is painted dark, because the game's light does not know it is there.
+
+- A piece, for the skin, is triangles that share whole edges. Model separate
+  things (each board, each nail) as separate blocks and the skin gives every
+  board its own grain and a dark seam between neighbours.
+- The colour given to a block tints its material. Bare `steel` and pale
+  `enamel` stay grey whatever the tint: see `plugins/forty-below/CLAUDE.md`.
+- A layer is a small object with a `paint(c)` function; `c` is the point
+  being painted (the list of what it holds is at the top of `skin.js`). A new
+  kind of wear is a new function in `materials.js`, about ten lines.
+
 ## Pitfalls
 
+- Painting a sheet takes one to three seconds. It is done once for each set
+  of settings and kept. An asset can ask for a smaller sheet (`skin: 256`)
+  or none (`skin: false`).
+- An outward edge within 6.5 mm of another piece counts as a seam: it does
+  not chip, and dirt reaches it. Leave real gaps real.
 - `refine()` multiplies triangles fast. Refine only the part that needs it,
   and only as fine as the dents or grime that follow.
 - A wash (`rust()`, `grime()`) is only as fine as the triangles under it.

@@ -1,5 +1,5 @@
 // How asset files declare themselves, and how anything gets a Shape from them.
-//   asset('enamel-mug', { about, status, settings, assemble })      in <asset>/asset.js
+//   asset('enamel-mug', { about, status, settings, assemble, wear })   in <asset>/asset.js
 //   part('enamel-mug/cup', settings => Shape)                         one file per part
 //   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 // A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
@@ -39,7 +39,8 @@ function makeRegistry() {
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
     settings: settingsOf,
     resolve,
-    // -> { shape, values (as given, with defaults), light (if the asset gives off light) }
+    // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear) }
+    // The skin is not painted here: paintSkin(shape, wear) does that, and only pictures need it.
     build(id, given) {
       const a = assets[id], { plain, built } = resolve(id, given), parts = {}
       for (const [name, f] of Object.entries(a.parts)) {
@@ -50,7 +51,7 @@ function makeRegistry() {
       let shape = a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
       if (!(shape instanceof Shape)) throw new Error(id + ': assemble did not return a Shape')
       if (a.rests !== false) shape = shape.settle()
-      return { shape, values: plain, light: a.light ? a.light(built) : null }
+      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [] }
     },
   }
 }

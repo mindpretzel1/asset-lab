@@ -70,3 +70,32 @@ Shape.prototype.warp = function ({ amount = 0.002, scale = 0.2, seed = 1 }) {
     return [p[0] + amount * (noise3(q, seed) * 2 - 1), p[1] + amount * (noise3(q, seed + 101) * 2 - 1), p[2] + amount * (noise3(q, seed + 202) * 2 - 1)]
   })
 }
+
+// Cut off everything below a height and close the cut with a flat face: a leg's foot cut level with the floor.
+// The cut must be through one simple outline (one leg, one post), so trim each before joining them.
+Shape.prototype.trim = function ({ below }) {
+  const keep = [], rim = []
+  let like = null
+  for (const t of this.tris) {
+    const up = t.p.map(p => p[1] >= below), n = up.filter(Boolean).length
+    if (n === 3) { keep.push(t); continue }
+    if (n === 0) continue
+    // turn the corners round so that the odd one out comes first; the order round the triangle stays the same
+    const lone = n === 1 ? up.indexOf(true) : up.indexOf(false), P = k => t.p[(lone + k) % 3], C = k => t.c[(lone + k) % 3]
+    const f1 = (below - P(0)[1]) / (P(1)[1] - P(0)[1]), f2 = (below - P(0)[1]) / (P(2)[1] - P(0)[1])
+    const p1 = v3lerp(P(0), P(1), f1), c1 = v3lerp(C(0), C(1), f1), p2 = v3lerp(P(0), P(2), f2), c2 = v3lerp(C(0), C(2), f2)
+    const add = (p, c) => keep.push(Object.assign({}, t, { p, c, n: undefined }))
+    if (n === 1) add([P(0), p1, p2], [C(0), c1, c2])
+    else { add([p1, P(1), P(2)], [c1, C(1), C(2)]); add([p1, P(2), p2], [c1, C(2), c2]) }
+    rim.push([p1, p2, c1]); like = like || t
+  }
+  if (rim.length) {
+    // the new face: a fan about the middle of the cut, looking down
+    const mid = v3scale(rim.reduce((s, e) => v3add(s, v3add(e[0], e[1])), [0, 0, 0]), 1 / (2 * rim.length)), smooth = _smoothGroup()
+    for (const [a, b, c] of rim) {
+      const down = v3cross(v3sub(a, mid), v3sub(b, mid))[1] < 0
+      keep.push(Object.assign({}, like, { p: down ? [mid, a, b] : [mid, b, a], c: [c, c, c], smooth, n: undefined, mark: false }))
+    }
+  }
+  return new Shape(keep)
+}

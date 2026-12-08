@@ -20,6 +20,9 @@ const LABVIEW = (() => {
     back: { yaw: 180, pitch: 3, zoom: 1 },
     top: { yaw: 0, pitch: 88, zoom: 1 },
     'close-up': { yaw: 30, pitch: 28, zoom: 2.2, rise: 0.78 },
+    // for judging surfaces: very near, on an upper edge and down by the floor
+    'material-high': { yaw: 38, pitch: 22, zoom: 4, rise: 0.86 },
+    'material-low': { yaw: 22, pitch: 8, zoom: 3.5, rise: 0.14 },
   }
   const fill = state => Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) })
 
@@ -38,22 +41,27 @@ const LABVIEW = (() => {
     let s = kept.get(key)
     if (s) { kept.delete(key); kept.set(key, s); return s }
     s = make(); kept.set(key, s)
-    if (kept.size > 14) { const [k0, old] = kept.entries().next().value; kept.delete(k0); for (const h of Object.values(old.meshes)) host.free(h) }
+    if (kept.size > 14) { const [k0, old] = kept.entries().next().value; kept.delete(k0); drop(old) }
     return s
   }
-  function withMeshes(shape, extra) {
-    const meshes = {}
-    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part) }
-    return Object.assign({ shape, meshes, bounds: shape.bounds(), parts: shape.parts() }, extra)
+  function withMeshes(shape, extra = {}) {
+    const meshes = {}, sheet = extra.skin ? host.sheet(extra.skin) : null
+    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part, sheet) }
+    return Object.assign({ shape, meshes, sheet, bounds: shape.bounds(), parts: shape.parts() }, extra)
   }
+  function drop(s) { for (const h of Object.values(s.meshes)) host.free(h); if (s.sheet) host.freeSheet(s.sheet) }
+  // forget everything built so far (the tests use it after changing what a material means)
+  function forget() { for (const s of kept.values()) drop(s); kept.clear() }
   function subject(state) {
     const old = legacy(state.asset)
     if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
     const reg = registryFor(state.asset, state.version)
     const values = reg.resolve(state.asset, state.set).plain
     return keep(JSON.stringify([state.asset, state.version, values]), () => {
-      const b = reg.build(state.asset, values)
-      return withMeshes(b.shape, { values, light: b.light, glow: b.light ? b.light.glow : undefined, def: reg.assets[state.asset] })
+      const b = reg.build(state.asset, values), def = reg.assets[state.asset]
+      // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
+      const painted = def.skin === false ? { shape: b.shape, skin: null } : K.paintSkin(b.shape, b.wear, { seed: values.seed, size: def.skin })
+      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def })
     })
   }
   function figure(kind, x) {
@@ -102,7 +110,13 @@ const LABVIEW = (() => {
   // a state as a picture of its own (a 2D canvas)
   function tile(state, w, h, o) {
     const c = canvasOf(w, h), g = c.getContext('2d')
-    if (state.game) {
+    if (state.view === 'skin') {
+      // the painted sheet itself, laid flat
+      const s = subject(fill(state))
+      g.fillStyle = '#2a2c30'; g.fillRect(0, 0, w, h)
+      if (s.skin) { const full = canvasOf(s.skin.size, s.skin.size); full.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(s.skin.pixels), s.skin.size, s.skin.size), 0, 0); g.drawImage(full, 0, 0, w, h) }
+      c.info = { subject: s }
+    } else if (state.game) {
       // the hangar menu's own frame at 16:9, and from it the square round the asset at one picture point per frame point
       const fw = Math.round(w * 10 / 3), fh = Math.round(fw * 9 / 16), f = frame(state, fw, fh, o)
       const spot = host.gameSpot(f.light, [0, f.subject.bounds.centre[1], 0], fw / fh)
@@ -125,14 +139,14 @@ const LABVIEW = (() => {
   const lightName = id => host.lights.find(l => l.id === id).label
 
   /* A contact sheet: labelled tiles of one asset or part.
-     o.tile: tile size in points (384 full, 192 small). o.tiles: [{ label, state changes }] to replace the usual nine. */
+     o.tile: tile size in points (384 full, 192 small). o.tiles: [{ label, state changes }] to replace the usual twelve. */
   function sheet(state, o = {}) {
-    const st = fill(state), T = o.tile || 384, cols = o.cols || 3
+    const st = fill(state), T = o.tile || 384, cols = o.cols || 4
     const usual = [
-      { label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'side', view: 'side' },
-      { label: 'top', view: 'top' }, { label: 'close-up', view: 'close-up' }, { label: 'beside a 1.74 m figure (bands: eye, elbow, waist, knee)', view: 'three-quarter', man: st.man === 'none' ? 'standing' : st.man },
-      { label: 'silhouette', view: 'three-quarter', mode: 'silhouette' }, { label: 'wireframe', view: 'three-quarter', mode: 'wire' },
-      { label: 'game distance', game: true },
+      { label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'side', view: 'side' }, { label: 'top', view: 'top' },
+      { label: 'close-up', view: 'close-up' }, { label: 'material, an upper edge', view: 'material-high' }, { label: 'material, by the floor', view: 'material-low' }, { label: 'the painted skin, laid flat', view: 'skin' },
+      { label: 'beside a 1.74 m figure (bands: eye, elbow, waist, knee)', view: 'three-quarter', man: st.man === 'none' ? 'standing' : st.man },
+      { label: 'silhouette', view: 'three-quarter', mode: 'silhouette' }, { label: 'wireframe', view: 'three-quarter', mode: 'wire' }, { label: 'game distance', game: true },
     ]
     const tiles = o.tiles || usual, rows = Math.ceil(tiles.length / cols), head = 40
     const c = canvasOf(cols * T, head + rows * (T + 18)), g = c.getContext('2d')
@@ -254,11 +268,11 @@ const LABVIEW = (() => {
       assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
       lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
-      views: Object.keys(VIEWS), mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
+      views: Object.keys(VIEWS).concat('skin'), mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
     }
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, scene, camera, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
     // for the command line: pictures as PNG data
     png: canvas => canvas.toDataURL('image/png') }
 })()

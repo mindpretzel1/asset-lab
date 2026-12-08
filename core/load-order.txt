@@ -10,6 +10,8 @@ core/kit/primitives.js
 core/kit/deform.js
 core/kit/surface.js
 core/kit/measure.js
+core/kit/materials.js
+core/kit/skin.js
 core/kit/registry.js
 core/scale/mannequin.js
 core/scale/everyday.js

@@ -122,4 +122,73 @@ module.exports = async t => {
   t.throws('an unknown setting is refused', () => R.build('thing', { hieght: 0.2 }))
   t.throws('an unknown choice is refused', () => R.build('thing', { paint: 'blue' }))
   t.ok('a switch can be turned off', R.build('thing', { lid: false }).shape.parts().join() === 'body')
+
+  {
+  // ---- trim: a foot cut level ----
+  const leg = K.rod({ path: [[0, -0.05, -0.03], [0, 0.5, 0.25]], section: [0.045, 0.022], across: [0, 0, 1] }).trim({ below: 0 })
+  t.near('a trimmed leg ends on the floor', leg.bounds().min[1], 0, 1e-9)
+  t.ok('  and is closed again', openEdges(K, leg) === 0)
+  t.ok('  with at least four corners on the floor', leg.tris.flatMap(t => t.p).filter(p => Math.abs(p[1]) < 1e-9).length >= 4)
+
+  // ---- the painted skin ----
+  const olive = K.colour('#4a5135'), block = K.box({ size: [0.3, 0.2, 0.2], bevel: 0.004, colour: olive, material: 'painted steel' })
+  const worn = [K.chips({ amount: 0.8 }), K.rust({ amount: 0.6 }), K.dust({ amount: 0.6 }), K.grime({ amount: 0.5 })]
+  const a = K.paintSkin(block, worn, { seed: 1, size: 128 }), again = K.paintSkin(block, worn, { seed: 1, size: 128 }), other = K.paintSkin(block, worn, { seed: 2, size: 128 })
+  const same = (x, y) => x.length === y.length && x.every((v, i) => v === y[i])
+  t.ok('every corner has a place on the sheet', a.shape.tris.every(q => q.uv && q.uv.every(u => u[0] >= 0 && u[0] <= 1 && u[1] >= 0 && u[1] <= 1)))
+  t.ok('the same seed paints the identical sheet', same(a.skin.pixels, again.skin.pixels))
+  t.ok('another seed paints another', !same(a.skin.pixels, other.skin.pixels))
+  t.ok('most of the sheet is used', a.skin.covered > 0.4, a.skin.covered.toFixed(2))
+  t.ok('the top left corner stays white, for marks', a.skin.pixels[0] === 255 && a.skin.pixels[1] === 255 && a.skin.pixels[2] === 255)
+  t.ok('the shape itself is not changed', a.shape.triangles === block.triangles && !block.tris[0].uv)
+  // the colour of the sheet at the middle of the largest face that looks a given way
+  const at = (r, facing) => {
+    let best = null, area = 0
+    for (const q of r.shape.tris) { const n = K.v3norm(K.v3cross(K.v3sub(q.p[1], q.p[0]), K.v3sub(q.p[2], q.p[0]))), ar = K.v3len(K.v3cross(K.v3sub(q.p[1], q.p[0]), K.v3sub(q.p[2], q.p[0]))); if (K.v3dot(n, facing) > 0.99 && ar > area) { area = ar; best = q } }
+    const u = (best.uv[0][0] + best.uv[1][0] + best.uv[2][0]) / 3, v = (best.uv[0][1] + best.uv[1][1] + best.uv[2][1]) / 3, k = (Math.floor(v * r.skin.size) * r.skin.size + Math.floor(u * r.skin.size)) * 4
+    return [r.skin.pixels[k], r.skin.pixels[k + 1], r.skin.pixels[k + 2]]
+  }
+  const sum = c => c[0] + c[1] + c[2]
+  const bare = K.paintSkin(block, [], { size: 128 }), dusty = K.paintSkin(block, [K.dust({ amount: 1 })], { size: 128 }), dirty = K.paintSkin(block, [K.grime({ amount: 1, floor: 0.3 })], { size: 128 })
+  t.ok('dust settles on what faces up', sum(at(dusty, [0, 1, 0])) > sum(at(bare, [0, 1, 0])) + 30, at(dusty, [0, 1, 0]) + ' against ' + at(bare, [0, 1, 0]))
+  t.ok('  and not on a side', same(at(dusty, [1, 0, 0]), at(bare, [1, 0, 0])))
+  t.ok('grime darkens a side near the floor', sum(at(dirty, [1, 0, 0])) < sum(at(bare, [1, 0, 0])) - 15)
+  // chips follow edges: count the points that turned grey (bare steel) on the whole sheet, and in the middle of a face
+  const chipped = K.paintSkin(block, [K.chips({ amount: 1 })], { size: 128 })
+  let grey = 0; for (let k = 0; k < chipped.skin.pixels.length; k += 4) if (Math.abs(chipped.skin.pixels[k] - chipped.skin.pixels[k + 1]) < 3 && Math.abs(chipped.skin.pixels[k + 1] - chipped.skin.pixels[k + 2]) < 3 && chipped.skin.pixels[k] > 100 && chipped.skin.pixels[k] < 250) grey++
+  t.ok('chips bare the steel somewhere', grey > 40, grey + ' grey points')
+  t.ok('  but not in the middle of a face', same(at(chipped, [1, 0, 0]), at(bare, [1, 0, 0])) && same(at(chipped, [0, 0, 1]), at(bare, [0, 0, 1])))
+  const boards = K.join(K.box({ size: [0.4, 0.02, 0.1], at: [0, 0.01, 0], material: 'wood', colour: K.colour('#a39274') }), K.box({ size: [0.4, 0.02, 0.1], at: [0, 0.01, 0.11], material: 'wood', colour: K.colour('#a39274') }))
+  const wood = K.paintSkin(boards, [], { size: 128 }), topY = boards.bounds().max[1], tops = wood.shape.tris.filter(q => q.p.every(p => Math.abs(p[1] - topY) < 1e-9))
+  const tone = q => { const u = (q.uv[0][0] + q.uv[1][0] + q.uv[2][0]) / 3, v = (q.uv[0][1] + q.uv[1][1] + q.uv[2][1]) / 3, k = (Math.floor(v * 128) * 128 + Math.floor(u * 128)) * 4; return wood.skin.pixels[k] }
+  t.ok('two boards of the same wood are not the same tone', Math.abs(tone(tops.find(q => q.p[0][2] < 0.055)) - tone(tops.find(q => q.p[0][2] > 0.055))) > 4)
+  // what the skin reads from the shape, against what a ruler says. A layer that only looks. (The sheet is painted
+  // a little way past each face's outline, so the tests keep to points that are on the face.)
+  const reads = (shape, expect) => { let worst = 0, n = 0; K.paintSkin(shape, [{ kind: 'look', paint(c) { const e = expect(c); if (e !== null) { worst = Math.max(worst, Math.abs(e.got - e.want)); n++ } } }], { size: 128 }); return { worst, n } }
+  const far = v => Math.min(0.03, v)
+  // a sharp box, on the floor: on a side face the nearest edge is the nearer of the face's four sides
+  const sharp = K.box({ size: [0.3, 0.2, 0.2] })
+  const onBox = reads(sharp, c => c.n[0] > 0.9 && c.p[1] > 0 && c.p[1] < 0.2 && Math.abs(c.p[2]) < 0.1 ? { got: c.edge, want: far(Math.min(c.p[1], 0.2 - c.p[1], 0.1 - Math.abs(c.p[2]))) } : null)
+  t.ok('the skin knows how far each point is from an edge (big faces)', onBox.n > 500 && onBox.worst < 1e-6, JSON.stringify(onBox))
+  // a finely turned cylinder: on the wall the nearest edge is the nearer rim (to half a millimetre: a point painted
+  // just past the side of its facet is a hair further from the rim)
+  const turned = K.lathe({ profile: [[0, 0], [0.1, 0], [0.1, 0.01], [0.1, 0.02], [0.1, 0.03], [0.1, 0.04], [0.1, 0.05], [0.1, 0.06], [0, 0.06]], sides: 48 })
+  const onWall = reads(turned, c => Math.abs(c.n[1]) < 0.1 && c.p[1] > 0 && c.p[1] < 0.06 ? { got: c.edge, want: far(Math.min(c.p[1], 0.06 - c.p[1])) } : null)
+  t.ok('  and from an edge (small faces)', onWall.n > 500 && onWall.worst < 5e-4, JSON.stringify(onWall))
+  // two blocks 2 mm apart: the faces that look at each other know it, the far faces do not
+  const twins = K.join(K.box({ size: [0.1, 0.1, 0.1], at: [-0.051, 0.05, 0] }), K.box({ size: [0.1, 0.1, 0.1], at: [0.051, 0.05, 0] }))
+  const inFace = c => c.p[1] > 0 && c.p[1] < 0.1 && Math.abs(c.p[2]) < 0.05
+  const facing = reads(twins, c => Math.abs(c.n[0]) > 0.9 && Math.abs(c.p[0]) < 0.0011 && inFace(c) ? { got: c.gap, want: 0.002 } : null), away = reads(twins, c => Math.abs(c.p[0]) > 0.1 && inFace(c) ? { got: c.gap, want: 0.03 } : null)
+  t.ok('  and how far it is to another piece', facing.n > 100 && facing.worst < 1e-6 && away.n > 100 && away.worst < 1e-6, JSON.stringify([facing, away]))
+  // the joint between them is painted dark, since the game's light does not know it is there
+  const joint = at(K.paintSkin(twins, [], { size: 128 }), [1, 0, 0]), open = at(K.paintSkin(K.box({ size: [0.1, 0.1, 0.1], at: [-0.051, 0.05, 0] }), [], { size: 128 }), [1, 0, 0])
+  t.ok('a face hard against another piece is in shadow', sum(joint) < sum(open) * 0.65, joint + ' against ' + open)
+  // two boards side by side: the edges between them are a seam and do not chip, the outer edges do
+  const pairOf = K.join(K.box({ size: [0.4, 0.02, 0.1], at: [0, 0.01, -0.0507], bevel: 0.0015, material: 'painted wood' }), K.box({ size: [0.4, 0.02, 0.1], at: [0, 0.01, 0.0507], bevel: 0.0015, material: 'painted wood' }))
+  let seamChips = 0, edgeChips = 0
+  K.paintSkin(pairOf, [K.chips({ amount: 1 }), { kind: 'look', paint(c) { if (c.up > 0.9 && c.chipped > 0.5) { if (Math.abs(c.p[2]) < 0.004) seamChips++; else if (Math.abs(c.p[2]) > 0.0967 && Math.abs(c.p[2]) < 0.1007) edgeChips++ } } }], { size: 256 })
+  t.ok('an edge that lies against another board does not chip', seamChips === 0 && edgeChips > 20, seamChips + ' at the seam, ' + edgeChips + ' at the outer edges')
+  t.throws('an unknown material is named', () => K.MATERIAL_LOOKS[block.tris[0].mat + 'x'].paint)
+  t.ok('every material has a note', Object.values(K.MATERIAL_LOOKS).every(l => l.note && l.paint))
+  }
 }
