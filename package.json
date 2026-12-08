@@ -1,0 +1,9 @@
+{
+  "name": "asset-lab",
+  "private": true,
+  "description": "A lab where 3D assets made by code are built, viewed, measured and reviewed.",
+  "scripts": {
+    "test": "node lab.js test",
+    "build": "node lab.js build"
+  }
+}

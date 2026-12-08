@@ -1,0 +1,3 @@
+# renders, caches and the page the command line builds for itself: never committed, never read by a session
+out/
+node_modules/
