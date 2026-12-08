@@ -8,6 +8,7 @@ const COMMANDS = {
   check: { args: '[<asset> ...] [--geometry]', does: 'the checks: one line per asset, details on failure', run: a => require('./core/cli/commands').check(a) },
   build: { args: '[--check]', does: 'write asset-lab.html, the page (--check: only say whether it is up to date)', run: a => require('./core/cli/commands').build(a) },
   docs: { args: '[--check]', does: 'write the generated docs (--check: only say whether they are up to date)', run: a => require('./core/cli/docs').command(a) },
+  status: { args: '<asset> <draft|approved|rejected>', does: "set an asset's review status in its asset.js", run: a => require('./core/cli/docs-more').status(a) },
   test: { args: '[<name> ...]', does: 'the tests in tests/ (all of them without a name)', run: a => require('./tests/run').run(a) },
 }
 

@@ -110,7 +110,7 @@ function checkDocs() {
       if (!r) { problems.push(at + ' has no reference/reference.js'); continue }
       if (!r.dimensions || !r.dimensions.length) problems.push(at + ': the reference has no dimensions')
       const sources = (r.sources || []).length
-      for (const dim of r.dimensions || []) if (!(dim.like || (dim.source >= 1 && dim.source <= sources))) problems.push(at + ': dimension "' + dim.what + '" has no source')
+      for (const dim of r.dimensions || []) if (!(dim.like || dim.landmark || (dim.source >= 1 && dim.source <= sources))) problems.push(at + ': dimension "' + dim.name + '" has no source')
       for (const ph of r.photos || []) {
         if (!exists(at + '/reference/' + ph.file)) problems.push(at + ': photo ' + ph.file + ' is not in reference/')
         for (const k of ['shows', 'date', 'rights', 'source']) if (!ph[k]) problems.push(at + ': photo ' + ph.file + ' has no ' + k)
