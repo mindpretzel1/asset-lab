@@ -22,6 +22,7 @@ function geometry(K, id) {
     }
   }
   first.push(...K.checkVersions((set, o) => K.buildAsset(id, set, o), def, K.HERO_BUDGETS))
+  if (def.sits) { const b = K.buildAsset(id); first.push(K.checkSits(b.shape, b.sits, def)) }
   return first
 }
 

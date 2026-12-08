@@ -348,3 +348,39 @@ The sheet's patches are now packed with a skyline packer instead of in rows.
 The round 1 props gained 3 to 8% in fineness from it; their sheets are laid
 out differently than before, so a comparison with their previous version
 shows small differences all over.
+
+### A part file may hold the parts that share its measurements
+
+The rule was one file for each part, named after the part. The turret's
+interior has 23 parts; the shell, its panes and its ribs are built from one
+list of openings, and three files could not share it. Now a file is named
+after a part it declares (a dash for a space) and may hold others that
+belong with it. Measurements that parts in different files share go in the
+asset's `layout`, which every part receives beside the settings. Why: one
+fact in one place matters more than one part in one file.
+
+### A man who sits in an asset is part of its checks
+
+An asset may say where a man's joints are when he uses it (`sits`).
+`node lab.js check` then holds the pose to the scale figure's own limb
+lengths (within 6%; the trunk may be up to 15% shorter, for a curled back)
+and looks for 15 mm of give round every limb. Why: "a 1.65 m gunner fits"
+is a claim about numbers, and a picture of a figure in a seat can be made to
+look right with limbs of any length. The figure is still a lab tool: the
+game shows no people.
+
+### Rivets, writing and dials are paint
+
+`rivets()`, `lettering()` and `dial()` paint onto the sheet. Why: the game
+bakes one sheet per asset, a few hundred rivet heads as shapes would cost
+thousands of triangles and as many pieces to check, and at arm's length a
+7 mm head is a few points across either way. What is lost: a head has no
+edge against the sky and takes no highlight of its own.
+
+### The quick sheet scales with the asset
+
+A `quick` picture painted every asset at 256 points square. The turret's
+interior has 171 pieces; at 256 its patches ran together, colours bled and
+the glass stopped being glass. Quick is now a quarter of the asset's own
+sheet each way, and never under 256.
+

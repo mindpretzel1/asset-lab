@@ -228,13 +228,18 @@ function checkFloor(shape, def, allows) {
   return _result('floor', findings, 'stands on the floor, its middle ' + (margin > 0 && margin < Infinity ? _mm(margin) : '0 mm') + ' inside its footing', allows)
 }
 
+// where two pieces are, for a finding in an asset of many pieces: the middle of each one's box, in metres
+function _where(X, Y) {
+  const mid = P => '[' + [0, 1, 2].map(k => ((P.box[k] + P.box[k + 3]) / 2).toFixed(2)).join(', ') + ']'
+  return ' (the piece at ' + mid(X) + ' through the one at ' + mid(Y) + ')'
+}
 // Nothing goes in one side of another piece and out the other, and no two pieces share a face.
 function checkPoke(ps, meet, allows, floor = 0) {
   const findings = [], seen = new Set(), add = (key, text) => { if (!seen.has(key)) { seen.add(key); findings.push({ key, text }) } }
   for (const m of meet) {
     const A = ps[m.i], B = ps[m.j]
-    if (m.through[0]) add('poke: ' + A.part + ' > ' + B.part, A.part + ' goes right through ' + B.part + ': it shows on ' + m.through[0] + ' sides of it')
-    if (m.through[1]) add('poke: ' + B.part + ' > ' + A.part, B.part + ' goes right through ' + A.part + ': it shows on ' + m.through[1] + ' sides of it')
+    if (m.through[0]) add('poke: ' + A.part + ' > ' + B.part, A.part + ' goes right through ' + B.part + ': it shows on ' + m.through[0] + ' sides of it' + _where(A, B))
+    if (m.through[1]) add('poke: ' + B.part + ' > ' + A.part, B.part + ' goes right through ' + A.part + ': it shows on ' + m.through[1] + ' sides of it' + _where(B, A))
     if (!m.touch) continue
     const shared = _sharedFaces(A, B, floor) + _sharedFaces(B, A, floor)
     if (shared) { const pair = [A.part, B.part].sort(); add('flicker: ' + pair[0] + ' + ' + pair[1], pair[0] + ' and ' + pair[1] + ' have faces in the same plane, one over the other (' + shared + ' triangles): they would flicker') }
@@ -320,6 +325,43 @@ function checkPoses(shapes, def) {
       for (const f of r.findings) if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text })
   }
   return _result('poses', findings, shapes.length + ' poses (' + shapes.map(s => s.name).join(', ') + '): all hold together, nothing pokes through', [])
+}
+
+/* Does a man fit? An asset that is sat in gives a pose (`sits`: see `sitter()`); this holds the pose to the figure's
+   own proportions and looks for room round every limb. A limb may press SQUEEZE into what it is not meant to
+   touch (clothes and flesh give); the trunk may be shorter than standing, because a curled back is. */
+const SITS_FIT = 0.06         // a limb's length in the pose may be this far from the figure's
+const SITS_CURL = 0.15        // and the trunk this much shorter
+const SITS_SQUEEZE = 0.015
+function checkSits(shape, pose, def) {
+  const findings = [], rows = sitterFit(pose), mm = v => (v * 1000).toFixed(0) + ' mm', allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || [])
+  for (const r of rows) {
+    const trunk = /trunk/.test(r.name), ok = r.off <= SITS_FIT && r.off >= -(trunk ? SITS_CURL : SITS_FIT)
+    if (!ok) findings.push({ key: 'sits: ' + r.name, text: 'his ' + r.name + ' would have to be ' + r.length.toFixed(3) + ' m; a man of ' + pose.stature + ' m has ' + r.expected.toFixed(3) + ' m (' + (r.off > 0 ? '+' : '') + (r.off * 100).toFixed(0) + '%)' })
+  }
+  // room: points every 3 cm along each limb, and the nearest surface he is not meant to touch
+  const touches = new Set(pose.touches || []), tris = shape.tris.filter(t => !touches.has(t.part) && !t.mark)
+  const boxes = tris.map(t => _box(t.p, 0))
+  let tightest = { room: Infinity }
+  for (const l of sitterLimbs(pose)) {
+    const n = Math.max(1, Math.ceil(v3dist(l.a, l.b) / 0.03))
+    let worst = { room: Infinity }
+    for (let i = 0; i <= n; i++) {
+      const p = v3lerp(l.a, l.b, i / n), reach = l.radius + 0.05
+      let d = reach * reach, part = null
+      tris.forEach((t, k) => {
+        const b = boxes[k]
+        if (p[0] < b[0] - reach || p[0] > b[3] + reach || p[1] < b[1] - reach || p[1] > b[4] + reach || p[2] < b[2] - reach || p[2] > b[5] + reach) return
+        const e = _d2(p, _nearOnTri(p, t.p)); if (e < d) { d = e; part = t.part }
+      })
+      if (part && Math.sqrt(d) - l.radius < worst.room) worst = { room: Math.sqrt(d) - l.radius, part, limb: l.name }
+    }
+    if (worst.room < tightest.room) tightest = worst
+    if (worst.room < -SITS_SQUEEZE) findings.push({ key: 'sits: ' + l.name + ' > ' + worst.part, text: 'his ' + l.name + ' is ' + mm(-worst.room) + ' into the ' + worst.part })
+  }
+  const worstLimb = rows.reduce((a, r) => Math.abs(r.off) > Math.abs(a.off) ? r : a)
+  return _result('sits', findings, 'a ' + pose.stature + ' m man fits: every limb within ' + (Math.max(...rows.map(r => Math.abs(r.off))) * 100).toFixed(0) + '% of his own (' + worstLimb.name + ' ' + (worstLimb.off > 0 ? '+' : '') + (worstLimb.off * 100).toFixed(0) + '%)'
+    + (tightest.room < 0.05 ? ', tightest at the ' + tightest.part + ' (' + (tightest.room < 0 ? mm(-tightest.room) + ' into it' : mm(tightest.room) + ' clear') + ', ' + tightest.limb + ')' : ', 50 mm clear everywhere'), allows)
 }
 
 // The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.

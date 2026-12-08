@@ -4,7 +4,10 @@
   1.74 m tall with dark bands at the eye, elbow, waist and knee; a seated
   one; and a smaller seated one (1.65 m) for the ball turret. `landmark()`
   gives the height of a band. It is a lab tool and never ships: the game
-  shows no people.
+  shows no people. `sitter()` draws a figure through the joints an asset
+  gives (a gunner curled in his turret), `sitterLimbs()` gives his limbs
+  as rounded sticks and `sitterFit()` measures them against `SITTER_LIMBS`,
+  the standing figure's own proportions.
 
 - `everyday.js`: `EVERYDAY`, the table of ordinary sizes (a chair seat, a
   door, a drum, a rifle), each with where it was read and how far to trust

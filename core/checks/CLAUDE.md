@@ -20,6 +20,11 @@ checks that need pictures; `--verbose` prints the passing ones too.
     full version.
   - poses (`checkPoses()`): attached and poke-through again, in every
     position the asset names for its moving parts.
+  - sits (`checkSits()`): for an asset a man sits in. His limbs in the pose
+    the asset gives are as long as the scale figure's own, and nothing he
+    is not meant to touch is pressed more than 15 mm into him.
+  A poke-through finding says where the two pieces are: an asset of a
+  hundred pieces has many with the same part name.
 - `eye.js`: for an asset with an eye. `eyeReport()` says how much of the
   game's frame each part fills, where, how sharp its sheet is there, and
   what the camera's near plane cuts open. `checkEye()` is the check.

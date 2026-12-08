@@ -313,3 +313,24 @@ function oil({ at, reach = 0.05, amount = 0.6, part }) {
     if (k > 0) _toward(c, [0.012, 0.01, 0.007], clamp01(k) * 0.85)
   } }
 }
+/* Rivets and screw heads: small round heads painted on, each a dark ring round a paler middle. Paint, not shape:
+   at arm's length a 7 mm head is a dot, and a few hundred of them would cost a few thousand triangles.
+   at: a list of points on the surface. radius: of a head, in metres. */
+function rivets({ at, radius = 0.0035, part }) {
+  const cell = radius * 2, grid = new Map(), key = (i, j, k) => i + ',' + j + ',' + k, of = v => Math.floor(v / cell)
+  // each head is filed under its own box and the 26 round it, so that a point looks in one box only
+  for (const p of at) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+    const id = key(of(p[0]) + i, of(p[1]) + j, of(p[2]) + k), list = grid.get(id)
+    if (list) list.push(p); else grid.set(id, [p])
+  }
+  return { kind: 'rivets', part, paint(c) {
+    const list = grid.get(key(of(c.p[0]), of(c.p[1]), of(c.p[2])))
+    if (!list) return
+    let near = Infinity
+    for (const p of list) near = Math.min(near, (c.p[0] - p[0]) ** 2 + (c.p[1] - p[1]) ** 2 + (c.p[2] - p[2]) ** 2)
+    if (near > radius * radius) return
+    if (near > radius * radius * 0.5) _toward(c, [0.015, 0.014, 0.012], 0.6)                  // the shadowed edge of the head, and the dirt round it
+    else if (c.look.polish) c.look.polish(c, 0.75)                                         // its crown, where paint wears through first
+    else _set(c, Math.min(1, c.col[0] * 1.3 + 0.02), Math.min(1, c.col[1] * 1.3 + 0.02), Math.min(1, c.col[2] * 1.3 + 0.02))
+  } }
+}

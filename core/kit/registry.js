@@ -12,11 +12,17 @@
 //   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
 //   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
 //                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
+//   layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
+//                  openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
+//                  beside the settings. They are not settings: nobody turns them, and a setting of the same
+//                  name wins.
 //   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
 //                  was built, and the floor check is not run.
 //   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
 //                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
 //                  game's own lens. May be a function of the settings.
+//   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
+//                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
 const STATUSES = ['draft', 'approved', 'rejected']
 const SEED_SETTING = { default: 1, min: 1, max: 99, step: 1, note: 'which dents, chips and rust: same seed, same object' }
@@ -57,7 +63,7 @@ function makeRegistry() {
     //      eye (if it has one) }
     // The skin is not painted here: paintSkin(shape, wear) does that, and only pictures need it.
     build(id, given, { far = false } = {}) {
-      const a = assets[id], { plain, built } = resolve(id, given), parts = {}
+      const a = assets[id], r = resolve(id, given), plain = r.plain, built = a.layout ? Object.assign({}, a.layout, r.built) : r.built, parts = {}
       if (far && !a.far) throw new Error(id + ' has no far version')
       if (!far) for (const [name, f] of Object.entries(a.parts)) {
         const s = f(built)
@@ -69,7 +75,7 @@ function makeRegistry() {
       if (a.rests !== false) shape = shape.settle()
       const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye
       return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
-        eye: eye ? { at: eye.at, ahead: v3norm(eye.ahead || [0, 0, 1]) } : null }
+        eye: eye ? { at: eye.at, ahead: v3norm(eye.ahead || [0, 0, 1]) } : null, sits: a.sits ? a.sits(built) : null }
     },
   }
 }
