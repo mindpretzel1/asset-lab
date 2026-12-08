@@ -12,15 +12,17 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   fault it is for; the everyday table is complete. No browser.
 - `plugin.test.js`: the game's files are in the page unchanged, every light
   draws, the same state gives the identical picture, the hangar's props
-  build, and the plugin's notes about the game are still true.
+  build, and the plugin's notes about the game are still true. It also opens
+  the game itself in play, puts a lab asset at the gunner's eye and takes it
+  out again.
 - `render.test.js`: sheets, comparisons, links, picking, numbers from
   pictures, the scale figure, and the two checks that look at pictures.
 - `assets.test.js`: every asset in the library passes every check, and every
   choice of every setting still builds.
 - `page.test.js`: the page with its controls, driven as a person would: the
   tree, turning and picking, settings, the tabs, comparing, saving, links.
-- `fixture.js`: a small asset the picture tests give to the page. Not in the
-  library.
+- `fixture.js`: small assets the picture tests give to the page, one of them
+  a room seen from inside. Not in the library.
 
 `plugin`, `render`, `assets` and `page` need the game's checkout and
 Chromium. Without the

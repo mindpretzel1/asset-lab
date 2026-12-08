@@ -4,7 +4,9 @@
 //
 // state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin, game: bool,
-//          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] } }
+//          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out] }
+// Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
+// is: 'eye' is the game's own camera in play, at that eye; 'eye-close' looks from the eye at the selected part.
 // One more thing is not part of what is seen, only of how finely: quick: true paints a small skin, for a picture
 // that must come at once (a slider being dragged). It is never written into a link.
 const LABVIEW = (() => {
@@ -12,7 +14,7 @@ const LABVIEW = (() => {
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
   for (const a of DATA.assets) for (const f of a.files) K.runSource(K, DATA.sources[f], f)
 
-  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null }
+  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null }
   // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
   // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top)
   const VIEWS = {
@@ -49,8 +51,9 @@ const LABVIEW = (() => {
   }
   function withMeshes(shape, extra = {}) {
     const meshes = {}, sheet = extra.skin ? host.sheet(extra.skin) : null
-    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part, sheet) }
-    return Object.assign({ shape, meshes, sheet, bounds: shape.bounds(), parts: shape.parts() }, extra)
+    const glass = {}
+    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part, sheet); glass[p] = !shape.raw && part.tris.every(t => t.mat === 'glass') }
+    return Object.assign({ shape, meshes, glass, sheet, bounds: shape.bounds(), parts: shape.parts() }, extra)
   }
   function drop(s) { for (const h of Object.values(s.meshes)) host.free(h); if (s.sheet) host.freeSheet(s.sheet) }
   // forget everything built so far (the tests use it after changing what a material means)
@@ -64,7 +67,9 @@ const LABVIEW = (() => {
       const b = reg.build(state.asset, values), def = reg.assets[state.asset]
       // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
       const painted = def.skin === false ? { shape: b.shape, skin: null } : K.paintSkin(b.shape, b.wear, { seed: values.seed, size: state.quick ? QUICK_SKIN : def.skin })
-      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def })
+      // one that does not stand on the floor is hung so that its lowest point just clears it
+      const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
+      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, lift })
     })
   }
   function figure(kind, x) {
@@ -74,7 +79,8 @@ const LABVIEW = (() => {
   // ---- what is in the picture, and what the camera frames ----
   function scene(state) {
     const s = subject(state), part = state.part && s.parts.includes(state.part) ? state.part : null
-    const items = s.parts.filter(p => !part || p === part || state.show === 'ghost').map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part }))
+    const hidden = state.hide || []
+    const items = s.parts.filter(p => (!part || p === part || state.show === 'ghost') && !(hidden.includes(p) && p !== part)).map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part, glass: s.glass[p] }))
     let focus = part ? s.shape.only(part).bounds() : s.bounds
     if (state.man !== 'none') {
       // the figure stands beside the asset, a hand's breadth clear of it
@@ -98,6 +104,18 @@ const LABVIEW = (() => {
     return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY }
   }
 
+  // the camera of the two views from the asset's eye
+  const fromEye = state => !state.cam && (state.view === 'eye' || state.view === 'eye-close')
+  function eyeCamera(state, sc, aspect) {
+    const e = sc.s.eye, L = host.eye
+    if (!e) throw new Error(state.asset + ' has no eye: the view from the eye needs  eye: { at, ahead }  in its asset.js')
+    if (state.view === 'eye') return { pos: e.at, at: K.v3add(e.at, e.ahead), tanY: L.tanY, near: L.near }
+    // toward the selected part (or the middle of the whole), through a lens that just holds it
+    const f = sc.focus, d = K.v3dist(f.centre, e.at), R = K.v3len(f.size) / 2
+    return { pos: e.at, at: f.centre, tanY: Math.min(L.tanY, R * 1.1 / Math.max(d, 1e-3) / Math.min(1, aspect)), near: L.near }
+  }
+  const cameraFor = (state, sc, aspect, focus) => fromEye(state) ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect)
+
   // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture
   function camOf(state) {
     const st = fill(state)
@@ -114,8 +132,8 @@ const LABVIEW = (() => {
     const st = fill(state), sc = scene(st)
     if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
     const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
-    const cam = game ? 'game' : camera(st, o.focus || sc.focus, width / height)
-    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow,
+    const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus)
+    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift,
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
     return { subject: sc.s, focus: sc.focus, camera: cam, light }
   }
@@ -152,7 +170,9 @@ const LABVIEW = (() => {
   const lightName = id => host.lights.find(l => l.id === id).label
 
   /* A contact sheet: labelled tiles of one asset or part.
-     o.tile: tile size in points (384 full, 192 small). o.tiles: [{ label, state changes }] to replace the usual twelve. */
+     o.tile: tile size in points (384 full, 192 small). o.tiles: [{ label, state changes }] to replace the usual twelve;
+     an asset can name its own in asset.js (sheet: [...]). An asset with an eye gets one wide picture first: the
+     game's own frame from that eye. */
   function sheet(state, o = {}) {
     const st = fill(state), T = o.tile || 384, cols = o.cols || 4
     const usual = [
@@ -161,10 +181,13 @@ const LABVIEW = (() => {
       { label: 'beside a 1.74 m figure (bands: eye, elbow, waist, knee)', view: 'three-quarter', man: st.man === 'none' ? 'standing' : st.man },
       { label: 'silhouette', view: 'three-quarter', mode: 'silhouette' }, { label: 'wireframe', view: 'three-quarter', mode: 'wire' }, { label: 'game distance', game: true },
     ]
-    const tiles = o.tiles || usual, rows = Math.ceil(tiles.length / cols), head = 40
+    const whole = legacy(st.asset) ? null : subject(st), own = whole && !st.part && whole.def.sheet
+    const tiles = o.tiles || own || usual, rows = Math.ceil(tiles.length / cols)
+    const wide = !o.tiles && whole && whole.eye && !st.part, WH = wide ? Math.round(cols * T * 9 / 16) : 0, head = 40 + (wide ? WH + 18 : 0)
     const c = canvasOf(cols * T, head + rows * (T + 18)), g = c.getContext('2d')
     g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
-    let s = null
+    let s = whole
+    if (wide) { g.drawImage(tile(Object.assign({}, st, { view: 'eye', cam: null }), cols * T, WH), 0, 40); caption(g, 'from the eye. ' + host.eye.label, 0, 40 + WH, cols * T) }
     tiles.forEach((t, i) => {
       const ts = Object.assign({}, st, t), pic = tile(ts, T, T), x = (i % cols) * T, y = head + Math.floor(i / cols) * (T + 18)
       s = s || pic.info.subject
@@ -246,9 +269,10 @@ const LABVIEW = (() => {
   }
   // which part is under a point of the picture (nx, ny from -1 to 1; the picture is `aspect` times as wide as high)
   function pick(state, nx, ny, aspect) {
-    const st = fill(state), sc = scene(st), r = host.ray(camera(st, sc.focus, aspect), nx, ny, aspect)
+    const st = fill(state), sc = scene(st), r = host.ray(cameraFor(st, sc, aspect), nx, ny, aspect)
     let best = Infinity, hit = null
     for (const t of sc.s.shape.tris) {
+      if (st.hide && st.hide.includes(t.part) && t.part !== st.part) continue
       const e1 = K.v3sub(t.p[1], t.p[0]), e2 = K.v3sub(t.p[2], t.p[0]), h = K.v3cross(r.dir, e2), a = K.v3dot(e1, h)
       if (Math.abs(a) < 1e-12) continue
       const s = K.v3sub(r.from, t.p[0]), u = K.v3dot(s, h) / a, q = K.v3cross(s, e1), v = K.v3dot(r.dir, q) / a, d = K.v3dot(e2, q) / a
@@ -262,6 +286,7 @@ const LABVIEW = (() => {
   function link(state) {
     const st = fill(state), out = []
     for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
+    if (st.hide && st.hide.length) out.push('hide=' + st.hide.map(encodeURIComponent).join(','))
     if (st.cam) out.push('cam=' + [st.cam.yaw, st.cam.pitch, st.cam.zoom, ...(st.cam.pan || [0, 0, 0])].map(v => +(+v).toFixed(3)).join(','))
     const set = Object.entries(st.set); if (set.length) out.push('s=' + set.map(([k, v]) => k + ':' + encodeURIComponent(v)).join(';'))
     return '#' + out.join('&')
@@ -272,6 +297,7 @@ const LABVIEW = (() => {
       const i = kv.indexOf('='); if (i < 0) continue
       const k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1))
       if (k === 'cam') { const n = v.split(',').map(Number); st.cam = { yaw: n[0], pitch: n[1], zoom: n[2] || 1, pan: [n[3] || 0, n[4] || 0, n[5] || 0] } }
+      else if (k === 'hide') st.hide = kv.slice(i + 1).split(',').filter(Boolean).map(decodeURIComponent)
       else if (k === 's') { st.set = {}; for (const p of kv.slice(i + 1).split(';')) { const j = p.indexOf(':'), val = decodeURIComponent(p.slice(j + 1)); st.set[p.slice(0, j)] = val === 'true' ? true : val === 'false' ? false : isNaN(val) || val === '' ? val : +val } }
       else if (long[k]) st[long[k]] = long[k] === 'film' || long[k] === 'game' ? v === '1' : v
     }
@@ -281,10 +307,10 @@ const LABVIEW = (() => {
   // what there is to look at: for the tree, the command line and the docs
   function catalogue() {
     return {
-      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
+      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
       lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
-      views: Object.keys(VIEWS).concat('skin'), mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
+      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
     }
   }
 

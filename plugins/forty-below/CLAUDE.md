@@ -12,9 +12,19 @@ wherever the environment variable FORTY_BELOW_DIR points.
   runs just before one game file and stubs what the lab leaves out, or keeps
   hold of something the game builds and drops.
 - `stage.html`: the elements the game's renderer looks for when it starts.
-- `adapter.js`: `LAB_HOST`, the only code that touches the game's names. It
-  wraps `game:src/hangar/scene.js` (`hangarCollect`, `hangarPass`) to put
-  the lab's meshes in the game's own frame.
+- `adapter.js`: `LAB_HOST`, the only code in the lab's page that touches the
+  game's names. It wraps `game:src/hangar/scene.js` (`hangarCollect`,
+  `hangarPass`) to put the lab's meshes in the game's own frame.
+- `pack.js`: `labPack()` turns a lab shape into the game's mesh data and
+  `labSheet()` a painted skin into one of its textures. Used by the adapter
+  and by `in-play.js`.
+- `play.js` and `in-play.js`: the game itself in play, for before and after.
+  `playPage()` opens the game's own built page headless through the game's
+  own test helper (`game:tools/lib/browser.js`), starts a mission and holds
+  a moment still. `in-play.js` then runs in that page: it wraps
+  `game:src/rendering/collect.js` (`collectScene()`) so that a lab asset is
+  drawn at the gunner's eye by the game's `drawMesh` and `drawGlass`.
+  `node lab.js inplay` uses both.
 - `lights.js`: the lighting presets. Three are the game's light at a place
   the lab picks; `neutral` is the lab's.
 - `legacy.js`: the hangar's current props, called from
@@ -34,6 +44,22 @@ The lab follows the game's checkout as it is. If the game renames something
 the adapter or a seam uses, `node lab.js test plugin` fails and says what.
 Fix the adapter; never paste the game's code here to get going again.
 
+## The game in play
+
+- The camera is the gunner's eye, at the origin, and never moves from it:
+  58 degrees high, and nothing nearer than 0.22 m is drawn (`FOVY` and
+  `NEAR` in `game:src/core/math.js`). `LAB_HOST.eye` hands that lens to the
+  viewer.
+- What is in the turret turns with the camera: the game draws its gun mesh
+  with the camera's own axes. A lab asset with an `eye` is drawn the same
+  way, moved so that its eye is the camera.
+- The inside of the ball is a painting today (`game:src/ui/interior.js`),
+  laid over the picture and lit in the last pass. `window.__noint` turns it
+  off; `FX.ring` is the radius of its round window, which the last pass
+  also treats as glass. `in-play.js` sets both, and puts them back.
+- The play pass casts no shadows and knows no inside: a wall inside a closed
+  shell is lit by the sun as if it stood in the open.
+
 ## Pitfalls
 
 - The game's files are classic scripts in one global scope. The adapter runs
@@ -46,6 +72,9 @@ Fix the adapter; never paste the game's code here to get going again.
   The plugin test proves all three each run.
 - The hangar pass has no clear glass. Lamp glass is a dark mirror; a lit
   globe is drawn as something that gives off light.
+- The play pass has glazing (`drawGlass`): a mirror for the sky that hides
+  at least three tenths of what is behind it. A part that is all `glass`
+  goes there. It is never clear.
 - `adapter.js` gives the skin to the game as an ordinary texture of a mesh,
   the way the game's aircraft have theirs.
 - The hangar's near plane is 0.25 m. For a small asset the viewer uses a

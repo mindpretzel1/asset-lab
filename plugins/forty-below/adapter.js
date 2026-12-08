@@ -17,16 +17,7 @@ const LAB_HOST = (() => {
   // sheet: the asset's painted skin as a texture (from sheet() below). A corner with a place on it is drawn in the
   // sheet's colours; one without (a mark) keeps its own colour and points at the sheet's white corner, as the game's do.
   function upload(shape, sheet) {
-    let d = shape.raw
-    if (!d) {
-      const b = new MB(1), N = LAB.shapeNormals(shape), white = [1, 1, 1]
-      shape.tris.forEach((t, i) => {
-        const look = LAB.MATERIALS[t.mat]
-        if (!look) throw new Error('the game plugin has no material "' + t.mat + '" (has: ' + Object.keys(LAB.MATERIALS).join(', ') + ')')
-        for (let k = 0; k < 3; k++) t.uv && sheet ? b.vtx(t.p[k], N[i][k], white, look.code, 1, .5, .5, t.uv[k][0], t.uv[k][1]) : b.vtx(t.p[k], N[i][k], t.c[k], look.code)
-      })
-      d = b.d
-    }
+    const d = shape.raw || labPack(shape, sheet)
     const mesh = mkMesh({ d }, sheet || null), buffers = [null, null]
     gl.bindVertexArray(mesh.vao); buffers[0] = gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)
     // every triangle's three edges, for the wireframe
@@ -38,17 +29,7 @@ const LAB_HOST = (() => {
     return { mesh, d, lines: { vao, n: L.length / 3 }, buffers, id: ++upload.count }
   }
   upload.count = 0
-  // a painted skin as a texture, set up as the game sets up an aircraft's sheet (src/models/skin.js): colours as a
-  // screen shows them, shrunk copies for distance
-  function sheet(skin) {
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, skin.size, skin.size, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(skin.pixels.buffer, skin.pixels.byteOffset, skin.pixels.length))
-    gl.generateMipmap(gl.TEXTURE_2D)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    if (ANISO) gl.texParameterf(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(ANISO.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
-    return t
-  }
+  const sheet = labSheet
   const freeSheet = t => gl.deleteTexture(t)
   function free(h) { gl.deleteVertexArray(h.mesh.vao); gl.deleteVertexArray(h.lines.vao); for (const b of h.buffers) gl.deleteBuffer(b) }
   // a game builder's triangles as the lab's own kind of shape, so that the same checks and views work on both
@@ -147,9 +128,10 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   function drawPlay(c) {
     const env = Object.assign({}, ENV), sd = sceneDraw, L = c.light
     if (L.env) Object.assign(ENV, L.env)
-    cineLens(1); FX.time = 0; CAM.tanY = c.cam.tanY; CAM.near = NEAR_LAB; setCamPos(c.cam.p); setCamera(lookB(c.cam.p, c.cam.at, 0))
+    cineLens(1); FX.time = 0; CAM.tanY = c.cam.tanY; CAM.near = c.cam.near || NEAR_LAB; setCamPos(c.cam.p); setCamera(lookB(c.cam.p, c.cam.at, 0))
     if (c.req.mode === 'lit') {
-      for (const it of c.req.items) if (!it.ghost) drawMesh(it.mesh.mesh, c.M, null, null, c.req.glow)
+      // a part that is all glass goes to the game's own glazing pass, as an aircraft's canopy does
+      for (const it of c.req.items) if (!it.ghost) it.glass ? drawGlass(it.mesh.mesh, c.M) : drawMesh(it.mesh.mesh, c.M, null, null, c.req.glow)
       sceneDraw = function (sun) { sd(sun); ghosts(c) }
       if (L.backdrop) backDrop = () => { gl.clearColor(L.backdrop[0], L.backdrop[1], L.backdrop[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) }
       lastPass = c.req.film ? null : plainPass
@@ -159,14 +141,17 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
 
   /* Draw one picture into the canvas.
      req: { items: [{ mesh, ghost }], light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', width, height,
-            camera: { pos, at, tanY } in the asset's coordinates, or 'game' for the hangar menu's own camera,
+            camera: { pos, at, tanY, near } in the asset's coordinates (near: the near plane, for a camera inside
+            the asset; the play frame only), or 'game' for the hangar menu's own camera,
+            lift: metres to raise the asset by (one that does not stand on the floor is hung clear of it),
             inSitu: among the hangar's clutter, glow: how bright self-lit parts are, lamp: { at, colour, reach } } */
   function draw(req) {
     const light = lights.find(l => l.id === req.light)
     if (!light) throw new Error('no light "' + req.light + '" (have: ' + lights.map(l => l.id).join(', ') + ')')
     if (req.camera === 'game' && light.kind !== 'hangar') throw new Error('the game camera is the hangar menu\'s: use a hangar light')
     size(req.width, req.height)
-    const place = light.place(), cam = req.camera === 'game' ? null : { p: world(place, req.camera.pos), at: world(place, req.camera.at), tanY: req.camera.tanY }
+    const stood = light.place(), place = { at: [stood.at[0], stood.at[1] + (req.lift || 0), stood.at[2]], yaw: stood.yaw }
+    const cam = req.camera === 'game' ? null : { p: world(place, req.camera.pos), at: world(place, req.camera.at), tanY: req.camera.tanY, near: req.camera.near }
     CUR = { req, light, place, cam, M: m4basis(hgYaw(place.yaw), place.at) }
     try { light.kind === 'hangar' ? drawHangar(CUR) : drawPlay(CUR) } finally { CUR = null }
     gl.finish()
@@ -179,6 +164,8 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   }
 
   return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, nearest: NEAR_LAB + 0.05,
+    // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
+    eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },
     facts: () => ({ clutterTriangles: LAB_CLUTTER.length / VSZ / 3, lamps: HG_LMAX }) }
 })()

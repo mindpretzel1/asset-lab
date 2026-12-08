@@ -117,6 +117,16 @@ with its width along `across`. bends: how many times to round the path's corners
 
 A ball, or with radii [x, y, z] an egg.
 
+### `dome({ radius, thick = 0.004, from = 0, to = 180, round = [0, 360], openings = [], step = 10, faces = 'both', at = [0, 0, 0], colour = _PLAIN, material = 'paint' })`
+
+Part of a hollow ball: the band between two angles from its axis, a whole turn round or only part of one, with
+a wall thickness and with openings cut in it (a turret's shell and its window frames, a tank end, a lamp shade).
+A thin one of glass fills an opening as a curved pane.
+radius: of the outside. thick: the wall, inward. from, to: degrees from the axis (+y; 0 is its pole, 180 the
+other). round: [from, to] degrees round the axis (the whole turn unless given; 0 is toward +x, 90 toward +z).
+openings: [{ from, to, round: [a, b] }] in the same angles: what is cut out. step: degrees to a face.
+faces: 'both', or 'inside' / 'outside' to build only that skin (the other is never seen).
+
 ### `disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' })`
 
 A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
@@ -260,6 +270,12 @@ How asset files declare themselves, and how anything gets a Shape from them.
   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
 or a switch ({ default: true, note }). Every asset also has `seed`: which dents, chips and rust it gets.
+Two more things an asset may declare:
+  rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
+                 was built, and the floor check is not run.
+  eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
+                 coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
+                 game's own lens. May be a function of the settings.
 
 ### `REGISTRY`
 

@@ -260,3 +260,44 @@ at the menu's 18 m. A comparison that left that out would flatter the work.
 
 `docs/round-1/` holds the report and the stills it points to. It is not kept
 up to date: it says what was true on its date, like this log.
+
+## 2026-12-08: round 2
+
+### The gunner's eye belongs to the asset
+
+An asset that is used from inside says where its user's eye is (`eye` in
+its `asset.js`, in its own coordinates). The viewer's `eye` view stands the
+camera there with the lens the plugin reports for the game in play. Why: the
+game's camera never leaves the gunner's eye, so that one frame is what the
+asset is for, and it should be one click away while modelling. The lens is
+the game's, read from its files, not a number kept here.
+
+### Before and after are drawn by the game's own page
+
+`node lab.js inplay` opens the game's built `index.html` through the game's
+own test helper, starts a mission, holds a moment still and takes the frame.
+Then the lab's asset is put into that running page and the same moment is
+drawn again. Why: the "before" must be what the player sees, HUD and all,
+and the "after" must be the same sky and the same instant. The game's
+checkout is not written to; what is changed is a page in memory.
+
+It depends on the game's `tools/lib/browser.js`, `collectScene`, `drawMesh`,
+`drawGlass`, `SCN`, `MODELS.guns`, `__noint` and `FX.ring`. The plugin test
+fails if any of them goes.
+
+### Glass is the game's glazing where the game has glazing
+
+The kit's `glass` is marked see-through on the painted sheet. In the play
+frame a part that is all glass goes to the game's glazing pass, as an
+aircraft's canopy does. In the hangar frame it stays a dark mirror, because
+that pass has no glazing. Why: the lab shows what the game would show. The
+round 1 lamp changes with this under the two play lights, where its glass
+is now seen through.
+
+### A new building block: part of a hollow ball
+
+`dome()` builds a band of a ball with wall thickness and openings. Why: the
+turret's shell is one, and its windows are openings between ribs that run
+like lines of longitude. Cutting holes in a finished shape would need a
+general cutter, which the kit does not have and this does not need.
+

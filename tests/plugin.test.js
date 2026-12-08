@@ -72,4 +72,22 @@ module.exports = async t => {
   t.ok('the asset shows at game distance', alone !== moved)
   t.note('the hangar floor clutter is ' + cat.facts.clutterTriangles + ' triangles; the asset stands ' + spot.distance.toFixed(1) + ' m from the menu camera')
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
+
+  // ---- the game itself, in play: its own page, a lab asset drawn at the gunner's eye ----
+  const { playPage } = require('../plugins/forty-below/play'), crypto = require('crypto'), sum = b => crypto.createHash('sha1').update(b).digest('hex')
+  const play = await playPage({ width: 320, height: 180, seconds: 1 })
+  try {
+    t.ok('the game starts a mission and holds still', play.info.state === 'play' && play.info.time > 0.9, JSON.stringify(play.info))
+    t.ok('the lab\'s eye lens is the game\'s in play', Math.abs(Math.tan(play.info.fovY / 2 * Math.PI / 180) - cat.eye.tanY) < 1e-9 && play.info.near === cat.eye.near, play.info.fovY + ' degrees, near ' + play.info.near)
+    const before = await play.shot(), again = await play.shot()
+    t.ok('the same moment drawn twice is the same picture', sum(before) === sum(again))
+    const built = await play.put('fixture-cabin', { source: [require('./fixture'), 'tests/fixture.js'] }), after = await play.shot()
+    t.ok('a lab asset is drawn in the game\'s own frame', built.triangles > 50 && sum(after) !== sum(before), JSON.stringify(built))
+    const kept = await play.page.evaluate(() => { __frame(1, 0); return [SCN.opaque.length, window.__noint, FX.ring] })
+    await play.put('fixture-cabin', { painting: true, guns: true })
+    t.ok('  under the painted interior and with the game\'s guns, when asked', sum(await play.shot()) !== sum(after) && kept[1] === 1 && kept[2] > 2, kept.join())
+    await play.clear()
+    t.ok('taken out again, the game\'s frame is as it was', sum(await play.shot()) === sum(before))
+    t.ok('the game\'s page reported no errors', play.errors.length === 0, play.errors.join(' | '))
+  } finally { await play.close() }
 }

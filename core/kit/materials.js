@@ -88,7 +88,7 @@ const MATERIAL_LOOKS = {
     paint(c) { _tinted(c, 0.85 + 0.3 * _cloud(c.p, 0.02, c.seed)) } },
   rubber: { note: 'black rubber: dull, never quite black',
     paint(c) { const v = 0.02 + 0.012 * _cloud(c.p, 0.02, c.seed); _set(c, v, v, v * 1.05) } },
-  glass: { note: 'lamp glass. The hangar pass has no clear glass, so it is a dark mirror: grey, to catch the light',
+  glass: { note: 'glass. The sheet marks it see-through (clear), and a part that is all glass is given to the game\'s glazing pass: in the play frame that is a mirror for the sky you can partly see through; the hangar pass has no clear glass, so there it is a dark mirror: grey, to catch the light', clear: true,
     paint(c) { const v = Math.min(0.3, Math.max(0.1, _lum(c.tint))) * (0.96 + 0.08 * _cloud(c.p, 0.04, c.seed)); _set(c, v, v, v) } },
   cloth: { note: 'canvas, webbing, rope: a fine weave',
     paint(c) { _tinted(c, 0.8 + 0.25 * _n(c.p[0] * 700, c.p[1] * 700, c.p[2] * 700, c.seed) + 0.1 * _cloud(c.p, 0.05, c.seed)) } },
