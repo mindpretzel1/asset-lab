@@ -14,6 +14,7 @@ figure, camera). The same state always gives the identical picture, and
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
 - `look()` and `differ()`: numbers read from pictures, for the checks.
 - `pick()`: the part under a point of the picture.
+- `camOf()`: a state's camera as numbers a hand can turn.
 - `catalogue()`: what there is to look at (assets, lights, views, figures).
 
 The viewer knows nothing about the game. It draws through `LAB_HOST`, the
