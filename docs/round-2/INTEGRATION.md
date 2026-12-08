@@ -1,5 +1,8 @@
 # Round 2: what the game would need to take these assets
 
+Replaced in round 3 by `docs/round-3/INTEGRATION.md`: read that one. This
+note is kept as round 2 left it.
+
 Nothing here has been done to the game. It is a list for whoever works in
 the game's repository, with the lab's measurements behind each point. The
 game was read at commit `edc0a1b`.
