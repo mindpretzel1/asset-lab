@@ -234,3 +234,17 @@ object and must not be reported as boards poking through boards. The skin
 needs each board on its own (its own grain, a seam to its neighbour), so it
 joins triangles only across whole shared edges. One helper, one switch.
 
+### The page shows status but does not set it
+
+An offline page cannot write to the repo. Status lives in the asset's own
+file and is set from the command line (`node lab.js status`); the page shows
+it and the command. Why not keep it in the browser: it would then be a
+second place, and one that a commit does not carry.
+
+### Sliders draw a small skin while they move
+
+A full skin takes one to three seconds, too slow to follow a hand. While a
+slider is dragged the page asks for a 256 point skin and draws at once; on
+release it paints the full one. The quick picture is never what a link or
+the command line gives.
+
