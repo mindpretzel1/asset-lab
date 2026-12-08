@@ -153,3 +153,28 @@ is easier to compare.
 `plugin` and `render` tests need the game's checkout and Chromium. Without
 the checkout they fail with one line saying so. Why: a quiet skip reads as a
 pass.
+
+### What the checks mean
+
+- "Attached" means within 1 mm of the rest. A real joint has no gap; 1 mm
+  cannot be seen at prop scale.
+- "Pokes through" means a piece shows on two separate sides of another: a
+  handle that comes out inside the cup. A piece that ends inside another is
+  how parts are joined in this kit, and is fine. Something that really does
+  pass through (an axle, a rope through a hole) is declared as a deviation.
+- Brightness is judged against the hangar's own props in the same light, not
+  against a fixed number. Why: "too dark" only means something next to what
+  already stands in the scene. An asset may be a quarter darker than the
+  darkest hangar prop and 15% brighter than the brightest.
+- The geometry checks run for three seeds, the picture checks compare them.
+- A deviation that allows something no check finds any more is a failure.
+  Why: otherwise the list of deviations goes stale.
+
+### The scale figure's numbers
+
+1.74 m is the brief's figure. Period sources put the average soldier between
+1.727 m (men entering the Army) and 1.757 m (AAF cadets). No height for ball
+turret gunners in particular was found; 1.65 m is about the 15th percentile
+of AAF gunners measured in 1942, so the smaller figure is "a small gunner",
+not a documented average. Landmarks are from 4,000 USAF flyers measured in
+1950. Sources: `docs/SIZES.md`.

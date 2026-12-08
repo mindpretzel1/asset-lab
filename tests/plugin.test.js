@@ -7,7 +7,7 @@ module.exports = async t => {
   const P = plugin()
   if (!P.hasGame()) { t.ok('the game checkout is there (clone it beside this repo, or set FORTY_BELOW_DIR)', false, P.gameDir()); return }
   const { labPage } = require('../core/cli/page'), lab = await labPage()
-  await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets.fixture) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
+  await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets['fixture-plain']) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
   t.note('game ' + P.gameCommit().slice(0, 7))
 
   // the game's files are in the page as they are in its checkout
