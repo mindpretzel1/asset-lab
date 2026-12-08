@@ -10,8 +10,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 - `random.js`: `seeded()` and smooth noise (`noise3()`, `cloud3()`).
 - `shape.js`: the `Shape` class (a list of triangles), `colour()`, `tone()`,
   `join()`, and `shapeNormals()`, which makes the soft normals.
-- `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, and
-  `rounded()` for paths. Bevels are built into `lathe()` and `box()`.
+- `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, `dome()`
+  (part of a hollow ball, with openings), and `rounded()` for paths. Bevels
+  are built into `lathe()` and `box()`.
 - `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.
 - `surface.js`: `grime()`, `rust()`, `mottle()` (soft washes of colour) and
   `marks()` (small crisp patches laid on the surface).
@@ -24,7 +25,8 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
-  `makeRegistry()`, `runSource()`.
+  `makeRegistry()`, `runSource()`. An asset may say that it does not stand
+  on the floor (`rests: false`) and where its user's eye is (`eye`).
 
 ## Conventions
 
@@ -63,6 +65,8 @@ pieces is painted dark, because the game's light does not know it is there.
 - A layer is a small object with a `paint(c)` function; `c` is the point
   being painted (the list of what it holds is at the top of `skin.js`). A new
   kind of wear is a new function in `materials.js`, about ten lines.
+- `glass` is marked see-through on the sheet. What a renderer does with that
+  is the game plugin's business: see `plugins/forty-below/CLAUDE.md`.
 
 ## Pitfalls
 

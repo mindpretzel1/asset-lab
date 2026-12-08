@@ -38,5 +38,9 @@ in the address, so "Copy link" gives a link to exactly this view.
   full one when the slider is let go.
 - A click on the model picks a part; a drag turns it. A drag of less than
   4 points counts as a click.
+- The views from the eye and the game-distance view cannot be turned: those
+  are the game's cameras. A click still picks.
+- "hide" beside a part in the tree leaves it out of the picture; the state's
+  `hide` holds the list, and so does the link.
 
 Test: `node lab.js test page` drives the page as a person would.
