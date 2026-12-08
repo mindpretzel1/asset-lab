@@ -113,10 +113,10 @@ async function inplay(a) {
   if (!p || !p.play) throw new Error('the game plugin cannot open the game in play')
   const W = a.small ? 640 : 960, H = W * 9 / 16, num = k => a[k] === undefined ? undefined : +a[k]
   const o = { width: W, height: H, mission: num('mission') ? num('mission') - 1 : 0, seconds: num('seconds'), az: num('az'), el: num('el') }
-  const opt = { set: st.set, painting: !!a['with-painting'], guns: !!a['with-guns'] }
-  const name = 'inplay/' + st.asset + (a.small ? '.small' : '')
+  const opt = { set: st.set, painting: !!a['with-painting'], guns: !!a['with-guns'] }, layout = { columns: num('columns') || 0, eyesOnly: !!a['eyes-only'] }
+  const name = 'inplay/' + st.asset + (layout.eyesOnly ? '.eyes' : '') + (a.small ? '.small' : '')
   let said = ''
-  const [file, made] = await cached(name, ['inplay', st, o, opt, sourcesOf(st.asset), p.play.files.map(read)], async () => {
+  const [file, made] = await cached(name, ['inplay', st, o, opt, layout, sourcesOf(st.asset), p.play.files.map(read)], async () => {
     const play = await require(path.join(ROOT, p.play.module)).playPage(o)
     try {
       // an asset with named eyes is shown from each of them beside the game as it is; one without, from its true eye
@@ -135,7 +135,9 @@ async function inplay(a) {
       const i = play.info
       const head = st.asset + ' in play: ' + built.triangles + ' triangles' + (built.sheet ? ', a ' + built.sheet + ' point sheet' : '') + '   mission ' + (o.mission + 1) + ' at ' + i.time + ' s, turret ' + i.az + ' round, ' + i.el + ' up   lens ' + i.fovY + ' degrees   game ' + p.gameCommit().slice(0, 7)
         + (opt.painting ? '   under the painted interior' : '') + (opt.guns ? '   the game\'s guns kept' : '')
-      const r = await play.page.evaluate(sideBySide, [shots.map(b => 'data:image/png;base64,' + b.toString('base64')), captions, head])
+      // --eyes-only leaves the game as it is out of the picture (a choice between eyes); --columns n wraps it into rows
+      if (layout.eyesOnly && names.length > 1) { shots.shift(); captions.shift() }
+      const r = await play.page.evaluate(sideBySide, [shots.map(b => 'data:image/png;base64,' + b.toString('base64')), captions, head, layout.columns])
       said = r.changed
       return r.png
     } finally { await play.close() }
@@ -165,16 +167,18 @@ async function budget(a) {
   return 0
 }
 
-// runs in a page: pictures side by side under one heading, each with a caption. -> { png, changed: how much of the
-// second differs from the first }
-async function sideBySide([urls, captions, head]) {
+// runs in a page: pictures side by side under one heading, each with a caption, `columns` to a row (all in one row
+// unless given). -> { png, changed: how much of the second differs from the first }
+async function sideBySide([urls, captions, head, columns]) {
   const imgs = await Promise.all(urls.map(u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u })))
   const w = imgs[0].width, h = imgs[0].height, c = document.createElement('canvas'), FONT = '12px "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace'
-  c.width = w * imgs.length; c.height = 22 + h + 18
+  const cols = Math.min(columns || imgs.length, imgs.length), rows = Math.ceil(imgs.length / cols)
+  c.width = w * cols; c.height = 22 + rows * (h + 18)
   const g = c.getContext('2d'); g.fillStyle = '#15171a'; g.fillRect(0, 0, c.width, c.height); g.textBaseline = 'middle'
   g.fillStyle = '#d9d5c7'; g.font = 'bold ' + FONT; g.fillText(head, 6, 11, c.width - 12); g.font = FONT
-  imgs.forEach((im, k) => { g.drawImage(im, k * w, 22); g.fillText(captions[k], k * w + 5, 22 + h + 9, w - 10) })
-  const a = g.getImageData(0, 22, w, h).data, b = g.getImageData(w, 22, w, h).data
+  imgs.forEach((im, k) => { const x = k % cols * w, y = 22 + Math.floor(k / cols) * (h + 18); g.drawImage(im, x, y); g.fillText(captions[k], x + 5, y + h + 9, w - 10) })
+  const second = [w * (1 % cols), 22 + Math.floor(1 / cols) * (h + 18)]
+  const a = g.getImageData(0, 22, w, h).data, b = g.getImageData(second[0], second[1], w, h).data
   let n = 0
   for (let k = 0; k < a.length; k += 4) if (Math.max(Math.abs(a[k] - b[k]), Math.abs(a[k + 1] - b[k + 1]), Math.abs(a[k + 2] - b[k + 2])) > 12) n++
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }

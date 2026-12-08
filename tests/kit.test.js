@@ -211,6 +211,10 @@ module.exports = async t => {
     t.ok('a band of a ball with two openings is closed', openEdges(K, cut) === 0)
     const pane = K.dome({ radius: 0.5, thick: 0.02, from: 40, to: 80, round: [20, 70], step: 8 })
     t.near('an opening is as big as the pane that fills it', volume(K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, step: 8 })) - volume(K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, openings: [{ from: 40, to: 80, round: [20, 70] }], step: 8 })), volume(pane), volume(pane) * 0.01)
+    // an opening across the place where the turn begins: its edges are where it says, not at the nearest grid line
+    const band = o => volume(K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, openings: [{ from: 40, to: 80, round: o }], step: 8 }))
+    t.near('an opening across the start of the turn is as big as the same one elsewhere', band([-23, 23]), band([100, 146]), volume(pane) * 0.01)
+    t.near('  however it is written', band([337, 383]), band([100, 146]), volume(pane) * 0.01)
     const inside = K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, faces: 'inside' }), N = K.shapeNormals(inside)
     t.ok('the inside skin alone faces the middle', inside.tris.every((q, i) => K.v3dot(N[i][0], q.p[0]) < 0) && inside.triangles < cut.triangles / 2)
     t.ok('  with no face on the outside', inside.tris.every(q => q.p.some(v => K.v3len(v) < 0.4801)))

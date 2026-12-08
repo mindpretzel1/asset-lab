@@ -1,5 +1,12 @@
 # Round 3: what the game would need to take the turret's two views
 
+Corrected in round 4: the resting view and the sight view described here
+are gone. One combat view takes their place (four candidates:
+`docs/round-4/REPORT.md`), with the authentic view kept for Hard and for a
+moment in the first mission. The paths, the transition and the notes on
+firing below still hold, with "combat" for "sight" and "authentic" for
+"resting"; the numbers are rewritten once a candidate is picked.
+
 For whoever works in the game's repository. Nothing here has been done to
 the game; it was read at commit `edc0a1b` and not changed. This note
 replaces `docs/round-2/INTEGRATION.md`: what still holds from there is

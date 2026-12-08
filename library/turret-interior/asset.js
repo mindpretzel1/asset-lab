@@ -30,10 +30,10 @@ const GLASS_FROM_EYE = 0.288                      // a combat view's sight glass
 //   open: how far out from the gun axis the front of the ball is open, degrees
 //   gunsDown, gunsBack: how far below and behind their true place the guns are drawn
 const COMBAT = {
-  near: { lean: 0.14, windowGlass: 0.244, ring: 0.016, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.12, gunsBack: -0.03 },
-  between: { lean: 0.08, windowGlass: 0.244, ring: 0.026, ribs: [33, 147, 213, 327], ribWide: 3, open: 64, gunsDown: 0.12, gunsBack: 0 },
-  back: { lean: 0, windowGlass: 0.2, ring: 0.024, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.12, gunsBack: 0 },
-  framed: { lean: 0.08, windowGlass: 0.244, ring: 0.045, ribs: [33, 147, 213, 327], ribWide: 5, open: 60, gunsDown: 0.12, gunsBack: -0.04 },
+  near: { lean: 0.14, windowGlass: 0.244, ring: 0.016, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.15, gunsBack: -0.03 },
+  between: { lean: 0.08, windowGlass: 0.244, ring: 0.024, ribs: [33, 147, 213, 327], ribWide: 3, open: 64, gunsDown: 0.15, gunsBack: 0 },
+  back: { lean: 0, windowGlass: 0.2, ring: 0.02, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.16, gunsBack: -0.05 },
+  framed: { lean: 0.04, windowGlass: 0.2, ring: 0.04, ribs: [33, 147, 213, 327], ribWide: 4, open: 60, gunsDown: 0.15, gunsBack: 0.01 },
 }
 // the angle at which a circle of a given radius across the gun axis meets the inside of the shell
 const outAt = across => Math.asin(across / INSIDE) / DEG
@@ -43,9 +43,10 @@ const combat = ({ lean, windowGlass, ring, ribs, ribWide, open, gunsDown, gunsBa
     windowGlass, windowRing,
     ringSection: { lip: 0.003, seat: 0.004, flange: 0.002 },
     // an opening between each two ribs, from the window's ring out to where the shell begins
-    panels: ribs.map((at, i) => ({ name: 'opening ' + (i + 1), out: [from, open], round: [at + ribWide / 2, (i + 1 < ribs.length ? ribs[i + 1] : ribs[0] + 360) - ribWide / 2] })),
+    panels: ribs.map((at, i) => ({ name: 'opening ' + (i + 1), out: [from, open], round: [(i ? ribs[i - 1] : ribs[ribs.length - 1] - 360) + ribWide / 2, at - ribWide / 2] })),
     rib,
     gunsDown, gunsBack,
+    rounds: 6,                                  // of each belt show: the feed duct takes them in above the gun's cover
     // no Plexiglas in the openings: the game's glazing hides three tenths of what is behind it, and here that is the sky and the guns
     glazed: false,
     // the glass stands on the window's centre line, GLASS_FROM_EYE ahead of the eye, nearly upright: where the game
@@ -72,10 +73,11 @@ const COMPOSITIONS = {
     ],
     rib: 1.6,                                   // how wide the rib round a panel is, degrees: about 15 mm
     gunsDown: 0, gunsBack: 0,                   // how far below and behind their true place the guns are drawn
+    rounds: 4,                                  // of each belt show between its chute and its gun
     glazed: true,                               // the panels have their Plexiglas
     // the sight's glass: how far ahead of its true place it stands, how far it leans back, how long it is up its slope
     glass: { ahead: 0, right: 0, up: 0, lean: 45, long: 0.108 },
-    without: ['combat sight', 'gun mounts'],    // parts that are not built
+    without: ['combat sight', 'gun mounts', 'feed ducts'],    // parts that are not built
   },
   ...Object.fromEntries(Object.entries(COMBAT).map(([name, v]) => [name, combat(v)])),
 }
@@ -99,8 +101,8 @@ asset('turret-interior', {
     wall: 0.012,                                // the shell's thickness: not published; a guess for a casting
     boxFloor: 0.335,                            // height of the underside of the ammunition boxes (y)
     // How the asset `twin-fifties` is set in this ball: bores 28 in apart, 24 in of each barrel beyond the skin
-    // (the muzzle is 0.712 m ahead of the receiver's front), and the last four rounds of each belt out of its chute.
-    gunsAt: radius => ({ spacing: 0.711, forward: Math.sqrt(radius ** 2 - 0.3555 ** 2) + 0.61 - 0.712, rounds: 4 }),
+    // (the muzzle is 0.712 m ahead of the receiver's front). How many rounds of each belt show is the composition's.
+    gunsAt: radius => ({ spacing: 0.711, forward: Math.sqrt(radius ** 2 - 0.3555 ** 2) + 0.61 - 0.712 }),
   },
   // 3/4 in left of the centre line and 5/8 in below the guns' bores: the boresight chart of the Kingman manual
   eye: ({ eyeBack, elevation }) => {
@@ -166,7 +168,7 @@ asset('turret-interior', {
       rivets({ at: heads, radius: 0.005, part: 'ribs' }),
       // the guns bring their own rivets, hand wear and oil
       // (painted where the guns are drawn: a point of a lowered gun is asked about as if the gun were in its true place)
-      ...buildAsset('twin-fifties', { ...gunsAt(radius), wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind))
+      ...buildAsset('twin-fifties', { ...gunsAt(radius), rounds: composition.rounds, wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind))
         .map(l => ({ ...l, part: 'guns', paint(c) { const was = c.p; c.p = v3add(c.p, t([0, gunsDown, gunsBack])); l.paint(c); c.p = was } })),
       // baked light: soft shadow in the crevices, at the joints and under things. The game's play pass casts none.
       shadowed({ amount: 0.6 }),
