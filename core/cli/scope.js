@@ -1,12 +1,12 @@
 // Loads the lab's own scope in Node: the files of core/load-order.txt joined into one function, then every asset
 // file run inside it. The built page does the same from the same list (build.js), so both see one kit.
 const fs = require('fs'), path = require('path')
-const { ROOT, read } = require('./files')
+const { ROOT, read, plugin } = require('./files')
 
 // the scope's files: core/load-order.txt, then what the game plugin adds (its materials and budgets)
 function orderedFiles() {
-  const plugin = 'plugins/forty-below/plugin.js'
-  return read('core/load-order.txt').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#')).concat(fs.existsSync(path.join(ROOT, plugin)) ? require('../../' + plugin).scope : [])
+  const p = plugin()
+  return read('core/load-order.txt').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#')).concat(p ? p.scope : [])
 }
 // the names a script declares at the top level (column 0), leaving out private ones
 function topNames(text) {
