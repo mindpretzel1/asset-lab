@@ -1,0 +1,13 @@
+# The files that make up the lab's own scope, in the order they are joined (paths from the repo root).
+# They are classic scripts: every top-level name is shared, and must be unique across these files.
+# Names that start with an underscore stay private; all others are what asset files can use.
+# The same list is used in Node (core/cli/scope.js) and in the built page (core/cli/build.js).
+
+core/kit/vec.js
+core/kit/random.js
+core/kit/shape.js
+core/kit/primitives.js
+core/kit/deform.js
+core/kit/surface.js
+core/kit/measure.js
+core/kit/registry.js

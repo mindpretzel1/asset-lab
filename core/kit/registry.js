@@ -1,0 +1,71 @@
+// How asset files declare themselves, and how anything gets a Shape from them.
+//   asset('enamel-mug', { about, status, settings, assemble })      in <asset>/asset.js
+//   part('enamel-mug/cup', settings => Shape)                         one file per part
+//   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
+// A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
+// or a switch ({ default: true, note }). Every asset also has `seed`: which dents, chips and rust it gets.
+
+const STATUSES = ['draft', 'approved', 'rejected']
+const SEED_SETTING = { default: 1, min: 1, max: 99, step: 1, note: 'which dents, chips and rust: same seed, same object' }
+
+function makeRegistry() {
+  const assets = {}
+  const need = id => assets[id] || (assets[id] = { id, parts: {} })
+  const settingsOf = id => {
+    const a = assets[id]
+    if (!a || !a.settings) throw new Error('no asset "' + id + '" (have: ' + Object.keys(assets).join(', ') + ')')
+    return Object.entries(Object.assign({}, a.settings, { seed: SEED_SETTING })).map(([name, s]) => Object.assign({ name,
+      kind: s.options ? 'choice' : typeof s.default === 'boolean' ? 'switch' : 'number' }, s, s.options ? { choices: Object.keys(s.options) } : {}))
+  }
+  // values as given (numbers, choice names, booleans) -> checked, with defaults filled in
+  const resolve = (id, given = {}) => {
+    const list = settingsOf(id), plain = {}, built = {}
+    for (const k of Object.keys(given)) if (!list.find(s => s.name === k)) throw new Error(id + ' has no setting "' + k + '" (has: ' + list.map(s => s.name).join(', ') + ')')
+    for (const s of list) {
+      let v = given[s.name] === undefined ? s.default : given[s.name]
+      if (s.kind === 'number') { v = Number(v); if (!(v >= s.min && v <= s.max)) throw new Error(id + '.' + s.name + ' = ' + v + ' is outside ' + s.min + '..' + s.max) }
+      if (s.kind === 'choice' && !(v in s.options)) throw new Error(id + '.' + s.name + ' = "' + v + '" is not one of ' + s.choices.join(', '))
+      if (s.kind === 'switch') v = v === true || v === 'true' || v === 1 || v === '1'
+      plain[s.name] = v
+      built[s.name] = s.kind === 'choice' ? s.options[v] : v
+    }
+    return { plain, built }
+  }
+  return {
+    assets,
+    asset(id, def) { Object.assign(need(id), def, { declared: true }) },
+    part(path, build) { const cut = path.lastIndexOf('/'); need(path.slice(0, cut)).parts[path.slice(cut + 1)] = build },
+    reference(id, ref) { need(id).reference = ref },
+    list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
+    settings: settingsOf,
+    resolve,
+    // -> { shape, values (as given, with defaults), light (if the asset gives off light) }
+    build(id, given) {
+      const a = assets[id], { plain, built } = resolve(id, given), parts = {}
+      for (const [name, f] of Object.entries(a.parts)) {
+        const s = f(built)
+        if (!(s instanceof Shape)) throw new Error(id + '/' + name + ' did not return a Shape')
+        parts[name] = s.named(name)
+      }
+      let shape = a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
+      if (!(shape instanceof Shape)) throw new Error(id + ': assemble did not return a Shape')
+      if (a.rests !== false) shape = shape.settle()
+      return { shape, values: plain, light: a.light ? a.light(built) : null }
+    },
+  }
+}
+
+// the lab's own registry; a second one is made to build an asset's previous version beside its current one
+const REGISTRY = makeRegistry()
+function asset(id, def) { REGISTRY.asset(id, def) }
+function part(path, build) { REGISTRY.part(path, build) }
+function reference(id, ref) { REGISTRY.reference(id, ref) }
+function buildAsset(id, given) { return REGISTRY.build(id, given) }
+
+// run a piece of asset source with a scope's names in reach. `scope` is the object the lab's names live in;
+// `over` swaps some of them (a second registry's asset, part and reference, to build a previous version)
+function runSource(scope, text, file, over) {
+  const all = Object.assign({}, scope, over), names = Object.keys(all)
+  try { new Function(...names, "'use strict';" + text + '\n//# sourceURL=lab:///' + file)(...names.map(n => all[n])) }
+  catch (e) { e.message = file + ': ' + e.message; throw e }
+}
