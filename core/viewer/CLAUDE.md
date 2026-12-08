@@ -7,7 +7,9 @@ A view is a plain `state` object (asset, part, settings, light, film, mode,
 figure, camera). The same state always gives the identical picture, and
 `link()` writes a state as the text after `#` in the page's address.
 
-- `sheet()`: the contact sheet, nine labelled tiles.
+- `sheet()`: the contact sheet, twelve labelled tiles. Two are material
+  close-ups (an upper edge, and by the floor) and one is the painted skin
+  laid flat.
 - `compare()`: two subjects under one camera, with a difference image.
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
 - `look()` and `differ()`: numbers read from pictures, for the checks.
@@ -21,6 +23,8 @@ object the game plugin provides (`plugins/forty-below/adapter.js`).
 
 - Built shapes and their uploaded meshes are kept (the last 14). A new
   setting value builds a new shape; old ones are freed in turn.
+- Each built shape has its skin painted (`paintSkin()` in `core/kit/skin.js`),
+  one to three seconds. That is why they are kept.
 - The "game distance" tile is cut from a full 16:9 frame at one picture point
   per frame point. It shows the size the asset really has on screen, so do
   not scale it.

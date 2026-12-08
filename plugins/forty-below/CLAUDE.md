@@ -38,8 +38,16 @@ Fix the adapter; never paste the game's code here to get going again.
 
 - The game's files are classic scripts in one global scope. The adapter runs
   after them in that scope; the lab's own code is kept inside `LAB`.
-- With the game as it is, material codes between paint and flame look the
-  same on a prop. The plugin test proves it each run.
+- What shines is decided by the game's shader from the sheet's colour, not by
+  the material: only a neutral grey point (neither dark, nor near white, nor
+  coloured) reflects, as much as its material's code says. So bare steel is
+  painted grey and shines; brass, a blue enamel rim and anything dark are
+  matt. With no sheet at all (the hangar's own props) the codes do nothing.
+  The plugin test proves all three each run.
+- The hangar pass has no clear glass. Lamp glass is a dark mirror; a lit
+  globe is drawn as something that gives off light.
+- `adapter.js` gives the skin to the game as an ordinary texture of a mesh,
+  the way the game's aircraft have theirs.
 - The hangar's near plane is 0.25 m. For a small asset the viewer uses a
   longer lens rather than a nearer camera.
 - Film look off means exposure and screen gamma only: no bloom, film curve,
