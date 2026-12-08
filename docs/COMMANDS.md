@@ -12,4 +12,5 @@ Run from the repo root. Output is one line when something passes and details onl
 | `node lab.js check [<asset> ...] [--geometry]` | the checks: one line per asset, details on failure |
 | `node lab.js build [--check]` | write asset-lab.html, the page (--check: only say whether it is up to date) |
 | `node lab.js docs [--check]` | write the generated docs (--check: only say whether they are up to date) |
+| `node lab.js status <asset> <draft\|approved\|rejected>` | set an asset's review status in its asset.js |
 | `node lab.js test [<name> ...]` | the tests in tests/ (all of them without a name) |

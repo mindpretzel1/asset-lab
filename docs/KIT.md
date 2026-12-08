@@ -189,13 +189,68 @@ metal is painted grey and catches the light, and rust, dirt and dust are coloure
 The base materials. paint(c) sets c.col. under(c): what shows where the surface is chipped away (none: it does
 not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it.
 
+### `chips({ amount = 0.5, size = 0.004, part } = {})`
+
+Paint knocked off edges and corners, and here and there off a face. What shows is the material's own underside:
+bright steel under paint, dark iron under enamel, pale wood under painted wood.
+amount 0..1: how hard a life. size: how big a chip is, in metres. part: only on that part.
+
+### `rust({ amount = 0.5, part } = {})`
+
+Rust: in and round the chips, and creeping out of seams and inward corners. Only where there is steel underneath.
+amount 0..1.
+
+### `streaks({ amount = 0.5, length = 0.18, part } = {})`
+
+Drips and streaks running down from edges, seams and hoops: rusty where there is steel, dirty elsewhere.
+amount 0..1. length: how far they run, in metres.
+
 ### `dust({ amount = 0.5, part } = {})`
 
-Dust settled on whatever faces up, thicker in the open, thin where things are handled. amount 0..1. 
+Dust settled on whatever faces up, thicker in the open, thin where things are handled. amount 0..1.
+
+### `grime({ amount = 0.5, floor = 0.08, part } = {})`
+
+Grime: packed into inward corners and where pieces meet, splashed up from the floor, and a thin film all over.
+amount 0..1. floor: how high the floor dirt reaches, in metres.
+
+### `stains({ amount = 0.5, size = 0.07, part } = {})`
+
+Stains: soft-edged patches where something was spilt or stood and dried, darker at the rim (a tide mark).
+On up-facing surfaces mostly. amount 0..1. size: how big a patch is, in metres.
+
+### `polish({ amount = 0.5, reach = 0.02, part } = {})`
+
+Rubbing: edges and corners handled for years. Wood goes pale and smooth, paint wears thin to bright metal.
+amount 0..1. reach: how far in from an edge, in metres.
+
+### `scuffs({ amount = 0.5, part } = {})`
+
+Scuffs and scrapes: long thin lines where the thing was rolled or dragged, in patches. They run round the shape
+more than down it. Through paint they show the metal or wood beneath; on bare material they are pale.
+amount 0..1.
 
 ### `soot({ from = 0, to = 1, amount = 0.5, part } = {})`
 
-Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1. 
+Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
+
+## core/kit/skin.js
+
+The skin: one painted sheet per asset, the way the game paints its aircraft. The shape is unwrapped onto the
+sheet, then every point of the sheet is painted from where it lies on the model: its material first, then wear.
+Wear is driven by the shape, read here once for every point:
+  edge    how far to the nearest outward edge or corner that is out in the open (where paint chips and hands polish)
+  crease  how far to the nearest inward corner, or to another piece (where dirt and rust gather)
+  gap     how far to another piece (a joint is dark: no light gets in)
+  above   how far below the nearest edge or seam straight above it (where drips and streaks run down)
+  up      how much the surface faces up (where dust settles), and its height above the floor
+The materials and the kinds of wear themselves are in materials.js.
+
+### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE } = {})`
+
+Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
+-> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
+pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
 
 ## core/kit/registry.js
 
@@ -263,6 +318,18 @@ The asset stands on the floor and would not tip: its middle is over what it stan
 
 Nothing goes in one side of another piece and out the other, and no two pieces share a face.
 
+### `checkDimensions(shape, ref)`
+
+Real dimensions against the reference. A row of reference.dimensions is
+  { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
+with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
+rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab.
+
 ### `checkTriangles(shape, budgets)`
 
 Triangles against the budget for an asset of this size (the budgets are the game plugin's).
+
+### `checkShape(shape, def, budgets)`
+
+All of the above for one built shape. def: the asset as declared (its reference inside).
+A deviation in the reference that allows something no check found is itself a problem: it has gone stale.

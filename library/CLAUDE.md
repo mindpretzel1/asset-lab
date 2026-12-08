@@ -1,0 +1,58 @@
+# library: the assets
+
+One folder for each asset. The folder is the asset: its files are its parts.
+`docs/ASSETS.md` lists them all with their settings and how they measure
+(generated). `plugins/forty-below/STYLE.md` is the taste they are held to.
+
+## What is in an asset folder
+
+The oil drum is the example to copy.
+
+- `library/oil-drum/asset.js`: `asset()` declares it: what it is, its status, its named
+  settings (each with a note, and a range or choices), how its parts are
+  joined, and its wear.
+- One file for each part, named after the part (`library/oil-drum/body.js`),
+  each calling `part()`. A
+  part is a function from the settings to a Shape, one building step a line.
+- `library/oil-drum/reference/reference.js`: `reference()` holds what the
+  asset is held to:
+  dimensions with sources, period photos, a checklist answered from the
+  contact sheet, deviations made on purpose, and what was not confirmed.
+- The photos, beside it. They stay in the lab and never ship.
+
+An asset folder has no notes file of its own: its asset file and reference
+describe it.
+
+## Making or changing one
+
+1. Read `core/kit/CLAUDE.md` and `plugins/forty-below/STYLE.md`.
+2. Find the real thing first: dimensions with a source for each, photos with
+   their date and rights. Say what could not be confirmed.
+3. Build it in metres from real numbers, standing on the floor at the origin,
+   facing +z. Model separate things as separate blocks.
+4. `node lab.js check <asset>` until it passes; `node lab.js render <asset>`
+   and look at the sheet; answer the checklist from what the sheet shows, not
+   from what was intended.
+5. `node lab.js docs`, then `node lab.js test`.
+
+## Rules
+
+- A reference dimension has a source (a number in the list of sources), or
+  is `like` a row of the everyday sizes (`docs/SIZES.md`), or is a `landmark`
+  of the scale figure.
+- A check that fails for a good reason is allowed by a deviation that names
+  it (the folding chair's bolts are one), never by loosening the check.
+- A photo says what it shows, who took it, when, its rights and its source.
+  A close-up of the material itself is marked as one.
+- Status is `draft`, `approved` or `rejected`: `node lab.js status`.
+
+## Pitfalls
+
+- Blocks that only share a corner are one piece to the checks but separate
+  pieces to the skin. A gap of a millimetre or two between boards is what
+  gives the dark seam.
+- A long bar on a slant wastes the skin's sheet: the folding chair has about
+  2 mm to a painted point for that reason.
+- The seed must change the picture by at least 1%, or the seeds check fails.
+
+Test: `node lab.js test assets`.
