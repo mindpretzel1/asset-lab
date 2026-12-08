@@ -34,12 +34,14 @@ const COMPOSITIONS = {
     gunsDown: 0, gunsBack: 0,                   // how far below and behind their true place the guns are drawn
     glazed: true,                               // the panels have their Plexiglas
     // the sight's glass: how far ahead of its true place it stands, how far it leans back, how long it is up its slope
-    glass: { ahead: 0, lean: 45, long: 0.108 },
+    glass: { ahead: 0, right: 0, up: 0, lean: 45, long: 0.108 },
     without: ['reflector'],                     // parts that are not built
   },
   'at the sight': {
-    windowGlass: 0.25,                          // the most the photographs allow
-    windowRing: 0.282,
+    // toward the most the photographs allow (0.25), and just so wide that from the sight eye its ring stands where the
+    // game's painted ring does: 0.94 of the frame's half height from the middle (`FX.ring` in the game)
+    windowGlass: 0.244,
+    windowRing: 0.276,
     // four openings fill the front of the ball, with a rib between each two: where the game's own painting has its ribs
     panels: [
       { name: 'right', out: [33.6, 64], round: [-31.5, 31.5] },
@@ -55,8 +57,8 @@ const COMPOSITIONS = {
     // no Plexiglas in them: the game's glazing hides three tenths of what is behind it, and here that is the sky and the guns
     glazed: false,
     // the glass is put where the game's painted sight has its own, so that the reticle the game draws lies in it:
-    // 0.288 m from the eye, nearly upright, a little shorter
-    glass: { ahead: 0.059, lean: 11.5, long: 0.09 },
+    // 0.288 m from the eye, nearly upright, a little shorter, and on the gun axis with the eye
+    glass: { ahead: 0.059, right: 0.019, up: 0.016, lean: 11.5, long: 0.09 },
     // only what the sight eye can see is built: the rest hung from the guns and the sight where they really are
     without: ['sight', 'sight fittings', 'hand control', 'grips', 'switch box', 'oxygen regulator', 'range pedal', 'foot rest', 'charging handles', 'guards', 'chutes',
       'ammunition boxes', 'gear cases', 'seat', 'back rest', 'strap', 'door', 'trunnions'],
@@ -95,14 +97,14 @@ asset('turret-interior', {
   // resting: riding in the ball between attacks, sitting back. The ball as built, with everything in it; it may be
   // crowded, and is held to no openness.
   //
-  // sight: fighters called, the gunner leans in to the sight. The camera goes 20 cm forward along the sight line,
-  // to the middle of the ball, rather than using a longer lens: nothing in the sky grows or shrinks, only the ball
+  // sight: fighters called, the gunner leans in to the sight. The camera goes 20 cm forward, to the very middle of
+  // the ball (the true sight line is 19 mm left of it and 16 mm below), rather than using a longer lens: nothing in the sky grows or shrinks, only the ball
   // moves out of the way. It looks at the stage set `at the sight`, and is the view to play from, so it is held to
   // what the game's own painted view covers. That near to the glass it needs a near plane of its own.
   // The guns are the exception to its quiet edges: they are meant to be seen, and may fill up to a tenth of the frame.
   eyes: {
     resting: { back: 0.06 },
-    sight: { back: -0.2, near: 0.05, set: { composition: 'at the sight' }, plays: true, shares: { guns: [0.03, 0.1] } },
+    sight: { right: 0.019, up: 0.016, back: -0.2, near: 0.05, set: { composition: 'at the sight' }, plays: true, shares: { guns: [0.03, 0.1] } },
   },
   // The gunner, 1.65 m: on his back with the guns level, hips at the bottom of the ball, knees up beside his head,
   // feet on the pedal and the rest, hands on the grips. Worked out to fit; no source draws him to scale.
@@ -164,7 +166,7 @@ asset('turret-interior', {
       shadowed({ amount: 0.6 }),
       // the stage set is quiet away from the sight line: darker and flatter toward the edges of the frame, so that the
       // sky is the brightest thing in it. The guns are left as they are: their jackets are meant to read.
-      ...(staged ? [dimmed({ from: t([-0.019, -0.016, 0]), ahead: t([0, 0, 1]), clear: 14, full: 34, amount: 0.75, except: ['guns'] })] : []),
+      ...(staged ? [dimmed({ from: [0, 0, 0], ahead: t([0, 0, 1]), clear: 14, full: 34, amount: 0.75, except: ['guns'] })] : []),
       label('SIGHT', -0.335), label('POWER', -0.305), label('L GUN', -0.275), label('R GUN', -0.245),
       lettering({ text: 'COMPUTING SIGHT\nTYPE K-4', at: t([0.07, 0.2, 0.15]), across: [1, 0, 0], up: t([0, 1, 0]), height: 0.005, colour: pale, plate: { colour: [0.03, 0.03, 0.03] }, part: 'sight' }),
       // the placard on the right guard faces up and inboard: it reads toward the gunner

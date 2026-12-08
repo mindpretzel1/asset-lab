@@ -520,3 +520,19 @@ game's shader, which is right for a crevice.
 It is found with a grid of boxes (at most 180 along the longest side), not
 with rays: a 4096 sheet has 16 million points. It adds about a tenth to the
 time a sheet takes to paint.
+
+### 2026-12-08: The stage set is centred on the gun axis, its window sized to the game's ring
+
+The true sight line is 19 mm left of the middle of the ball and 16 mm below
+the bores. Seen from there the window's ring is off centre in the frame.
+The game's last pass has the ring and the sight's glass written into it as
+numbers (`FX.ring` 0.94, the glass 0.252 by 0.268 of the half height, the
+azimuth card 0.58 below the middle), all centred. So the stage set's eye
+and glass stand on the gun axis, and its window is 0.488 m of glass: from
+the sight eye the ring's inner edge is then 0.94 of the half height from
+the middle all round, the glass is where the reticle is clipped, and the
+ring under it is where the card is drawn. The game can take the sight view
+without moving any of those numbers.
+
+From the sight eye the stage set now covers 28.3% of the frame (the game's
+own view: 29.3%) and 2.7% of its middle (3.1%); the guns 3.9%.
