@@ -172,7 +172,7 @@ each with its reason. In a combat view:
   of the turn (`round: [-32, 32]`) lost its edge and came out up to 6
   degrees too wide. Found because a 2 degree rib lost its shell. Fixed,
   with a test.
-- All 484 checks in the seven test suites pass.
+- All 487 checks in the seven test suites pass.
 
 ## What was not verified
 
