@@ -89,17 +89,19 @@ async function eye(a) {
   const { labPage } = require('./page')
   const lab = await labPage(), st = stateOf(a), pc = v => (v * 100).toFixed(1).padStart(5) + '%'
   const where = b => { const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; return (b[2] - b[0] > 0.8 && b[3] - b[1] > 0.8 ? 'all over' : (y < 0.33 ? 'top' : y > 0.67 ? 'bottom' : 'middle') + ' ' + (x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'centre')) }
-  const views = [['eye', 'its eye (authentic)']].concat(loadLab().REGISTRY.assets[st.asset].gameplayEye ? [['eye-gameplay', 'its gameplay eye']] : [])
+  const views = [['eye', 'its eye (authentic)']].concat(Object.keys(loadLab().REGISTRY.assets[st.asset].eyes || {}).map(n => ['eye-' + n, 'its ' + n + ' eye']))
+  const B = loadLab().PLAY_BUDGET
   for (const [view, name] of views) {
     const r = await lab.run((V, st) => V.eyeReport(st), Object.assign({}, st, { view }))
     console.log(st.asset + ' from ' + name + ': solid over ' + pc(r.solid).trim() + ' of the frame, looks out over ' + pc(r.out).trim() + ' (' + pc(r.glazed).trim() + ' of that through glass)'
       + (r.soft === null ? '' : '; ' + pc(1 - r.soft).trim() + ' of what is seen is sharp at 1080 high'))
-    console.log('the middle ' + pc(r.middle.share).trim() + ' of the frame is ' + pc(r.middle.solid).trim() + ' blocked; the middle ' + pc(r.middle.clear).trim() + ' is clear')
+    console.log('the middle ' + pc(r.middle.share).trim() + ' of the frame is ' + pc(r.middle.solid).trim() + ' covered; the middle ' + pc(r.middle.clear).trim() + ' is clear')
     console.log('part'.padEnd(22) + ' frame  middle  nearest  where         screen points to one of the sheet')
     for (const p of r.parts.slice(0, a.all ? 999 : 16)) console.log(p.part.padEnd(22) + pc(p.share) + '  ' + pc(p.middle) + '  ' + p.nearest.toFixed(2) + ' m   ' + where(p.box).padEnd(14) + (p.points === null ? '' : p.points.toFixed(1)))
     if (r.parts.length > 16 && !a.all) console.log('... and ' + (r.parts.length - 16) + ' smaller parts (--all)')
     for (const c of r.cut) console.log('cut by the near plane: ' + c.part + ' over ' + pc(c.share).trim() + ' of the frame')
   }
+  if (B) console.log("the game's own view: solid over " + pc(B.solid).trim() + ' of the frame, the middle ' + pc(B.middle).trim() + ' covered (' + B.parts.map(p => p.part + ' ' + pc(p.share).trim()).join(', ') + ')')
   await lab.close()
   return 0
 }
@@ -117,15 +119,23 @@ async function inplay(a) {
   const [file, made] = await cached(name, ['inplay', st, o, opt, sourcesOf(st.asset), p.play.files.map(read)], async () => {
     const play = await require(path.join(ROOT, p.play.module)).playPage(o)
     try {
-      const before = await play.shot(), built = await play.put(st.asset, opt), after = await play.shot()
-      // an asset with a gameplay eye is shown from there too: the game's painting, the true eye, the eye to play from
-      const second = loadLab().REGISTRY.assets[st.asset].gameplayEye ? (await play.put(st.asset, Object.assign({ gameplay: true }, opt)), await play.shot()) : null
+      // an asset with named eyes is shown from each of them beside the game as it is; one without, from its true eye
+      const K = loadLab(), names = Object.keys(K.REGISTRY.assets[st.asset].eyes || {}), pc = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%'
+      const sees = r => 'covers ' + pc(r.solid) + ' of the frame, ' + pc(r.middle.solid) + ' of its middle' + (r.parts.some(q => q.middle > 0.005) ? ' (' + r.parts.filter(q => q.middle > 0.005).slice(0, 3).map(q => q.part + ' ' + pc(q.middle)).join(', ') + ')' : '')
+      // what the game's own view covers is the plugin's kept measurement (node lab.js budget)
+      const before = await play.shot(), B = K.PLAY_BUDGET
+      const shots = [before], captions = ['the game as it is' + (B ? ': ' + sees({ solid: B.solid, middle: { solid: B.middle }, parts: B.parts }) : '')]
+      let built = null
+      for (const eye of names.length ? names : [null]) {
+        built = await play.put(st.asset, Object.assign({ eye }, opt))
+        shots.push(await play.shot())
+        captions.push((eye ? eye + ': ' : 'with ' + st.asset + ': ') + sees(built.sees))
+      }
       if (play.errors.length) throw new Error('the game\'s page reported: ' + play.errors.join('; '))
       const i = play.info
-      const head = st.asset + ' in play: ' + built.triangles + ' triangles' + (built.sheet ? ', a ' + built.sheet + ' point sheet' : '') + '   mission ' + (o.mission + 1) + ' at ' + i.time + ' s, turret ' + i.az + ' round, ' + i.el + ' up   lens ' + i.fovY + ' degrees, near ' + i.near + ' m   game ' + p.gameCommit().slice(0, 7)
-      const how = (opt.painting ? ', under the painted interior' : ' in place of the painted interior') + (opt.guns ? ', the game\'s guns kept' : '')
-      const r = await play.page.evaluate(sideBySide, [[before, after].concat(second || []).map(b => 'data:image/png;base64,' + b.toString('base64')),
-        ['the game as it is'].concat(second ? ['authentic: ' + st.asset + ' from the true eye', 'gameplay: the same, the camera moved for a clear middle'] : ['with ' + st.asset + how]), head])
+      const head = st.asset + ' in play: ' + built.triangles + ' triangles' + (built.sheet ? ', a ' + built.sheet + ' point sheet' : '') + '   mission ' + (o.mission + 1) + ' at ' + i.time + ' s, turret ' + i.az + ' round, ' + i.el + ' up   lens ' + i.fovY + ' degrees   game ' + p.gameCommit().slice(0, 7)
+        + (opt.painting ? '   under the painted interior' : '') + (opt.guns ? '   the game\'s guns kept' : '')
+      const r = await play.page.evaluate(sideBySide, [shots.map(b => 'data:image/png;base64,' + b.toString('base64')), captions, head])
       said = r.changed
       return r.png
     } finally { await play.close() }
@@ -135,6 +145,26 @@ async function inplay(a) {
   console.log(file + '  changed: ' + fs.readFileSync(note, 'utf8') + (made ? '' : '  (unchanged, not rendered again)'))
   return 0
 }
+// What the game's own view in play covers, measured in the game itself and kept as the plugin's budget for a view to
+// play from: the plugin says where (its `play.budget`), and the file joins the lab's scope as PLAY_BUDGET.
+async function budget(a) {
+  const p = require('./files').plugin()
+  if (!p || !p.play || !p.play.budget) throw new Error('the game plugin keeps no budget for a view to play from')
+  const K = loadLab(), own = await require(path.join(ROOT, p.play.module)).ownView()
+  const r = K.coverReport(own.width, own.height, k => own.cells[k] ? own.names[own.cells[k] - 1] : null), n = v => +v.toFixed(3)
+  const text = '// What the game\'s own view in play covers: its painted interior, the gunner\'s knees and its guns, as shares of\n'
+    + '// the frame and of its middle (the middle ' + r.middle.share * 100 + '% of its width and of its height). A view to play from must be at least\n'
+    + '// as open: checkEye() in core/checks/eye.js holds an eye that `plays` to solid and middle.\n'
+    + '// Generated by  node lab.js budget  from the game itself: do not edit.\n'
+    + 'const PLAY_BUDGET = {\n  solid: ' + n(r.solid) + ',\n  middle: ' + n(r.middle.solid) + ',\n  clear: ' + n(r.middle.clear) + ',\n  parts: [\n'
+    + r.parts.map(q => '    { part: \'' + q.part + '\', share: ' + n(q.share) + ', middle: ' + n(q.middle) + ' },\n').join('') + '  ],\n}\n'
+  const file = path.join(ROOT, p.play.budget), same = fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text
+  if (a.check) { console.log(p.play.budget + (same ? ' is up to date' : ' is out of date: run  node lab.js budget')); return same ? 0 : 1 }
+  fs.writeFileSync(file, text)
+  console.log(p.play.budget + ' written: the game\'s own view covers ' + (r.solid * 100).toFixed(1) + '% of the frame and ' + (r.middle.solid * 100).toFixed(1) + '% of its middle')
+  return 0
+}
+
 // runs in a page: pictures side by side under one heading, each with a caption. -> { png, changed: how much of the
 // second differs from the first }
 async function sideBySide([urls, captions, head]) {
@@ -150,4 +180,4 @@ async function sideBySide([urls, captions, head]) {
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
 }
 
-module.exports = { list, render, compare, inplay, eye, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+module.exports = { list, render, compare, inplay, eye, budget, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }

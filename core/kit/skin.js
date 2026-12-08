@@ -267,10 +267,11 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
 /* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
    or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
    plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
+   from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
    -> { shape, skin } (skin: null if the asset has none) */
-function paintAsset(def, built, { lens = null, size } = {}) {
+function paintAsset(def, built, { lens = null, size, from = null } = {}) {
   if (def.skin === false) return { shape: built.shape, skin: null }
   const ask = typeof def.skin === 'object' ? def.skin : { size: def.skin }
-  const seen = ask.unseen && built.eye && lens ? { from: built.eye, lens, unseen: ask.unseen } : null
+  const seen = ask.unseen && built.eye && lens ? { from: from || built.eye, lens, unseen: ask.unseen } : null
   return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || ask.size, seen })
 }

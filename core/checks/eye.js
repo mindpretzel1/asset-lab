@@ -6,9 +6,9 @@ const SOFT = 2               // a point of the sheet wider than this many screen
 const SOFT_SHARE = 0.15      // at most this share of what is seen may be soft
 const CUT_SHARE = 0.002      // a part the near plane cuts over more of the frame than this is a finding
 const SCREEN = 1080          // the screen height sharpness is judged at
-const MIDDLE = 0.4           // the middle of the frame that play needs clear: this share of its width and of its height
-const MIDDLE_PART = 0.02     // a part covering more of the middle than this blocks it
-const EYE_KEYS = /^(cut|cut in gameplay|middle): |^soft$/     // the findings of this check, as a deviation would allow them
+const MIDDLE = 0.4           // the middle of the frame, where one aims: this share of its width and of its height
+const MIDDLE_PART = 0.02     // a middle is called clear while no more of it than this is covered
+const EYE_KEYS = /^(cut|cut in [^:]+|open in [^:]+|share in [^:]+): |^soft$/     // the findings of this check, as a deviation would allow them
 
 /* shape: a built shape (painted, if sharpness is wanted: its corners then have places on the sheet).
    eye: { at, ahead }. lens: { tanY, aspect, near }, the game's (the plugin has it). sheet: the sheet's size in points.
@@ -62,24 +62,55 @@ function eyeReport(shape, eye, lens, { sheet = 0, width = 480 } = {}) {
   }
 }
 
-// The check: nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp enough.
-// play: the same report from the asset's gameplay eye, if it has one. That view is the one played from, so it is
-// held to more: nothing cut open there either, and the middle of the frame clear for aiming.
-function checkEye(report, def, play) {
+/* How much of a frame is covered, from a picture of our own: W by H points, and at(k) -> the name of what covers
+   point k, or null where one looks out. The numbers eyeReport() gives, for a view that is not a shape: the game's
+   own painted interior.
+   -> { parts: [{ part, share, middle }], solid, out, middle: { share, solid, clear } } */
+function coverReport(W, H, at) {
+  const N = W * H, parts = {}, rings = new Array(20).fill(0)
+  let solid = 0, mid = 0, midSolid = 0
+  for (let k = 0; k < N; k++) {
+    const x = (k % W + 0.5) / W, y = (Math.floor(k / W) + 0.5) / H, off = 2 * Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5)), inMiddle = off < MIDDLE, part = at(k)
+    if (inMiddle) mid++
+    if (!part) continue
+    const q = parts[part] || (parts[part] = { part, n: 0, mid: 0 })
+    q.n++; solid++; rings[Math.min(19, Math.floor(off * 20))]++
+    if (inMiddle) { q.mid++; midSolid++ }
+  }
+  let clear = 0
+  for (let m = 1, within = 0; m <= 20; m++) { within += rings[m - 1]; if (within > MIDDLE_PART * N * (m / 20) ** 2) break; clear = m / 20 }
+  return { middle: { share: MIDDLE, solid: mid ? midSolid / mid : 0, clear }, solid: solid / N, out: 1 - solid / N,
+    parts: Object.values(parts).sort((a, b) => b.n - a.n).map(q => ({ part: q.part, share: q.n / N, middle: mid ? q.mid / mid : 0 })) }
+}
+
+/* The check: from the true eye nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp
+   enough. views: the asset's named eyes, each { name, eye: as the asset declares it, report: eyeReport() from
+   there }. Nothing may be cut open from any of them. One that `plays` is held to the game's own openness, budget:
+   { solid, middle } (the shares of the frame and of its middle that the game's own view covers): it must cover no
+   more of either. One with `shares` must give each part named there a share of the frame within its range. */
+function checkEye(report, def, views = [], budget = null) {
   const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []), findings = [], pc = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%'
+  const blockers = r => r.parts.filter(p => p.middle > 0.005).slice(0, 3).map(p => p.part + ' ' + pc(p.middle)).join(', ') || 'nothing'
   for (const c of report.cut) findings.push({ key: 'cut: ' + c.part, text: c.part + ' comes nearer to the eye than the camera draws: it is cut open over ' + pc(c.share) + ' of the frame' })
   if (def && def.tier === 'hero' && report.soft !== null && report.soft > SOFT_SHARE)
     findings.push({ key: 'soft', text: pc(report.soft) + ' of what is seen has a sheet coarser than ' + SOFT + ' screen points to one of its own (at ' + SCREEN + ' high); ' + pc(SOFT_SHARE) + ' is allowed' })
-  if (play) {
-    for (const c of play.cut) findings.push({ key: 'cut in gameplay: ' + c.part, text: 'in the gameplay view ' + c.part + ' comes nearer than the camera draws: it is cut open over ' + pc(c.share) + ' of the frame' })
-    for (const p of play.parts) if (p.middle > MIDDLE_PART)
-      findings.push({ key: 'middle: ' + p.part, text: 'in the gameplay view ' + p.part + ' covers ' + pc(p.middle) + ' of the middle ' + pc(MIDDLE) + ' of the frame, which is for aiming (clear now: the middle ' + pc(play.middle.clear) + ')' })
+  for (const { name, eye, report: r } of views) {
+    for (const c of r.cut) findings.push({ key: 'cut in ' + name + ': ' + c.part, text: 'from the ' + name + ' eye ' + c.part + ' comes nearer than its camera draws: it is cut open over ' + pc(c.share) + ' of the frame' })
+    if (eye.plays && !budget) findings.push({ key: 'open in ' + name + ': budget', text: 'the ' + name + ' eye is one to play from, and no game plugin gives a budget to hold it to' })
+    if (eye.plays && budget && r.solid > budget.solid)
+      findings.push({ key: 'open in ' + name + ': frame', text: 'from the ' + name + ' eye ' + pc(r.solid) + ' of the frame is covered; the game\'s own view covers ' + pc(budget.solid) + ', and a view to play from must be at least as open' })
+    if (eye.plays && budget && r.middle.solid > budget.middle)
+      findings.push({ key: 'open in ' + name + ': middle', text: 'from the ' + name + ' eye ' + pc(r.middle.solid) + ' of the middle ' + pc(MIDDLE) + ' of the frame is covered (' + blockers(r) + '); the game\'s own view covers ' + pc(budget.middle) + ' of it' })
+    for (const [part, [least, most]] of Object.entries(eye.shares || {})) {
+      const p = r.parts.find(q => q.part === part), share = p ? p.share : 0
+      if (share < least || share > most) findings.push({ key: 'share in ' + name + ': ' + part, text: 'from the ' + name + ' eye ' + part + ' fills ' + pc(share) + ' of the frame; it is meant to fill ' + pc(least) + ' to ' + pc(most) })
+    }
   }
   // an allowance for something this check no longer finds has gone stale
   for (const a of allows) if (EYE_KEYS.test(a) && !findings.some(f => f.key === a)) findings.push({ key: 'stale: ' + a, text: 'allowed but not found: ' + a })
   const top = r => r.parts.slice(0, 3).map(p => p.part + ' ' + pc(p.share)).join(', ')
-  const middle = r => 'the middle ' + pc(MIDDLE) + ' is ' + pc(r.middle.solid) + ' blocked'
+  const middle = r => 'the middle ' + pc(MIDDLE) + ' is ' + pc(r.middle.solid) + ' covered'
   return _result('from the eye', findings, 'solid over ' + pc(report.solid) + ' of the frame (' + top(report) + '), looks out over ' + pc(report.out) + ', ' + middle(report)
     + (report.soft === null ? '' : '; ' + pc(1 - report.soft) + ' of what is seen is sharp at ' + SCREEN + ' high')
-    + (play ? '; gameplay view: solid over ' + pc(play.solid) + ', ' + middle(play) : ''), allows)
+    + views.map(v => '; ' + v.name + ': solid over ' + pc(v.report.solid) + ', ' + middle(v.report) + (v.eye.plays && budget ? ' (the game\'s own view: ' + pc(budget.solid) + ' and ' + pc(budget.middle) + ')' : '')).join(''), allows)
 }

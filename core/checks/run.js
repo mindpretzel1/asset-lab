@@ -40,7 +40,12 @@ async function sceneRange(lab) {
 async function pictures(lab, K, id, scene) {
   const out = [], def = K.REGISTRY.assets[id], glows = !!def.light, findings = [], said = []
   // an asset seen from inside is judged from its eye, not by the hangar's light on its outside
-  if (def.eye) return [K.checkEye(await lab.run((V, id) => V.eyeReport({ asset: id }), id), def, def.gameplayEye ? await lab.run((V, id) => V.eyeReport({ asset: id, view: 'eye-gameplay' }), id) : null)]
+  if (def.eye) {
+    // its named eyes are judged too, on a quick sheet: what they are held to does not depend on the paint
+    const views = []
+    for (const [name, eye] of Object.entries(def.eyes || {})) views.push({ name, eye, report: await lab.run((V, id, view) => V.eyeReport({ asset: id, view, quick: true }), id, 'eye-' + name) })
+    return [K.checkEye(await lab.run((V, id) => V.eyeReport({ asset: id }), id), def, views, K.PLAY_BUDGET)]
+  }
   for (const light of LIGHTS) {
     const k = await lab.run((V, st) => V.look(st, 160), { asset: id, light }), [lo, hi] = scene[light]
     said.push(light + ' ' + k.mean.toFixed(0) + ' (hangar props ' + lo.toFixed(0) + ' to ' + hi.toFixed(0) + ', floor ' + k.around.toFixed(0) + ')')

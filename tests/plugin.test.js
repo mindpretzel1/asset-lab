@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path')
 const { ROOT, plugin } = require('../core/cli/files')
 
 module.exports = async t => {
-  const P = plugin()
+  const P = plugin(), K = require('../core/cli/scope').loadLab()
   if (!P.hasGame()) { t.ok('the game checkout is there (clone it beside this repo, or set FORTY_BELOW_DIR)', false, P.gameDir()); return }
   const { labPage } = require('../core/cli/page'), lab = await labPage()
   await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets['fixture-plain']) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
@@ -86,10 +86,17 @@ module.exports = async t => {
     const kept = await play.page.evaluate(() => { __frame(1, 0); return [SCN.opaque.length, window.__noint, FX.ring] })
     await play.put('fixture-cabin', { painting: true, guns: true })
     t.ok('  under the painted interior and with the game\'s guns, when asked', sum(await play.shot()) !== sum(after) && kept[1] === 1 && kept[2] > 2, kept.join())
-    const wrongLens = await play.put('fixture-cabin', { gameplay: true }).then(() => '', e => e.message)
-    t.ok('  from its gameplay eye only if that eye has the game\'s lens: the game has one', /64 degree lens/.test(wrongLens), wrongLens)
+    const wrongLens = await play.put('fixture-cabin', { eye: 'back' }).then(() => '', e => e.message)
+    t.ok('  from a named eye only if that eye has the game\'s lens: the game has one', /64 degree lens/.test(wrongLens), wrongLens)
+    const lean = await play.put('fixture-cabin', { eye: 'lean' }), leanNear = await play.page.evaluate(() => CAM.near), leanShot = sum(await play.shot())
+    t.ok('  a named eye brings its own near plane and settings, and says what it sees', leanNear === 0.05 && leanShot !== sum(after) && lean.sees.solid > 0.3 && lean.sees.parts[0].part === 'walls' && lean.sees.middle.share === 0.4, leanNear + ' ' + JSON.stringify(lean.sees).slice(0, 200))
     await play.clear()
-    t.ok('taken out again, the game\'s frame is as it was', sum(await play.shot()) === sum(before))
+    t.ok('taken out again, the game\'s frame is as it was, near plane and all', sum(await play.shot()) === sum(before) && await play.page.evaluate(() => CAM.near === NEAR))
     t.ok('the game\'s page reported no errors', play.errors.length === 0, play.errors.join(' | '))
   } finally { await play.close() }
+
+  // what the game's own view covers: the budget a view to play from is held to
+  const own = await require('../plugins/forty-below/play').ownView(), cover = K.coverReport(own.width, own.height, k => own.cells[k] ? own.names[own.cells[k] - 1] : null), B = K.PLAY_BUDGET
+  t.ok('the game\'s own view is measured: painted interior, knees and guns', cover.solid > 0.15 && cover.solid < 0.6 && ['window ring', 'knees', 'guns', 'sight'].every(n => cover.parts.some(p => p.part === n)), JSON.stringify(cover.parts))
+  t.ok('  the budget kept in the plugin is that measurement (node lab.js budget)', Math.abs(cover.solid - B.solid) < 0.002 && Math.abs(cover.middle.solid - B.middle) < 0.002, cover.solid + ' ' + cover.middle.solid + ' against ' + B.solid + ' ' + B.middle)
 }

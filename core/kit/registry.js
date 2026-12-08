@@ -21,10 +21,13 @@
 //   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
 //                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
 //                  game's own lens. May be a function of the settings.
-//   gameplayEye: { right, up, back, fov }   a second place to look from, for playing rather than for truth:
-//                  metres to the right of the true eye, above it and behind it (minus: ahead), looking the same
-//                  way, through a lens `fov` degrees high. The viewer's 'eye-gameplay' view stands there, and the
-//                  eye check holds it to a clear middle. May be a function of the settings.
+//   eyes: { name: { right, up, back, fov, near, set, plays, shares } }   other places to look from, by name:
+//                  a composition of the same asset for some moment of its use. right, up, back: metres to the
+//                  right of the true eye, above it and behind it (minus: ahead); it looks the same way. fov: its
+//                  lens, degrees high (default: the game's). near: its own near plane, metres (default: the
+//                  game's), for a view drawn into a picture or in a pass of its own. set: settings it is built
+//                  with. plays: true: it is one to play from, held to the openness of the game's own view.
+//                  shares: { part: [least, most] } of the frame. The viewer's view 'eye-<name>' stands there.
 //   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
 //                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
@@ -78,12 +81,12 @@ function makeRegistry() {
       if (!(shape instanceof Shape)) throw new Error(id + ': ' + (far ? 'far' : 'assemble') + ' did not return a Shape')
       if (a.rests !== false) shape = shape.settle()
       const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye, ahead = eye && v3norm(eye.ahead || [0, 0, 1])
-      const g = eye && (typeof a.gameplayEye === 'function' ? a.gameplayEye(built) : a.gameplayEye)
-      // the gameplay eye is given in the true eye's own frame: to its right, above it, behind it
-      const right = g && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = g && v3cross(ahead, right)
-      const gameplay = g ? { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov } : null
+      // a named eye is given in the true eye's own frame: to its right, above it, behind it
+      const right = eye && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = eye && v3cross(ahead, right), eyes = {}
+      if (eye) for (const [name, g] of Object.entries(a.eyes || {}))
+        eyes[name] = { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov || null, near: g.near || null }
       return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
-        eye: eye ? { at: eye.at, ahead, gameplay } : null, sits: a.sits ? a.sits(built) : null }
+        eye: eye ? { at: eye.at, ahead, eyes } : null, sits: a.sits ? a.sits(built) : null }
     },
   }
 }

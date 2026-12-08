@@ -44,11 +44,13 @@ asset('turret-interior', {
     const c = Math.cos(-elevation * DEG), s = Math.sin(-elevation * DEG), y = -0.016, z = -eyeBack
     return { at: [-0.019, y * c - z * s, y * s + z * c], ahead: [0, -s, c] }
   },
-  // Where the game could stand its camera to play from. From the true eye the sight's case and head fill the
-  // middle of the frame; 8 cm lower and 10 cm nearer the window, on the centre line, the camera looks under the
-  // sight. It looks the same way as the guns, so the aim stays in the middle of the frame, and through the game's
-  // own 58 degree lens: a wider one makes the window smaller in the frame, and the middle less clear.
-  gameplayEye: { right: 0.019, up: -0.08, back: -0.10, fov: 58 },
+  // Other places to look from, for other moments of a mission. Each is given from the true eye.
+  // resting: riding in the ball between attacks. 8 cm lower and 10 cm nearer the window than the true eye, on the
+  // centre line: the camera looks under the sight's case, with the whole interior round the window. Not held to
+  // any openness: it is for looking at, not for playing from.
+  eyes: {
+    resting: { right: 0.019, up: -0.08, back: -0.10 },
+  },
   // The gunner, 1.65 m: on his back with the guns level, hips at the bottom of the ball, knees up beside his head,
   // feet on the pedal and the rest, hands on the grips. Worked out to fit; no source draws him to scale.
   sits: ({ eyeBack, elevation }) => ({
