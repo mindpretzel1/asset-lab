@@ -75,12 +75,12 @@ decision for the game, none taken here:
 3. **A nearer near plane for the interior.** The game draws nothing nearer
    than 0.22 m. With 0.10 m the camera could stand closer to the window.
 
-One more thing to settle with the game's developer: at the moment the lab
-photographs (mission 1, 3 seconds in), the game draws its reticle low in
-the frame, about four fifths of the way down, not in the middle. In both
-3D views that place is on the lower edge of the window ring. Where the
-reticle lives in the frame decides which part of the frame has to be
-clear, and the lab's rule should follow it.
+Corrected in round 3: this note first said the game might draw its reticle
+low in the frame. It does not. The circle four fifths down the frame is
+the azimuth card (`drawDial` in `src/ui/hud.js`), a HUD overlay drawn over
+everything. The reticle is drawn by `drawSight`, clipped to the sight's
+glass at the centre of the screen; it sits on the sight line and leaves it
+only with lead. So the area to keep clear is the centre.
 
 ## A 3D interior in place of the painted one, or under it
 

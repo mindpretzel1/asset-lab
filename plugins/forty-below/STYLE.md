@@ -3,6 +3,13 @@
 The taste every asset for this game is judged against. Short on purpose; add a
 line only when a review decides something.
 
+## First
+
+Accuracy serves the player. When accuracy and playability conflict,
+playability wins: change what's needed and record it as an intentional
+deviation with the reason. Priorities: play first, then feel, then
+accuracy.
+
 ## The look
 
 - 1944, and accurate to it. Quiet and grounded. Nothing heroic or glamorous.
