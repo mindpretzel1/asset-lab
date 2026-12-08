@@ -115,4 +115,20 @@ module.exports = async t => {
   const painted = size => { const p = K.paintSkin(room, [], { size }); return K.eyeReport(p.shape, eyeAt, lens, { sheet: size }) }
   t.ok('a coarse sheet is soft, a fine one sharp', painted(128).soft > 0.9 && painted(128).parts[0].points > painted(1024).parts[0].points * 6, painted(128).parts[0].points + ' ' + painted(1024).parts[0].points)
   t.ok('  and softness fails a hero asset only', keys(K.checkEye(painted(128), { tier: 'hero' })) === 'soft' && K.checkEye(painted(128), {}).pass)
+
+  {
+    // does a man fit
+    const pose = { stature: 1.74, eye: [0, 1.2, 0], shoulders: [[-0.2, 1, 0], [0.2, 1, 0]], elbows: [[-0.2, 0.68, 0], [0.2, 0.68, 0]], hands: [[-0.2, 0.68, 0.33], [0.2, 0.68, 0.33]],
+      hips: [[-0.1, 0.5, 0], [0.1, 0.5, 0]], knees: [[-0.1, 0.5, 0.42], [0.1, 0.5, 0.42]], ankles: [[-0.1, 0.07, 0.42], [0.1, 0.07, 0.42]], toes: [[-0.1, 0.03, 0.6], [0.1, 0.03, 0.6]], touches: ['seat'] }
+    const seat = K.box({ size: [0.5, 0.05, 0.5], at: [0, 0.4, 0.1] }).named('seat'), bar = K.box({ size: [0.6, 0.04, 0.04], at: [0, 0.5, 0.2] }).named('bar'), shelf = K.box({ size: [0.6, 0.04, 0.3], at: [0, 1.7, 0] }).named('shelf')
+    const keys = r => r.findings.map(f => f.key).join()
+    t.ok('a man who fits, fits: his seat may press on him', K.checkSits(K.join(seat, shelf), pose).pass, K.checkSits(K.join(seat, shelf), pose).summary)
+    t.ok('  a bar through his thighs is found', keys(K.checkSits(K.join(seat, bar), pose)) === 'sits: left thigh > bar,sits: right thigh > bar', keys(K.checkSits(K.join(seat, bar), pose)))
+    const long = Object.assign({}, pose, { knees: [[-0.1, 0.5, 0.6], [0.1, 0.5, 0.6]], ankles: [[-0.1, 0.07, 0.6], [0.1, 0.07, 0.6]], toes: [[-0.1, 0.03, 0.8], [0.1, 0.03, 0.8]] })
+    t.ok('  thighs half as long again are not a man\'s', keys(K.checkSits(seat, long)) === 'sits: left thigh,sits: right thigh', keys(K.checkSits(seat, long)))
+    const curled = Object.assign({}, pose, { eye: [0, 1.15, 0], shoulders: [[-0.2, 0.93, 0], [0.2, 0.93, 0]], elbows: [[-0.2, 0.61, 0], [0.2, 0.61, 0]], hands: [[-0.2, 0.61, 0.33], [0.2, 0.61, 0.33]] })
+    t.ok('  a back may be bent but not stretched', K.checkSits(seat, curled).pass && !K.checkSits(seat, Object.assign({}, pose, { hips: [[-0.1, 0.42, 0], [0.1, 0.42, 0]], knees: [[-0.1, 0.42, 0.4], [0.1, 0.42, 0.4]] })).pass)
+    const through = K.checkShape(K.join(K.box({ size: [1, 0.05, 0.05], at: [0, 0.5, 0] }).named('rail'), K.box({ size: [0.1, 1, 0.1], base: [0, 0, 0] }).named('post')), { rests: true }, K.BUDGETS).find(r => r.check === 'poke-through')
+    t.ok('a poke-through finding says where the two pieces are', /the piece at \[0\.00, 0\.50, 0\.00\] through the one at \[0\.00, 0\.50, 0\.00\]/.test(through.findings[0].text), through.findings.map(f => f.text).join())
+  }
 }

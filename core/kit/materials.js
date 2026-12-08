@@ -75,6 +75,16 @@ const MATERIAL_LOOKS = {
     },
     under(c) { return _steelAt(c, _STEEL) },
     polish(c, k) { _toward(c, _steelAt(c, _STEEL * 1.2), k * 0.6) } },
+  'painted aluminium': { note: 'paint over cast or sheet aluminium: chips show pale metal, which does not rust',
+    paint(c) { MATERIAL_LOOKS['painted steel'].paint(c) },
+    under(c) { return _steelAt(c, 0.42) },
+    polish(c, k) { _toward(c, _steelAt(c, 0.46), k * 0.6) } },
+  aluminium: { note: 'bare aluminium sheet: pale grey, a little cloudy where it has been handled; it does not rust',
+    paint(c) { const s = _steelAt(c, Math.min(0.62, Math.max(0.3, _lum(c.tint)))), dull = 1 - 0.18 * _step(0.4, 0.8, _cloud(c.p, 0.08, c.seed + 7)); _set(c, s[0] * dull, s[1] * dull, s[2] * dull) },
+    polish(c, k) { _toward(c, _steelAt(c, 0.6), k * 0.4) } },
+  parkerized: { note: 'steel with a phosphate finish, as on a gun: dull dark grey, wearing to brighter steel where it is handled', rusts: true,
+    paint(c) { const v = Math.min(0.12, Math.max(0.035, _lum(c.tint))) * (0.85 + 0.3 * _cloud(c.p, 0.04, c.seed + 11) + 0.1 * _n(c.p[0] * 600, c.p[1] * 600, c.p[2] * 600, c.seed)); _set(c, v, v, v * 1.03) },
+    polish(c, k) { _toward(c, _steelAt(c, 0.3), k * 0.7) } },
   steel: { note: 'bare or tinned steel. Its colour only sets how dark it is: it stays grey so that it shines', rusts: true,
     paint(c) { const s = _steelAt(c, Math.min(0.6, Math.max(0.17, _lum(c.tint)))); _set(c, s[0], s[1], s[2]) },
     polish(c, k) { const s = _steelAt(c, 0.5); _toward(c, s, k * 0.5) } },
@@ -211,5 +221,116 @@ function soot({ from = 0, to = 1, amount = 0.5, part } = {}) {
   return { kind: 'soot', part, amount, paint(c) {
     const k = _step(from, to, c.p[1]) * (0.5 + 0.5 * _cloud(c.p, 0.03, c.seed + 83)) * amount
     if (k > 0) _toward(c, [0.012, 0.011, 0.01], clamp01(k))
+  } }
+}
+
+// ---- markings: what is written and drawn on things ----
+// Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+const _LETTERS = {
+  A: [14, 17, 17, 31, 17, 17, 17], B: [30, 17, 17, 30, 17, 17, 30], C: [14, 17, 16, 16, 16, 17, 14], D: [30, 17, 17, 17, 17, 17, 30],
+  E: [31, 16, 16, 30, 16, 16, 31], F: [31, 16, 16, 30, 16, 16, 16], G: [14, 17, 16, 23, 17, 17, 15], H: [17, 17, 17, 31, 17, 17, 17],
+  I: [14, 4, 4, 4, 4, 4, 14], J: [7, 2, 2, 2, 2, 18, 12], K: [17, 18, 20, 24, 20, 18, 17], L: [16, 16, 16, 16, 16, 16, 31],
+  M: [17, 27, 21, 21, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], O: [14, 17, 17, 17, 17, 17, 14], P: [30, 17, 17, 30, 16, 16, 16],
+  Q: [14, 17, 17, 17, 21, 18, 13], R: [30, 17, 17, 30, 20, 18, 17], S: [15, 16, 16, 14, 1, 1, 30], T: [31, 4, 4, 4, 4, 4, 4],
+  U: [17, 17, 17, 17, 17, 17, 14], V: [17, 17, 17, 17, 17, 10, 4], W: [17, 17, 17, 21, 21, 27, 17], X: [17, 17, 10, 4, 10, 17, 17],
+  Y: [17, 17, 10, 4, 4, 4, 4], Z: [31, 1, 2, 4, 8, 16, 31],
+  0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [30, 1, 1, 14, 1, 1, 30], 4: [2, 6, 10, 18, 31, 2, 2],
+  5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
+  '.': [0, 0, 0, 0, 0, 12, 12], ',': [0, 0, 0, 0, 12, 4, 8], '-': [0, 0, 0, 31, 0, 0, 0], '/': [1, 1, 2, 4, 8, 16, 16], ':': [0, 12, 12, 0, 12, 12, 0], ' ': [0, 0, 0, 0, 0, 0, 0],
+}
+// where a point lies on a flat plate set in space: [along `across`, along `up`] from `at`, or null if it is not
+// on the plate's face (further than 4 mm from its plane, or on a surface that faces another way)
+function _onPlate(c, at, across, up) {
+  const n = v3cross(across, up), d = [c.p[0] - at[0], c.p[1] - at[1], c.p[2] - at[2]]
+  if (Math.abs(v3dot(d, n)) > 0.004 || Math.abs(v3dot(c.n, n)) < 0.6) return null
+  return [v3dot(d, across), v3dot(d, up)]
+}
+/* Lettering: a stencil, a placard, the name over a switch. Lines of capitals, painted on the surface that lies
+   where the writing is put.
+   text: one line, or several divided by '\n'. at: the middle of the writing. across: the way it runs. up: the way
+   the tops of the letters point (both unit vectors, square to each other). height: of a capital, in metres.
+   colour: of the letters. plate: { colour, margin } paints a plate behind them (a placard, a name plate). */
+function lettering({ text, at, across = [1, 0, 0], up = [0, 1, 0], height = 0.006, colour = [0.75, 0.74, 0.68], plate, part }) {
+  const lines = String(text).toUpperCase().split('\n'), unit = height / 7, pitch = 10 * unit                // a line every ten points
+  const widest = Math.max(...lines.map(l => l.length)) * 6 - 1, halfW = widest * unit / 2, halfH = ((lines.length - 1) * pitch + height) / 2
+  const m = plate ? (plate.margin === undefined ? height * 0.8 : plate.margin) : 0
+  return { kind: 'lettering', part, paint(c) {
+    const q = _onPlate(c, at, across, up)
+    if (!q || Math.abs(q[0]) > halfW + m || Math.abs(q[1]) > halfH + m) return
+    if (plate) _set(c, plate.colour[0], plate.colour[1], plate.colour[2])
+    const row = Math.floor((halfH - q[1]) / pitch), y = Math.floor((halfH - q[1] - row * pitch) / unit)
+    if (row < 0 || row >= lines.length || y < 0 || y > 6) return
+    const line = lines[row], x = Math.floor((q[0] + (line.length * 6 - 1) * unit / 2) / unit), glyph = _LETTERS[line[Math.floor(x / 6)]]
+    if (x >= 0 && glyph && x % 6 < 5 && (glyph[y] >> (4 - x % 6)) & 1) _set(c, colour[0], colour[1], colour[2])
+  } }
+}
+/* The face of a dial or a gauge: a ring of ticks, every fifth one longer, and a hand.
+   at: its middle. across, up: as for lettering. radius: of the face. face, ink: its two colours.
+   ticks: how many. sweep: how many degrees of the ring they cover, centred on the top. hand: where the hand
+   points, 0..1 along the sweep (none without it). */
+function dial({ at, across = [1, 0, 0], up = [0, 1, 0], radius = 0.02, face = [0.012, 0.012, 0.014], ink = [0.72, 0.72, 0.66], ticks = 20, sweep = 270, hand, part }) {
+  return { kind: 'dial', part, paint(c) {
+    const q = _onPlate(c, at, across, up)
+    if (!q) return
+    const r = Math.hypot(q[0], q[1]) / radius
+    if (r > 1) return
+    _set(c, face[0], face[1], face[2])
+    const turn = Math.atan2(q[0], q[1]) / DEG, along = (turn + sweep / 2) / sweep            // 0..1 along the sweep, clockwise
+    let on = false
+    if (along >= -0.01 && along <= 1.01) {
+      const t = along * ticks, near = Math.abs(t - Math.round(t)) * sweep / ticks * DEG * r * radius          // metres to the nearest tick
+      on = near < radius * 0.025 && r < 0.92 && r > (Math.round(t) % 5 === 0 ? 0.66 : 0.78)
+    }
+    if (hand !== undefined) {
+      const a = (hand * sweep - sweep / 2) * DEG, alongHand = q[0] * Math.sin(a) + q[1] * Math.cos(a), off = Math.abs(q[0] * Math.cos(a) - q[1] * Math.sin(a))
+      on = on || (alongHand > -0.15 * radius && alongHand < 0.72 * radius && off < radius * 0.04) || r < 0.09
+    }
+    if (on) _set(c, ink[0], ink[1], ink[2])
+  } }
+}
+/* Wear where hands, boots and belts rub: the paint goes thin and then bright round the places named.
+   at: a point, or a list of points. reach: how far the wear spreads from each, in metres. amount 0..1. */
+function rubbed({ at, reach = 0.04, amount = 0.6, part }) {
+  const places = typeof at[0] === 'number' ? [at] : at
+  return { kind: 'rubbed', part, amount, paint(c) {
+    if (!c.look.polish) return
+    let near = Infinity
+    for (const p of places) near = Math.min(near, _d2(c.p, p))
+    if (near > reach * reach) return
+    const k = Math.pow(1 - Math.sqrt(near) / reach, 0.8) * (0.35 + 0.65 * _cloud(c.p, 0.012, c.seed + 107)) * amount * 1.3
+    c.look.polish(c, clamp01(k))
+  } }
+}
+/* Oil: dark where it has crept out of a mechanism and run down. at: a point or a list of points it comes from.
+   reach: how far it spreads, in metres; it runs three times as far down as it spreads. amount 0..1. */
+function oil({ at, reach = 0.05, amount = 0.6, part }) {
+  const places = typeof at[0] === 'number' ? [at] : at
+  return { kind: 'oil', part, amount, paint(c) {
+    let near = Infinity
+    for (const p of places) { const x = c.p[0] - p[0], y = c.p[1] - p[1], z = c.p[2] - p[2], down = y < 0 ? y / 3 : y * 1.5; near = Math.min(near, x * x + down * down + z * z) }
+    if (near > reach * reach) return
+    const run = _n(c.p[0] * 160, c.p[1] * 9, c.p[2] * 160, c.seed + 109), k = _step(0.25, 0.8, (1 - Math.sqrt(near) / reach) * (0.5 + 0.9 * run)) * amount
+    if (k > 0) _toward(c, [0.012, 0.01, 0.007], clamp01(k) * 0.85)
+  } }
+}
+/* Rivets and screw heads: small round heads painted on, each a dark ring round a paler middle. Paint, not shape:
+   at arm's length a 7 mm head is a dot, and a few hundred of them would cost a few thousand triangles.
+   at: a list of points on the surface. radius: of a head, in metres. */
+function rivets({ at, radius = 0.0035, part }) {
+  const cell = radius * 2, grid = new Map(), key = (i, j, k) => i + ',' + j + ',' + k, of = v => Math.floor(v / cell)
+  // each head is filed under its own box and the 26 round it, so that a point looks in one box only
+  for (const p of at) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+    const id = key(of(p[0]) + i, of(p[1]) + j, of(p[2]) + k), list = grid.get(id)
+    if (list) list.push(p); else grid.set(id, [p])
+  }
+  return { kind: 'rivets', part, paint(c) {
+    const list = grid.get(key(of(c.p[0]), of(c.p[1]), of(c.p[2])))
+    if (!list) return
+    let near = Infinity
+    for (const p of list) near = Math.min(near, (c.p[0] - p[0]) ** 2 + (c.p[1] - p[1]) ** 2 + (c.p[2] - p[2]) ** 2)
+    if (near > radius * radius) return
+    if (near > radius * radius * 0.5) _toward(c, [0.015, 0.014, 0.012], 0.6)                  // the shadowed edge of the head, and the dirt round it
+    else if (c.look.polish) c.look.polish(c, 0.75)                                         // its crown, where paint wears through first
+    else _set(c, Math.min(1, c.col[0] * 1.3 + 0.02), Math.min(1, c.col[1] * 1.3 + 0.02), Math.min(1, c.col[2] * 1.3 + 0.02))
   } }
 }

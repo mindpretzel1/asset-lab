@@ -14,6 +14,9 @@ The oil drum is the example to copy.
 - One file for each part, named after the part (`library/oil-drum/body.js`),
   each calling `part()`. A
   part is a function from the settings to a Shape, one building step a line.
+  Parts that share measurements may share a file, named after the first of
+  them with a dash for a space (`library/turret-interior/hand-control.js`
+  holds the hand control and its grips).
 - `library/oil-drum/reference/reference.js`: `reference()` holds what the
   asset is held to:
   dimensions with sources, period photos, a checklist answered from the
@@ -54,5 +57,13 @@ describe it.
 - A long bar on a slant wastes the skin's sheet: the folding chair has about
   2 mm to a painted point for that reason.
 - The seed must change the picture by at least 1%, or the seeds check fails.
+- A ring set on a face (a bezel, a stiffening rib) must stand on it, not
+  sink into it: sunk, it cuts the face in two and the poke-through check
+  says the face goes through the ring. Stand it half a millimetre off, or
+  draw the rib into the face's own outline.
+- A bracket to a thin wall ends inside the wall, square to it. One that
+  arrives on a slant puts a corner out the far side.
+- Two rods that end at the same point become one piece. End them a little
+  apart if something crosses there.
 
 Test: `node lab.js test assets`.

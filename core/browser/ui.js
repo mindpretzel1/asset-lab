@@ -94,7 +94,7 @@ const LABUI = (() => {
     const named = { eye: 'from the eye (the game\'s lens)', 'eye-close': 'from the eye, close on the part' }
     for (const v of cat.views.filter(v => v !== 'skin')) $('view-name').append(el('option', { value: v, title: v === 'eye' ? cat.eye.label : '' }, named[v] || v))
     $('view-name').append(el('option', { value: 'free' }, 'turned by hand'))
-    $('man').append(el('option', { value: 'none' }, 'none'), ...cat.mannequins.map(k => el('option', { value: k }, K.MANNEQUINS[k].label)))
+    $('man').append(el('option', { value: 'none' }, 'none'), ...cat.mannequins.map(k => el('option', { value: k }, (K.MANNEQUINS[k] || { label: 'in the seat, where the asset says' }).label)))
     for (const [k, label] of Object.entries(MODES)) $('mode').append(el('button', { 'data-mode': k, onclick: () => change({ mode: k }) }, label))
     $('show').append(el('button', { 'data-show': 'ghost', onclick: () => change({ show: 'ghost' }) }, 'In place'), el('button', { 'data-show': 'alone', onclick: () => change({ show: 'alone' }) }, 'Alone'))
     for (const t of TABS) $('tabs').append(el('button', { role: 'tab', 'data-tab': t, onclick: () => { tab = t; controls(); panel() } }, t[0].toUpperCase() + t.slice(1)))

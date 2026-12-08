@@ -250,4 +250,47 @@ module.exports = async t => {
   })())
   t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
   }
+
+  {
+    // paint for things seen close: writing, a dial, hand wear, oil, rivets. A plate 200 x 100 mm, its face at z = +5 mm.
+    const plate = material => K.box({ size: [0.2, 0.1, 0.01], at: [0, 0, 0], colour: K.colour('#27301f'), material })
+    // the share of the face's points, among those `where` picks, that `is` holds for
+    const share = (shape, layers, where, is) => { let n = 0, hit = 0; K.paintSkin(shape, layers.concat({ kind: 'look', paint(c) { if (c.p[2] > 0.0049 && c.n[2] > 0.9 && where(c.p)) { n++; if (is(c.col)) hit++ } } }), { size: 512 }); return n ? hit / n : -1 }
+    const red = col => col[0] > 0.9 && col[1] < 0.1, bright = col => col[0] + col[1] + col[2]
+    const letter = [K.lettering({ text: 'I', at: [0, 0, 0.005], height: 0.035, colour: [1, 0, 0] })]
+    t.ok('lettering paints the strokes of a letter and nothing beside them', share(plate('paint'), letter, p => Math.abs(p[0]) < 0.0015 && Math.abs(p[1]) < 0.011, red) > 0.95 && share(plate('paint'), letter, p => Math.abs(p[0]) > 0.005 && Math.abs(p[0]) < 0.011 && Math.abs(p[1]) < 0.011, red) === 0)
+    t.ok('  a plate behind the letters is painted too', share(plate('paint'), [K.lettering({ text: 'I', at: [0, 0, 0.005], height: 0.035, colour: [1, 0, 0], plate: { colour: [0, 0, 1] } })], p => Math.abs(p[0]) > 0.005 && Math.abs(p[0]) < 0.011 && Math.abs(p[1]) < 0.011, col => col[2] > 0.9) > 0.95)
+    t.ok('  and writing is only on the face it is put on', share(plate('paint'), [K.lettering({ text: 'I', at: [0, 0, -0.005], height: 0.035, colour: [1, 0, 0] })], p => Math.abs(p[0]) < 0.0015 && Math.abs(p[1]) < 0.011, red) === 0)
+    const gauge = [K.dial({ at: [0, 0, 0.005], radius: 0.03, face: [0, 0, 1], ink: [1, 0, 0], ticks: 12, hand: 0.5 })]
+    const inked = share(plate('paint'), gauge, p => Math.hypot(p[0], p[1]) < 0.029, red), faced = share(plate('paint'), gauge, p => Math.hypot(p[0], p[1]) < 0.029, col => col[2] > 0.9 || red(col))
+    t.ok('a dial is a face with ticks and a hand, and stops at its edge', inked > 0.02 && inked < 0.4 && faced > 0.99 && share(plate('paint'), gauge, p => Math.hypot(p[0], p[1]) > 0.032, col => col[2] > 0.9 || red(col)) === 0, inked.toFixed(3) + ' ' + faced.toFixed(3))
+    const mean = (material, layers, where) => { let n = 0, sum = 0; K.paintSkin(plate(material), layers.concat({ kind: 'look', paint(c) { if (c.p[2] > 0.0049 && c.n[2] > 0.9 && where(c.p)) { n++; sum += bright(c.col) } } }), { size: 256 }); return sum / n }
+    const near = p => Math.hypot(p[0] - 0.05, p[1]) < 0.012, far = p => p[0] < -0.03
+    const hand = [K.rubbed({ at: [0.05, 0, 0.005], reach: 0.03, amount: 1 })]
+    t.ok('rubbing wears painted metal bright where it is, and nowhere else', mean('painted aluminium', hand, near) > mean('painted aluminium', [], near) * 1.5 && Math.abs(mean('painted aluminium', hand, far) - mean('painted aluminium', [], far)) < 1e-9)
+    const leak = [K.oil({ at: [0.05, 0.02, 0.005], reach: 0.03, amount: 1 })]
+    t.ok('oil darkens bare metal below where it comes out', mean('aluminium', leak, near) < mean('aluminium', [], near) * 0.8 && Math.abs(mean('aluminium', leak, far) - mean('aluminium', [], far)) < 1e-9)
+    const heads = [K.rivets({ at: [[0.05, 0, 0.005]], radius: 0.008 })]
+    const crown = p => Math.hypot(p[0] - 0.05, p[1]) < 0.004, rim = p => { const d = Math.hypot(p[0] - 0.05, p[1]); return d > 0.0062 && d < 0.0076 }
+    t.ok('a rivet is a bright crown in a dark ring', mean('painted aluminium', heads, crown) > mean('painted aluminium', [], crown) * 1.5 && mean('aluminium', heads, rim) < mean('aluminium', [], rim) * 0.7 && Math.abs(mean('painted aluminium', heads, far) - mean('painted aluminium', [], far)) < 1e-9)
+    t.ok('the new metals have looks of their own', ['painted aluminium', 'aluminium', 'parkerized'].every(m => K.MATERIAL_LOOKS[m]))
+  }
+  {
+    // an asset's layout: measurements its parts share
+    const r = K.makeRegistry()
+    r.asset('a', { settings: { w: { default: 1, min: 0, max: 3, note: 'width' } }, layout: { wall: 0.1, w: 9 }, eye: ({ wall }) => ({ at: [0, wall, 0] }) })
+    r.part('a/b', ({ w, wall }) => K.box({ size: [w, wall, 1] }))
+    const b = r.build('a', { w: 2 }), s = b.shape.bounds().size
+    t.ok('a layout reaches every part and the eye, and a setting of the same name wins', Math.abs(s[1] - 0.1) < 1e-9 && s[0] === 2 && b.eye.at[1] === 0.1 && !('wall' in b.values), JSON.stringify(s))
+  }
+  {
+    // a man put into a seat
+    const pose = { stature: 1.74, eye: [0, 1.2, 0], shoulders: [[-0.2, 1, 0], [0.2, 1, 0]], elbows: [[-0.2, 0.7, 0], [0.2, 0.7, 0]], hands: [[-0.2, 0.7, 0.3], [0.2, 0.7, 0.3]],
+      hips: [[-0.1, 0.5, 0], [0.1, 0.5, 0]], knees: [[-0.1, 0.5, 0.42], [0.1, 0.5, 0.42]], ankles: [[-0.1, 0.07, 0.42], [0.1, 0.07, 0.42]], toes: [[-0.1, 0.03, 0.6], [0.1, 0.03, 0.6]] }
+    const fit = K.sitterFit(pose), thigh = fit.find(x => x.name === 'left thigh')
+    t.ok('a seated figure is drawn through the joints an asset gives', K.sitter(pose).triangles > 200 && K.sitter(pose).parts().join() === 'figure')
+    t.ok('  his limbs are measured against the standing figure\'s own', fit.length === 10 && Math.abs(thigh.length - 0.42) < 1e-9 && Math.abs(thigh.expected - (0.53 - K.LANDMARKS.knee) * 1.74) < 1e-9, JSON.stringify(thigh))
+    const lying = K.sitter(Object.assign({}, pose, { turn: 90 })).bounds(), up = K.sitter(pose).bounds()
+    t.ok('  and the whole pose turns with what he sits in', Math.abs(lying.size[2] - up.size[1]) < 1e-6 && Math.abs(lying.size[1] - up.size[2]) < 1e-6)
+  }
 }

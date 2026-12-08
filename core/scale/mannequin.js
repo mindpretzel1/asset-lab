@@ -69,3 +69,57 @@ function mannequin(kind) {
   const seat = box({ size: [0.4, L.seat * H, 0.4], base: [0, 0, 0.02], bevel: 0.004, colour: block }).named('seat block')
   return join(figure, seat)
 }
+
+/* A figure put into a seat that an asset makes: the asset says where each joint is (its `sits`), and the figure
+   is drawn through them. For a cockpit or a turret, where the question is whether a man fits and what he reaches.
+   pose: { stature, eye: [x, y, z], ahead: [x, y, z] (the way he looks; default +z),
+           shoulders, elbows, hands, hips, knees, ankles, toes: each [left, right], points in metres,
+           turn: degrees about x that the whole pose is then turned by (as shape.turn({ x })),
+           touches: [part names] he is meant to be against (the seat, the grips) }
+   The lengths his limbs must have are the standing figure's own: `sitterFit()` compares. */
+const SITTER_LIMBS = {
+  'upper arm': { from: 'shoulders', to: 'elbows', share: LANDMARKS.shoulder - LANDMARKS.elbow },
+  'elbow to grip': { from: 'elbows', to: 'hands', share: LANDMARKS.elbow - LANDMARKS.knuckle },
+  thigh: { from: 'hips', to: 'knees', share: _HIP - LANDMARKS.knee },
+  shank: { from: 'knees', to: 'ankles', share: LANDMARKS.knee - _ANKLE },
+  trunk: { from: 'shoulders', to: 'hips', share: LANDMARKS.shoulder - _HIP },
+}
+// the pose's points after its turn: { eye, ahead, shoulders: [l, r], ... }
+function _sitterPoints(pose) {
+  const a = (pose.turn || 0) * DEG, c = Math.cos(a), s = Math.sin(a), t = p => [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c], out = { eye: t(pose.eye), ahead: t(pose.ahead || [0, 0, 1]) }
+  for (const k of ['shoulders', 'elbows', 'hands', 'hips', 'knees', 'ankles', 'toes']) out[k] = pose[k].map(t)
+  return out
+}
+// the limbs as rounded sticks: [{ name, a, b, radius }], which is what is drawn and what is checked for room
+function sitterLimbs(pose) {
+  const H = pose.stature, P = _sitterPoints(pose), mid = k => v3mid(P[k][0], P[k][1]), limbs = []
+  limbs.push({ name: 'head', a: v3mad(P.eye, P.ahead, -0.05 * H), b: v3mad(P.eye, P.ahead, -0.055 * H), radius: 0.054 * H })
+  limbs.push({ name: 'trunk', a: mid('shoulders'), b: mid('hips'), radius: 0.065 * H })
+  for (const i of [0, 1]) {
+    const side = i ? 'right ' : 'left '
+    limbs.push({ name: side + 'upper arm', a: P.shoulders[i], b: P.elbows[i], radius: 0.028 * H }, { name: side + 'forearm', a: P.elbows[i], b: P.hands[i], radius: 0.022 * H },
+      { name: side + 'thigh', a: P.hips[i], b: P.knees[i], radius: 0.04 * H }, { name: side + 'shank', a: P.knees[i], b: P.ankles[i], radius: 0.028 * H }, { name: side + 'foot', a: P.ankles[i], b: P.toes[i], radius: 0.022 * H })
+  }
+  return limbs
+}
+// how long each limb is in the pose against how long the figure's is: [{ name, length, expected, off }]
+function sitterFit(pose) {
+  const P = _sitterPoints(pose), rows = []
+  for (const [name, L] of Object.entries(SITTER_LIMBS)) for (const i of [0, 1]) {
+    const length = v3dist(P[L.from][i], P[L.to][i]), expected = L.share * pose.stature
+    rows.push({ name: (i ? 'right ' : 'left ') + name, length, expected, off: length / expected - 1 })
+  }
+  return rows
+}
+function sitter(pose) {
+  // built as the pose is given, then turned whole: his head is not a ball, and must turn with him
+  const level = Object.assign({}, pose, { turn: 0 }), H = pose.stature, P = _sitterPoints(level), grey = colour('#8d8d88'), dark = colour('#26282a'), bits = []
+  const centre = v3mad(P.eye, P.ahead, -0.05 * H), neck = v3mid(P.shoulders[0], P.shoulders[1]), seat = v3mid(P.hips[0], P.hips[1])
+  bits.push(ball({ at: centre, radii: [0.043 * H, 0.062 * H, 0.054 * H], sides: 14, rings: 8, colour: grey }))
+  bits.push(ball({ at: v3mad(P.eye, P.ahead, -0.012 * H), radius: 0.02 * H, sides: 8, rings: 4, colour: dark }))            // where he looks from
+  bits.push(rod({ path: [centre, neck], radius: 0.03 * H, sides: 8, colour: grey }))
+  bits.push(rod({ path: [neck, seat], section: [0.2 * H, 0.12 * H], across: v3norm(v3sub(P.shoulders[1], P.shoulders[0])), colour: grey }))
+  for (const l of sitterLimbs(level).slice(2)) bits.push(rod({ path: [l.a, l.b], radius: l.radius, sides: 8, colour: /foot/.test(l.name) ? dark : grey }), ball({ at: l.a, radius: l.radius * 1.1, sides: 8, rings: 4, colour: grey }))
+  for (const p of P.hands) bits.push(ball({ at: p, radius: 0.026 * H, sides: 8, rings: 4, colour: dark }))
+  return join(bits).turn({ x: pose.turn || 0 }).named('figure')
+}

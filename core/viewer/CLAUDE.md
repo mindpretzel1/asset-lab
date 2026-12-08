@@ -27,6 +27,10 @@ figure, camera). The same state always gives the identical picture, and
 - `camOf()`: a state's camera as numbers a hand can turn.
 - `catalogue()`: what there is to look at (assets, lights, views, figures).
 
+The figure `in-place` is drawn where the asset's `sits` puts him, instead of
+beside it. A `quick` state paints a sheet a quarter the size each way, and
+never under 256 points: smaller, and a big asset's patches run together.
+
 The viewer knows nothing about the game. It draws through `LAB_HOST`, the
 object the game plugin provides (`plugins/forty-below/adapter.js`).
 

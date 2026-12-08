@@ -3,7 +3,7 @@
 // A view is described by a plain `state` object; the same state always gives the identical picture.
 //
 // state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
-//          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin, game: bool,
+//          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin | 'in-place' (seated where the asset's `sits` says), game: bool,
 //          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out] }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
 // is: 'eye' is the game's own camera in play, at that eye; 'eye-close' looks from the eye at the selected part.
@@ -29,6 +29,8 @@ const LABVIEW = (() => {
     'material-low': { yaw: 22, pitch: 8, zoom: 3.5, rise: 0.14 },
   }
   const QUICK_SKIN = 256                               // points square: painted in a fraction of a second
+  // a sheet a quarter the size each way, and no smaller than that: a big asset's patches must still be whole points
+  const quickSkin = def => Math.max(QUICK_SKIN, ((def.skin && def.skin.size) || 0) / 4)
   const fill = state => Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) })
 
   // ---- subjects: built shapes, uploaded part by part, kept while they are in use ----
@@ -68,10 +70,10 @@ const LABVIEW = (() => {
     return keep(JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far]), () => {
       const b = reg.build(state.asset, values, { far: !!state.far }), def = reg.assets[state.asset]
       // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
-      const painted = K.paintAsset(def, b, { lens: host.eye, size: state.quick || state.far ? QUICK_SKIN : undefined })
+      const painted = K.paintAsset(def, b, { lens: host.eye, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
       // one that does not stand on the floor is hung so that its lowest point just clears it
       const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
-      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, lift })
+      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, lift })
     })
   }
   function figure(kind, x) {
@@ -84,7 +86,10 @@ const LABVIEW = (() => {
     const hidden = state.hide || []
     const items = s.parts.filter(p => (!part || p === part || state.show === 'ghost') && !(hidden.includes(p) && p !== part)).map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part, glass: s.glass[p] }))
     let focus = part ? s.shape.only(part).bounds() : s.bounds
-    if (state.man !== 'none') {
+    if (state.man === 'in-place') {
+      // the figure sits where the asset says a man sits; an asset that says nothing gets no figure
+      if (s.sits) { const fig = keep('sits ' + JSON.stringify(s.sits), () => withMeshes(K.sitter(s.sits), {})); for (const p of fig.parts) items.push({ mesh: fig.meshes[p], ghost: false }) }
+    } else if (state.man !== 'none') {
       // the figure stands beside the asset, a hand's breadth clear of it
       const fig = figure(state.man, s.bounds.max[0] + 0.42)
       for (const p of fig.parts) items.push({ mesh: fig.meshes[p], ghost: false })
@@ -319,7 +324,7 @@ const LABVIEW = (() => {
       assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
       lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
-      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
+      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
     }
   }
 

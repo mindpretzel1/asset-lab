@@ -258,6 +258,37 @@ amount 0..1.
 
 Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
 
+### `lettering({ text, at, across = [1, 0, 0], up = [0, 1, 0], height = 0.006, colour = [0.75, 0.74, 0.68], plate, part })`
+
+Lettering: a stencil, a placard, the name over a switch. Lines of capitals, painted on the surface that lies
+where the writing is put.
+text: one line, or several divided by '\n'. at: the middle of the writing. across: the way it runs. up: the way
+the tops of the letters point (both unit vectors, square to each other). height: of a capital, in metres.
+colour: of the letters. plate: { colour, margin } paints a plate behind them (a placard, a name plate).
+
+### `dial({ at, across = [1, 0, 0], up = [0, 1, 0], radius = 0.02, face = [0.012, 0.012, 0.014], ink = [0.72, 0.72, 0.66], ticks = 20, sweep = 270, hand, part })`
+
+The face of a dial or a gauge: a ring of ticks, every fifth one longer, and a hand.
+at: its middle. across, up: as for lettering. radius: of the face. face, ink: its two colours.
+ticks: how many. sweep: how many degrees of the ring they cover, centred on the top. hand: where the hand
+points, 0..1 along the sweep (none without it).
+
+### `rubbed({ at, reach = 0.04, amount = 0.6, part })`
+
+Wear where hands, boots and belts rub: the paint goes thin and then bright round the places named.
+at: a point, or a list of points. reach: how far the wear spreads from each, in metres. amount 0..1.
+
+### `oil({ at, reach = 0.05, amount = 0.6, part })`
+
+Oil: dark where it has crept out of a mechanism and run down. at: a point or a list of points it comes from.
+reach: how far it spreads, in metres; it runs three times as far down as it spreads. amount 0..1.
+
+### `rivets({ at, radius = 0.0035, part })`
+
+Rivets and screw heads: small round heads painted on, each a dark ring round a paler middle. Paint, not shape:
+at arm's length a 7 mm head is a dot, and a few hundred of them would cost a few thousand triangles.
+at: a list of points on the surface. radius: of a head, in metres.
+
 ## core/kit/skin.js
 
 The skin: one painted sheet per asset, the way the game paints its aircraft. The shape is unwrapped onto the
@@ -301,11 +332,17 @@ More that an asset may declare:
   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
+  layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
+                 openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
+                 beside the settings. They are not settings: nobody turns them, and a setting of the same
+                 name wins.
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
                  game's own lens. May be a function of the settings.
+  sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
+                 `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
 ### `REGISTRY`
 
@@ -336,6 +373,24 @@ the height of a standing landmark above the floor, in metres
 ### `mannequin(kind)`
 
 kind: 'standing', 'seated' or 'seated-small'. He stands at the origin facing +z; seated, he sits on a plain block.
+
+### `SITTER_LIMBS`
+
+A figure put into a seat that an asset makes: the asset says where each joint is (its `sits`), and the figure
+is drawn through them. For a cockpit or a turret, where the question is whether a man fits and what he reaches.
+pose: { stature, eye: [x, y, z], ahead: [x, y, z] (the way he looks; default +z),
+        shoulders, elbows, hands, hips, knees, ankles, toes: each [left, right], points in metres,
+        turn: degrees about x that the whole pose is then turned by (as shape.turn({ x })),
+        touches: [part names] he is meant to be against (the seat, the grips) }
+The lengths his limbs must have are the standing figure's own: `sitterFit()` compares.
+
+### `sitterLimbs(pose)`
+
+the limbs as rounded sticks: [{ name, a, b, radius }], which is what is drawn and what is checked for room
+
+### `sitterFit(pose)`
+
+how long each limb is in the pose against how long the figure's is: [{ name, length, expected, off }]
 
 ## core/checks/geometry.js
 
@@ -392,6 +447,12 @@ A hero asset must have one. full, far: the two shapes (far: null if the asset ha
 Poses: an asset with moving parts names the positions it must be sound in, as
   poses: [{ name: 'guns full down', set: { elevation: -90 } }]
 Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }].
+
+### `SITS_FIT`
+
+Does a man fit? An asset that is sat in gives a pose (`sits`: see `sitter()`); this holds the pose to the figure's
+own proportions and looks for room round every limb. A limb may press SQUEEZE into what it is not meant to
+touch (clothes and flesh give); the trunk may be shorter than standing, because a curled back is.
 
 ### `checkVersions(build, def, hero)`
 

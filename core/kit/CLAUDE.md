@@ -22,7 +22,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 - `materials.js`: `MATERIAL_LOOKS` (what each material looks like close up:
   wood grain, enamel, painted steel) and the wear layers: `chips()`,
   `streaks()`, `dust()`, `polish()`, `scuffs()`, `stains()`, `soot()`, and
-  the skin's own rust and grime.
+  the skin's own rust and grime. For things seen close: `lettering()` (a
+  placard, the name over a switch), `dial()`, `rubbed()` (hands, boots and
+  belts), `oil()` and `rivets()` (painted heads, not shapes).
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
   `paintAsset()` does it the way an asset asks for it.
@@ -30,7 +32,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
   top of the file lists everything an asset may declare: `far()` for its
-  far version, `tier`, `poses`, `skin`.
+  far version, `tier`, `poses`, `skin`, `layout` (measurements that
+  several parts share) and `sits` (where a man's joints are when he uses
+  it).
 
 ## Conventions
 
