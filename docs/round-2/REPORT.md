@@ -151,9 +151,12 @@ source, photo and its rights.
 - **Which way the solenoid sits**, and the recoil adapter's shape. The
   solenoid lies on the receiver's top plate because out over the buffer
   tube its corner stood outside the ball.
-- **Where the game's reticle lives in the frame.** In the picture above it
-  is low, about four fifths down, not in the middle. I did not find out
-  whether that is its home or a moment of its swing.
+- **Corrected in round 3:** this report first said the game's reticle might
+  live low in the frame. It does not. The circle four fifths down is the
+  azimuth card (`drawDial` in the game's `src/ui/hud.js`), a HUD overlay.
+  The reticle is drawn by `drawSight`, clipped to the sight's glass at the
+  centre of the screen, and leaves the centre only with lead. The clear
+  area stays centred.
 - **Not built:** the supports holding the rear of each gun to the ball, the
   hydraulic unit, hand cranks, sockets and wiring, belts inside the chutes.
 - **Never in the game.** Drawn by the game's renderer in the game's frame,
@@ -171,7 +174,8 @@ All are in `docs/DECISIONS.md` with their reasons.
    smaller clear middle (20% is clear now); widen the round window toward
    0.50 m, which the photographs allow; let the interior be drawn with a
    nearer near plane; or keep the game's painting for play and use the 3D
-   interior for moments. Tell me also where the reticle lives.
+   interior for moments. (Answered in round 3: two views, resting and
+   sight; see `docs/round-3/`.)
 2. **The gameplay camera keeps the game's 58 degree lens.** You asked for a
    slightly wider one. Measured, wider is worse for the middle (62 degrees:
    46% blocked) because the window gets smaller in the frame. It is one
