@@ -17,10 +17,13 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   pictures, the scale figure, and the two checks that look at pictures.
 - `assets.test.js`: every asset in the library passes every check, and every
   choice of every setting still builds.
+- `page.test.js`: the page with its controls, driven as a person would: the
+  tree, turning and picking, settings, the tabs, comparing, saving, links.
 - `fixture.js`: a small asset the picture tests give to the page. Not in the
   library.
 
-`plugin`, `render` and `assets` need the game's checkout and Chromium. Without the
+`plugin`, `render`, `assets` and `page` need the game's checkout and
+Chromium. Without the
 checkout they fail and say so; they are never skipped quietly.
 
 ## Rules

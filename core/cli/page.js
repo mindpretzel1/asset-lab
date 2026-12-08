@@ -20,7 +20,7 @@ async function labPage() {
   try { await page.waitForFunction(() => typeof LABVIEW !== 'undefined', null, { timeout: 60000 }) }
   catch (e) { await browser.close(); throw new Error('the lab page did not start: ' + (errors.join('; ') || e.message)) }
   open = {
-    page, errors,
+    page, errors, browser, file,
     // run fn(LABVIEW, ...args) in the page
     run: (fn, ...args) => page.evaluate(([src, args]) => (0, eval)('(' + src + ')')(LABVIEW, ...args), [fn.toString(), args]),
     close: async () => { open = null; await browser.close() },
@@ -33,5 +33,15 @@ function savePNG(name, dataURL) {
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, Buffer.from(dataURL.split(',')[1], 'base64'))
   return path.relative(ROOT, file)
 }
+// the same page as a person opens it, with its controls (no ?cli=1), in the same browser. link: the text after #.
+// -> { page, errors }. The tests use it; it closes with the browser.
+async function personPage(link = '', size = { width: 1400, height: 860 }) {
+  const lab = await labPage(), page = await lab.browser.newPage({ viewport: size, deviceScaleFactor: 1 }), errors = []
+  page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 500)) })
+  await page.goto('file://' + lab.file + link)
+  await page.waitForFunction(() => typeof LABUI !== 'undefined' && LABUI && document.getElementById('busy').hidden && document.getElementById('facts').textContent !== '', null, { timeout: 120000 })
+  return { page, errors }
+}
 const closePage = async () => { if (open) await open.close() }
-module.exports = { labPage, savePNG, closePage }
+module.exports = { labPage, personPage, savePNG, closePage }

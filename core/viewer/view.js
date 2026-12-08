@@ -5,6 +5,8 @@
 // state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin, game: bool,
 //          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] } }
+// One more thing is not part of what is seen, only of how finely: quick: true paints a small skin, for a picture
+// that must come at once (a slider being dragged). It is never written into a link.
 const LABVIEW = (() => {
   const host = LAB_HOST, K = LAB
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
@@ -24,6 +26,7 @@ const LABVIEW = (() => {
     'material-high': { yaw: 38, pitch: 22, zoom: 4, rise: 0.86 },
     'material-low': { yaw: 22, pitch: 8, zoom: 3.5, rise: 0.14 },
   }
+  const QUICK_SKIN = 256                               // points square: painted in a fraction of a second
   const fill = state => Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) })
 
   // ---- subjects: built shapes, uploaded part by part, kept while they are in use ----
@@ -57,10 +60,10 @@ const LABVIEW = (() => {
     if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
     const reg = registryFor(state.asset, state.version)
     const values = reg.resolve(state.asset, state.set).plain
-    return keep(JSON.stringify([state.asset, state.version, values]), () => {
+    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick]), () => {
       const b = reg.build(state.asset, values), def = reg.assets[state.asset]
       // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
-      const painted = def.skin === false ? { shape: b.shape, skin: null } : K.paintSkin(b.shape, b.wear, { seed: values.seed, size: def.skin })
+      const painted = def.skin === false ? { shape: b.shape, skin: null } : K.paintSkin(b.shape, b.wear, { seed: values.seed, size: state.quick ? QUICK_SKIN : def.skin })
       return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def })
     })
   }
@@ -93,6 +96,16 @@ const LABVIEW = (() => {
     if (dist < least) { tanY = lens * dist / least; dist = least }       // a longer lens, not a nearer camera
     const y = v.yaw * K.DEG, p = v.pitch * K.DEG
     return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY }
+  }
+
+  // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture
+  function camOf(state) {
+    const st = fill(state)
+    if (st.cam) return Object.assign({ pan: [0, 0, 0] }, st.cam)
+    const sc = scene(st), v = Object.assign({}, VIEWS[st.view] || VIEWS['three-quarter']), def = st.view === 'close-up' && sc.s.def && sc.s.def.closeup
+    if (def) Object.assign(v, def)
+    const rise = v.rise === undefined ? 0 : (v.rise - 0.5) * sc.focus.size[1]
+    return { yaw: v.yaw, pitch: v.pitch, zoom: v.zoom, pan: [0, rise, 0] }
   }
 
   // ---- pictures ----
@@ -245,7 +258,7 @@ const LABVIEW = (() => {
   const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view' }
   function link(state) {
     const st = fill(state), out = []
-    for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
+    for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
     if (st.cam) out.push('cam=' + [st.cam.yaw, st.cam.pitch, st.cam.zoom, ...(st.cam.pan || [0, 0, 0])].map(v => +(+v).toFixed(3)).join(','))
     const set = Object.entries(st.set); if (set.length) out.push('s=' + set.map(([k, v]) => k + ':' + encodeURIComponent(v)).join(';'))
     return '#' + out.join('&')
@@ -272,7 +285,7 @@ const LABVIEW = (() => {
     }
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
     // for the command line: pictures as PNG data
-    png: canvas => canvas.toDataURL('image/png') }
+    png: canvas => canvas.toDataURL('image/png'), canvas: host.canvas }
 })()
