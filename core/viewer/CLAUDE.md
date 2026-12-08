@@ -19,7 +19,10 @@ figure, camera). The same state always gives the identical picture, and
   both. Such an asset's sheet starts with the `eye` picture, full width.
 - `hide` in a state leaves parts out, to see behind a wall. An asset can
   name its own sheet tiles (`sheet`, where it declares itself).
+- `far: true` in a state shows the asset's far version.
 - `look()` and `differ()`: numbers read from pictures, for the checks.
+- `eyeReport()`: what the asset's eye sees, in numbers, through the game's
+  lens (the work is done by `eyeReport()` in `core/checks/eye.js`).
 - `pick()`: the part under a point of the picture.
 - `camOf()`: a state's camera as numbers a hand can turn.
 - `catalogue()`: what there is to look at (assets, lights, views, figures).
@@ -32,8 +35,9 @@ object the game plugin provides (`plugins/forty-below/adapter.js`).
 - The eye views cannot be turned: the game's camera does not leave the eye.
 - An asset that does not rest on the floor (`rests: false`) is hung so that
   its lowest point touches it (`lift`). Its own coordinates do not change.
-- Built shapes and their uploaded meshes are kept (the last 14). A new
-  setting value builds a new shape; old ones are freed in turn.
+- Built shapes and their uploaded meshes are kept (the last 14, fewer when
+  their sheets are large). A new setting value builds a new shape; old ones
+  are freed in turn.
 - Each built shape has its skin painted (`paintSkin()` in `core/kit/skin.js`),
   one to three seconds. That is why they are kept.
 - The "game distance" tile is cut from a full 16:9 frame at one picture point

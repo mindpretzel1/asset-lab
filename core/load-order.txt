@@ -16,3 +16,4 @@ core/kit/registry.js
 core/scale/mannequin.js
 core/scale/everyday.js
 core/checks/geometry.js
+core/checks/eye.js

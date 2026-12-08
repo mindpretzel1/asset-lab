@@ -14,7 +14,7 @@ const LABVIEW = (() => {
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
   for (const a of DATA.assets) for (const f of a.files) K.runSource(K, DATA.sources[f], f)
 
-  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null }
+  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null, far: false }
   // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
   // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top)
   const VIEWS = {
@@ -37,7 +37,7 @@ const LABVIEW = (() => {
     if (version !== 'previous') return K.REGISTRY
     const old = DATA.previous[id]
     if (!old) throw new Error(id + ' has no previous version yet (one appears when a commit changes it)')
-    if (!previous[id]) { const r = previous[id] = K.makeRegistry(); for (const [f, text] of Object.entries(old.files)) K.runSource(K, text, f, { asset: r.asset, part: r.part, reference: r.reference }) }
+    if (!previous[id]) { const r = previous[id] = K.makeRegistry(); for (const [f, text] of Object.entries(old.files)) K.runSource(K, text, f, { asset: r.asset, part: r.part, reference: r.reference, far: r.far }) }
     return previous[id]
   }
   const legacy = id => host.legacy.find(l => l.id === id)
@@ -46,7 +46,9 @@ const LABVIEW = (() => {
     let s = kept.get(key)
     if (s) { kept.delete(key); kept.set(key, s); return s }
     s = make(); kept.set(key, s)
-    if (kept.size > 14) { const [k0, old] = kept.entries().next().value; kept.delete(k0); drop(old) }
+    // the last 14, or fewer if their sheets are large: a 4096 point sheet weighs as much as sixteen of 1024
+    const weight = () => [...kept.values()].reduce((n, x) => n + (x.skin ? (x.skin.size / 1024) ** 2 : 0), 0)
+    while (kept.size > 1 && (kept.size > 14 || weight() > 36)) { const [k0, old] = kept.entries().next().value; kept.delete(k0); drop(old) }
     return s
   }
   function withMeshes(shape, extra = {}) {
@@ -63,10 +65,10 @@ const LABVIEW = (() => {
     if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
     const reg = registryFor(state.asset, state.version)
     const values = reg.resolve(state.asset, state.set).plain
-    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick]), () => {
-      const b = reg.build(state.asset, values), def = reg.assets[state.asset]
+    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far]), () => {
+      const b = reg.build(state.asset, values, { far: !!state.far }), def = reg.assets[state.asset]
       // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
-      const painted = def.skin === false ? { shape: b.shape, skin: null } : K.paintSkin(b.shape, b.wear, { seed: values.seed, size: state.quick ? QUICK_SKIN : def.skin })
+      const painted = K.paintAsset(def, b, { lens: host.eye, size: state.quick || state.far ? QUICK_SKIN : undefined })
       // one that does not stand on the floor is hung so that its lowest point just clears it
       const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
       return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, lift })
@@ -164,7 +166,7 @@ const LABVIEW = (() => {
   function describe(state, s) {
     const b = s.bounds.size, defs = s.def && s.def.settings || {}
     const set = Object.entries(s.values).filter(([k, v]) => k === 'seed' || (defs[k] && v !== defs[k].default))
-    return [state.asset + (state.part ? '/' + state.part : '') + (state.version === 'previous' ? ' (previous)' : ''), s.shape.triangles + ' triangles',
+    return [state.asset + (state.part ? '/' + state.part : '') + (state.version === 'previous' ? ' (previous)' : '') + (state.far ? ' (far version)' : ''), s.shape.triangles + ' triangles',
       b.map(v => v.toFixed(3)).join(' x ') + ' m (w h d)', set.map(([k, v]) => k + ' ' + v).join(', ')].filter(Boolean).join('   ')
   }
   const lightName = id => host.lights.find(l => l.id === id).label
@@ -281,8 +283,15 @@ const LABVIEW = (() => {
     return hit
   }
 
+  // what the eye of an asset sees, in numbers (eyeReport() in core/checks/eye.js), through the game's lens
+  function eyeReport(state) {
+    const s = subject(fill(state))
+    if (!s.eye) throw new Error(state.asset + ' has no eye')
+    return K.eyeReport(s.shape, s.eye, host.eye, { sheet: s.skin ? s.skin.size : 0 })
+  }
+
   // ---- links: a state as text, for the address bar and the command line ----
-  const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view' }
+  const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view', far: 'far' }
   function link(state) {
     const st = fill(state), out = []
     for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
@@ -299,7 +308,7 @@ const LABVIEW = (() => {
       if (k === 'cam') { const n = v.split(',').map(Number); st.cam = { yaw: n[0], pitch: n[1], zoom: n[2] || 1, pan: [n[3] || 0, n[4] || 0, n[5] || 0] } }
       else if (k === 'hide') st.hide = kv.slice(i + 1).split(',').filter(Boolean).map(decodeURIComponent)
       else if (k === 's') { st.set = {}; for (const p of kv.slice(i + 1).split(';')) { const j = p.indexOf(':'), val = decodeURIComponent(p.slice(j + 1)); st.set[p.slice(0, j)] = val === 'true' ? true : val === 'false' ? false : isNaN(val) || val === '' ? val : +val } }
-      else if (long[k]) st[long[k]] = long[k] === 'film' || long[k] === 'game' ? v === '1' : v
+      else if (long[k]) st[long[k]] = long[k] === 'film' || long[k] === 'game' || long[k] === 'far' ? v === '1' : v
     }
     return st
   }
@@ -314,7 +323,7 @@ const LABVIEW = (() => {
     }
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, look, differ, pick, eyeReport, link, unlink, catalogue, legacy,
     // for the command line: pictures as PNG data
     png: canvas => canvas.toDataURL('image/png'), canvas: host.canvas }
 })()

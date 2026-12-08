@@ -9,7 +9,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   wear do what they say, the same seed gives the same shape, the registry
   checks settings. No browser.
 - `checks.test.js`: each geometry check passes a sound shape and catches the
-  fault it is for; the everyday table is complete. No browser.
+  fault it is for, the rules for hero assets, far versions and poses
+  included; the report from the eye; the everyday table is complete. No
+  browser.
 - `plugin.test.js`: the game's files are in the page unchanged, every light
   draws, the same state gives the identical picture, the hangar's props
   build, and the plugin's notes about the game are still true. It also opens
@@ -22,7 +24,8 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 - `page.test.js`: the page with its controls, driven as a person would: the
   tree, turning and picking, settings, the tabs, comparing, saving, links.
 - `fixture.js`: small assets the picture tests give to the page, one of them
-  a room seen from inside. Not in the library.
+  a room seen from inside, which is also the tests' hero asset. Not in the
+  library.
 
 `plugin`, `render`, `assets` and `page` need the game's checkout and
 Chromium. Without the

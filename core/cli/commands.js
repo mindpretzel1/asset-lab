@@ -83,6 +83,22 @@ function buildPage(a) {
   return 0
 }
 
+// What an asset's eye sees, in numbers: how much of the game's frame each part fills and where, how sharp its sheet is
+// there, and what the near plane cuts.
+async function eye(a) {
+  const { labPage } = require('./page')
+  const lab = await labPage(), st = stateOf(a), r = await lab.run((V, st) => V.eyeReport(st), st), pc = v => (v * 100).toFixed(1).padStart(5) + '%'
+  const where = b => { const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; return (b[2] - b[0] > 0.8 && b[3] - b[1] > 0.8 ? 'all over' : (y < 0.33 ? 'top' : y > 0.67 ? 'bottom' : 'middle') + ' ' + (x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'centre')) }
+  console.log(st.asset + ' from its eye: solid over ' + pc(r.solid).trim() + ' of the frame, looks out over ' + pc(r.out).trim() + ' (' + pc(r.glazed).trim() + ' of that through glass)'
+    + (r.soft === null ? '' : '; ' + pc(1 - r.soft).trim() + ' of what is seen is sharp at 1080 high'))
+  console.log('part'.padEnd(22) + ' frame  nearest  where         screen points to one of the sheet')
+  for (const p of r.parts.slice(0, a.all ? 999 : 16)) console.log(p.part.padEnd(22) + pc(p.share) + '  ' + p.nearest.toFixed(2) + ' m   ' + where(p.box).padEnd(14) + (p.points === null ? '' : p.points.toFixed(1)))
+  if (r.parts.length > 16 && !a.all) console.log('... and ' + (r.parts.length - 16) + ' smaller parts (--all)')
+  for (const c of r.cut) console.log('cut by the near plane: ' + c.part + ' over ' + pc(c.share).trim() + ' of the frame')
+  await lab.close()
+  return 0
+}
+
 // The game itself, in play: the frame as the game draws it, and the same moment with the asset at the gunner's eye.
 // The game plugin opens the game's own page for this (its `play`); the two pictures are set side by side there.
 async function inplay(a) {
@@ -126,4 +142,4 @@ async function sideBySide([urls, captions, head]) {
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
 }
 
-module.exports = { list, render, compare, inplay, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+module.exports = { list, render, compare, inplay, eye, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
