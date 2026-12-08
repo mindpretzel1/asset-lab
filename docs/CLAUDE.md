@@ -13,6 +13,10 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
   from `library/`. Do not edit.
 - `round-1/`: the report on round 1 and its before and after stills. A dated
   record.
+- `round-2/`: the hero assets: report, research, and the first integration
+  notes. A dated record.
+- `round-3/`: the turret's two views and baked light: report, and the
+  integration notes for the game's developer that are current.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.
