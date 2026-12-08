@@ -35,7 +35,7 @@ async function playPage(o = {}) {
         for (const f of ['pack.js', 'in-play.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(HERE, f), 'utf8') })
         lab = true
       }
-      return page.evaluate(([id, opt]) => LAB_PLAY.put(id, opt), [id, { set: opt.set, skin: opt.skin, painting: opt.painting, guns: opt.guns }])
+      return page.evaluate(([id, opt]) => LAB_PLAY.put(id, opt), [id, { set: opt.set, skin: opt.skin, painting: opt.painting, guns: opt.guns, gameplay: opt.gameplay }])
     },
     clear: () => page.evaluate(() => typeof LAB_PLAY !== 'undefined' && LAB_PLAY.clear()),
     close: () => browser.close(),

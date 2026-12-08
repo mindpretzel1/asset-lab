@@ -86,6 +86,8 @@ module.exports = async t => {
     const kept = await play.page.evaluate(() => { __frame(1, 0); return [SCN.opaque.length, window.__noint, FX.ring] })
     await play.put('fixture-cabin', { painting: true, guns: true })
     t.ok('  under the painted interior and with the game\'s guns, when asked', sum(await play.shot()) !== sum(after) && kept[1] === 1 && kept[2] > 2, kept.join())
+    const wrongLens = await play.put('fixture-cabin', { gameplay: true }).then(() => '', e => e.message)
+    t.ok('  from its gameplay eye only if that eye has the game\'s lens: the game has one', /64 degree lens/.test(wrongLens), wrongLens)
     await play.clear()
     t.ok('taken out again, the game\'s frame is as it was', sum(await play.shot()) === sum(before))
     t.ok('the game\'s page reported no errors', play.errors.length === 0, play.errors.join(' | '))

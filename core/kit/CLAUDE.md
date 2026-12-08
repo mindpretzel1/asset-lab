@@ -33,8 +33,8 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
   top of the file lists everything an asset may declare: `far()` for its
   far version, `tier`, `poses`, `skin`, `layout` (measurements that
-  several parts share) and `sits` (where a man's joints are when he uses
-  it).
+  several parts share), `gameplayEye` (a second place to look from, for
+  play) and `sits` (where a man's joints are when he uses it).
 
 ## Conventions
 

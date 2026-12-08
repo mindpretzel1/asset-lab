@@ -21,6 +21,10 @@
 //   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
 //                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
 //                  game's own lens. May be a function of the settings.
+//   gameplayEye: { right, up, back, fov }   a second place to look from, for playing rather than for truth:
+//                  metres to the right of the true eye, above it and behind it (minus: ahead), looking the same
+//                  way, through a lens `fov` degrees high. The viewer's 'eye-gameplay' view stands there, and the
+//                  eye check holds it to a clear middle. May be a function of the settings.
 //   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
 //                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
@@ -73,9 +77,13 @@ function makeRegistry() {
       let shape = far ? a.far(built) : a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
       if (!(shape instanceof Shape)) throw new Error(id + ': ' + (far ? 'far' : 'assemble') + ' did not return a Shape')
       if (a.rests !== false) shape = shape.settle()
-      const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye
+      const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye, ahead = eye && v3norm(eye.ahead || [0, 0, 1])
+      const g = eye && (typeof a.gameplayEye === 'function' ? a.gameplayEye(built) : a.gameplayEye)
+      // the gameplay eye is given in the true eye's own frame: to its right, above it, behind it
+      const right = g && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = g && v3cross(ahead, right)
+      const gameplay = g ? { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov } : null
       return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
-        eye: eye ? { at: eye.at, ahead: v3norm(eye.ahead || [0, 0, 1]) } : null, sits: a.sits ? a.sits(built) : null }
+        eye: eye ? { at: eye.at, ahead, gameplay } : null, sits: a.sits ? a.sits(built) : null }
     },
   }
 }
