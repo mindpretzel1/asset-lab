@@ -1,0 +1,28 @@
+<div id="app">
+  <header id="bar">
+    <strong>Asset Lab</strong>
+    <span id="title"></span>
+    <span class="grow"></span>
+    <button id="copy-link" title="Copy a link to exactly this view">Copy link</button>
+    <button id="save-picture" title="Save this view as a PNG">Save picture</button>
+    <button id="save-sheet" title="Save the labelled contact sheet as a PNG">Save sheet</button>
+  </header>
+  <nav id="tree" aria-label="Assets"></nav>
+  <main id="middle">
+    <div id="tools">
+      <label>Light <select id="light"></select></label>
+      <label>View <select id="view-name"></select></label>
+      <span class="group" id="mode" role="group" aria-label="How it is drawn"></span>
+      <label><input type="checkbox" id="film"> Film look</label>
+      <label><input type="checkbox" id="game"> Game distance</label>
+      <label>Figure <select id="man"></select></label>
+      <span class="group" id="show" role="group" aria-label="A selected part"></span>
+    </div>
+    <div id="view"><!--STAGE--><canvas id="over" hidden></canvas><div id="busy" hidden>painting&hellip;</div><button id="close-over" hidden>Back to the model</button></div>
+    <footer id="facts"></footer>
+  </main>
+  <aside id="side">
+    <div id="tabs" role="tablist"></div>
+    <div id="panel"></div>
+  </aside>
+</div>
