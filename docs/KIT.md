@@ -90,15 +90,15 @@ by its area, so a big flat face stays flat and a narrow bevel beside it carries 
 ## core/kit/primitives.js
 
 The building blocks. Each takes one object of named settings and returns a Shape.
-Common settings: colour (from colour('#...')), material (a name the game plugin knows; default 'paint').
+Common settings: colour (from colour('#...'); a plain grey without one), material (a name the game plugin knows; default 'paint').
 
-### `lathe({ profile, sides = 16, bevel = 0, bevelSteps = 2, open = false, at = [0, 0, 0], colour, material = 'paint' })`
+### `lathe({ profile, sides = 16, bevel = 0, bevelSteps = 2, open = false, at = [0, 0, 0], colour = _PLAIN, material = 'paint' })`
 
 A turned shape: `profile` is a line of [radius, height] points spun about the y axis (mugs, drums, lamps, bottles).
 A profile that does not start or end on the axis is closed with a flat end unless open is set.
 bevel rounds every sharp corner of the profile by that many metres. sides: how many faces round.
 
-### `box({ size, at, base, bevel = 0, colour, material = 'paint' })`
+### `box({ size, at, base, bevel = 0, colour = _PLAIN, material = 'paint' })`
 
 A box. Give `at` (its centre) or `base` (the middle of its underside). bevel cuts every edge back by that many
 metres; the faces then share soft normals, so the edges catch the light as real edges do.
@@ -107,17 +107,17 @@ metres; the faces then share soft normals, so the edges catch the light as real 
 
 corners of a path rounded off: each pass cuts every corner once (the ends stay where they are)
 
-### `rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, closed = false, colour, material = 'paint' })`
+### `rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, closed = false, colour = _PLAIN, material = 'paint' })`
 
 A rod or strap along a path of points (handles, wire, pipes, rope, hoops).
 radius: a number, or [start, end]. section: [width, thickness] makes a flat strap instead of a round rod, lying
 with its width along `across`. bends: how many times to round the path's corners. closed: the path is a loop.
 
-### `ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour, material = 'paint' })`
+### `ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour = _PLAIN, material = 'paint' })`
 
 A ball, or with radii [x, y, z] an egg.
 
-### `disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour, material = 'paint' })`
+### `disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' })`
 
 A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
 
@@ -189,7 +189,14 @@ run a piece of asset source with a scope's names in reach. `scope` is the object
 
 The scale figure: a featureless grey mannequin with dark bands at the eye, elbow, waist and knee, so that the
 size of an asset can be judged against a body. It is a lab tool and never ships: the game shows no people.
-Landmark heights are shares of stature.
+
+Stature. 1.74 m is the brief's figure for the average US soldier. Period sources bracket it: men entering the
+Army averaged 5 ft 8 in (1.727 m; Army Times 1943), AAF cadets of 1942 had a median of 1.757 m and gunners 1.72 m
+(AAF TR 5501). 1.65 m for the ball turret is the lab's choice, about the 15th percentile of those gunners: no
+height for ball turret gunners in particular was found, only that the turret suited "the smallest gunner".
+Landmarks are mean height over mean stature of 4,000 USAF flyers measured in 1950 (WADC TR 52-321), bare and
+barefoot; boots add about 25 to 30 mm. The smaller figure is the same man scaled, which is not quite how short
+men are built. The sources are listed in core/scale/everyday.js.
 
 ### `landmark(name, stature = SOLDIER_HEIGHT)`
 
@@ -198,3 +205,34 @@ the height of a standing landmark above the floor, in metres
 ### `mannequin(kind)`
 
 kind: 'standing', 'seated' or 'seated-small'. He stands at the origin facing +z; seated, he sits on a plain block.
+
+## core/checks/geometry.js
+
+The checks that need no picture: is every piece attached, does the asset stand, does anything poke through
+anything else, are the real dimensions right, is it within its triangle budget. They read a built Shape and the
+asset's reference, and run in Node and in the page alike.
+
+A "piece" is a set of triangles joined by shared corners: one lathe, one box, one rod. Marks (chips, stains) are
+left out: they are laid on the surface on purpose.
+Every check returns { check, pass, summary, findings: [{ key, text, allowed }] }. A finding's key is what a
+deviation in the asset's reference can allow, as  allows: ['poke: handle > cup'].
+
+### `pieces(shape)`
+
+The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b]], box, triangles }]. Marks are left out.
+
+### `checkAttached(ps, meet, allows)`
+
+Every piece is attached to the rest, through however many others.
+
+### `checkFloor(shape, def, allows)`
+
+The asset stands on the floor and would not tip: its middle is over what it stands on.
+
+### `checkPoke(ps, meet, allows, floor = 0)`
+
+Nothing goes in one side of another piece and out the other, and no two pieces share a face.
+
+### `checkTriangles(shape, budgets)`
+
+Triangles against the budget for an asset of this size (the budgets are the game plugin's).

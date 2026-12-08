@@ -15,7 +15,7 @@ module.exports = async t => {
 
   if (!plugin().hasGame()) { t.ok('the game checkout is there (clone it beside this repo, or set FORTY_BELOW_DIR)', false); return }
   const { labPage } = require('../core/cli/page'), lab = await labPage()
-  await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets.fixture) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
+  await lab.page.evaluate(src => { if (!LAB.REGISTRY.assets['fixture-plain']) LAB.runSource(LAB, src, 'tests/fixture.js') }, require('./fixture'))
 
   // ---- sheets and comparisons ----
   const T = 96, size = c => [c.width, c.height]
@@ -51,7 +51,19 @@ module.exports = async t => {
   t.ok('a view does not differ from itself', same.changed === 0 && same.mean === 0)
   t.ok('two seeds differ', seeds.changed > 0.01, JSON.stringify(seeds))
 
-  // ---- pictures are not made twice ----
+  // ---- the checks that look at pictures ----
+  const checks = require('../core/checks/run'), scene = await checks.sceneRange(lab)
+  if (!K.REGISTRY.assets.fixture) K.runSource(K, require('./fixture'), 'tests/fixture.js')
+  const judged = async id => Object.fromEntries((await checks.pictures(lab, K, id, scene)).map(r => [r.check, r]))
+  const ok = await judged("fixture"), plain = await judged("fixture-plain"), black = await judged("fixture-black"), white = await judged("fixture-white")
+  t.ok('a wooden block is as bright as things in the hangar are', ok.brightness.pass, ok.brightness.summary)
+  t.ok('its seeds look different', ok.seeds.pass, ok.seeds.summary)
+  t.ok('an asset that ignores its seed is caught', !plain.seeds.pass && plain.brightness.pass, plain.seeds.summary)
+  t.ok('a black block is caught as too dark', !black.brightness.pass && /dark/.test(black.brightness.findings[0].key), black.brightness.summary)
+  t.ok('a white block is caught as too bright', !white.brightness.pass && /bright|clipped/.test(white.brightness.findings[0].key), white.brightness.summary)
+  for (const id of ['fixture', 'fixture-plain', 'fixture-black', 'fixture-white']) delete K.REGISTRY.assets[id]      // keep the tests' assets out of the library
+
+
   const { cached } = require('../core/cli/commands'), fs = require('fs'), path = require('path'), { ROOT } = require('../core/cli/files')
   for (const f of ['png', 'key']) fs.rmSync(path.join(ROOT, 'out', 'test', 'cache.' + f), { force: true })
   const make = l => l.run(V => V.png(V.tile({ asset: 'fixture' }, 32, 32)))

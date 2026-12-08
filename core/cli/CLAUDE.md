@@ -13,10 +13,12 @@ the code for each is here.
   in git.
 - `page.js`: `labPage()` opens the built page in headless Chromium, once,
   and runs viewer calls in it. Needs Playwright; nothing else here does.
-- `commands.js`: `list`, `render`, `compare`, `build`.
+- `commands.js`: `list`, `render`, `compare`, `build`. The `check` command
+  is in `core/checks/run.js`.
 - `docs.js`: the generated docs and the docs check (`checkDocs()`). To add a
   generated file, add a line to a `GENERATED` list.
-- `docs-more.js`: the generated docs that describe the kit (`kitDoc()`).
+- `docs-more.js`: the generated docs that describe the kit (`kitDoc()`) and the sizes
+  (`sizesDoc()`).
 
 Keep output terse: one line when something passes, details only on failure.
 

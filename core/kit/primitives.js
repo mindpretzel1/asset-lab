@@ -1,6 +1,8 @@
 // The building blocks. Each takes one object of named settings and returns a Shape.
-// Common settings: colour (from colour('#...')), material (a name the game plugin knows; default 'paint').
+// Common settings: colour (from colour('#...'); a plain grey without one), material (a name the game plugin knows; default 'paint').
 
+// the colour of a block that was given none: a plain mid grey
+const _PLAIN = [0.22, 0.22, 0.22]
 function _tri(a, b, c, col, mat, smooth, out, outward) {
   // wind the triangle so that it faces `outward` (a direction, or a function of its middle)
   const p = [a, b, c], n = v3cross(v3sub(b, a), v3sub(c, a))
@@ -36,7 +38,7 @@ function _bevelLine(pts, size, steps) {
 // A turned shape: `profile` is a line of [radius, height] points spun about the y axis (mugs, drums, lamps, bottles).
 // A profile that does not start or end on the axis is closed with a flat end unless open is set.
 // bevel rounds every sharp corner of the profile by that many metres. sides: how many faces round.
-function lathe({ profile, sides = 16, bevel = 0, bevelSteps = 2, open = false, at = [0, 0, 0], colour, material = 'paint' }) {
+function lathe({ profile, sides = 16, bevel = 0, bevelSteps = 2, open = false, at = [0, 0, 0], colour = _PLAIN, material = 'paint' }) {
   let pts = profile.map(p => p.slice())
   if (!open) {
     if (pts[0][0] > 1e-9) pts.unshift([0, pts[0][1]])
@@ -65,7 +67,7 @@ function lathe({ profile, sides = 16, bevel = 0, bevelSteps = 2, open = false, a
 
 // A box. Give `at` (its centre) or `base` (the middle of its underside). bevel cuts every edge back by that many
 // metres; the faces then share soft normals, so the edges catch the light as real edges do.
-function box({ size, at, base, bevel = 0, colour, material = 'paint' }) {
+function box({ size, at, base, bevel = 0, colour = _PLAIN, material = 'paint' }) {
   const h = [size[0] / 2, size[1] / 2, size[2] / 2], c = at || (base ? [base[0], base[1] + h[1], base[2]] : [0, h[1], 0])
   const b = Math.min(bevel, 0.45 * Math.min(size[0], size[1], size[2])), out = []
   const outward = m => v3sub(m, c)
@@ -113,7 +115,7 @@ function rounded(path, passes = 2) {
 // A rod or strap along a path of points (handles, wire, pipes, rope, hoops).
 // radius: a number, or [start, end]. section: [width, thickness] makes a flat strap instead of a round rod, lying
 // with its width along `across`. bends: how many times to round the path's corners. closed: the path is a loop.
-function rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, closed = false, colour, material = 'paint' }) {
+function rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, closed = false, colour = _PLAIN, material = 'paint' }) {
   const P = bends ? rounded(path, bends) : path, n = P.length, out = [], rings = []
   const r0 = Array.isArray(radius) ? radius[0] : radius, r1 = Array.isArray(radius) ? radius[1] : radius
   let N = null
@@ -141,7 +143,7 @@ function rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, clos
 }
 
 // A ball, or with radii [x, y, z] an egg.
-function ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour, material = 'paint' }) {
+function ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour = _PLAIN, material = 'paint' }) {
   const r = radii || [radius, radius, radius], out = [], smooth = _smoothGroup()
   const pt = (i, j) => { const t = -Math.PI / 2 + Math.PI * i / rings, a = j / sides * TAU; return [at[0] + r[0] * Math.cos(t) * Math.cos(a), at[1] + r[1] * Math.sin(t), at[2] + r[2] * Math.cos(t) * Math.sin(a)] }
   for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
@@ -153,7 +155,7 @@ function ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, col
 }
 
 // A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
-function disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour, material = 'paint' }) {
+function disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' }) {
   const n = v3norm(facing), u = v3perp(n), w = v3cross(n, u), out = [], smooth = _smoothGroup()
   const pt = j => { const a = j / sides * TAU; return v3mad(v3mad(at, u, Math.cos(a) * radius), w, Math.sin(a) * radius) }
   for (let j = 0; j < sides; j++) _tri(at, pt(j), pt(j + 1), colour, material, smooth, out, n)

@@ -6,5 +6,10 @@
   gives the height of a band. It is a lab tool and never ships: the game
   shows no people.
 
-The figure is built with the kit, like an asset, and is in the lab's scope
-(`core/load-order.txt`).
+- `everyday.js`: `EVERYDAY`, the table of ordinary sizes (a chair seat, a
+  door, a drum, a rifle), each with where it was read and how far to trust
+  it, and `SIZE_SOURCES`. A reference dimension can cite a row by its key.
+  `docs/SIZES.md` is generated from this file and the figure.
+
+Both are in the lab's scope. The figure is built with the kit, like an asset
+(`core/load-order.txt` lists the scope).

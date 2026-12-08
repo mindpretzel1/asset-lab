@@ -5,6 +5,7 @@ const COMMANDS = {
   list: { args: '', does: 'the assets: status, parts, triangles, size', run: () => require('./core/cli/commands').list() },
   render: { args: '<asset>[/<part>] [--light L] [--no-film] [--set k=v,k=v] [--seed n] [--small] [--link "#..."]', does: 'a labelled contact sheet in out/sheets/', run: a => require('./core/cli/commands').render(a) },
   compare: { args: '<asset> [--with <other asset or hangar prop>] [--light L] [--small]', does: 'side by side with the previous version (or another asset) and a difference image, in out/compare/', run: a => require('./core/cli/commands').compare(a) },
+  check: { args: '[<asset> ...] [--geometry]', does: 'the checks: one line per asset, details on failure', run: a => require('./core/cli/commands').check(a) },
   build: { args: '[--check]', does: 'write asset-lab.html, the page (--check: only say whether it is up to date)', run: a => require('./core/cli/commands').build(a) },
   docs: { args: '[--check]', does: 'write the generated docs (--check: only say whether they are up to date)', run: a => require('./core/cli/docs').command(a) },
   test: { args: '[<name> ...]', does: 'the tests in tests/ (all of them without a name)', run: a => require('./tests/run').run(a) },
