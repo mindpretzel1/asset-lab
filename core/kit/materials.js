@@ -190,17 +190,20 @@ function polish({ amount = 0.5, reach = 0.02, part } = {}) {
     if (k > 0) c.look.polish(c, clamp01(k))
   } }
 }
-/* Scuffs and scratches: thin wandering lines where something was dragged across, in patches. Through paint they
-   show the metal or wood beneath; on bare material they are pale. amount 0..1. */
+/* Scuffs and scrapes: long thin lines where the thing was rolled or dragged, in patches. They run round the shape
+   more than down it. Through paint they show the metal or wood beneath; on bare material they are pale.
+   amount 0..1. */
 function scuffs({ amount = 0.5, part } = {}) {
   return { kind: 'scuffs', part, amount, paint(c) {
-    const where = _cloud(c.p, 0.12, c.seed + 89)
-    if (where < 0.62 - 0.3 * amount) return
-    // the contour lines of a slow noise are long thin curves: two sets, crossing
-    const a = Math.abs(_n(c.p[0] * 14, c.p[1] * 30, c.p[2] * 14, c.seed + 91) - 0.5), b = Math.abs(_n(c.p[0] * 34, c.p[1] * 9, c.p[2] * 34, c.seed + 97) - 0.5)
-    const line = Math.max(_step(0.016, 0.004, a), _step(0.012, 0.003, b)) * _step(0.62 - 0.3 * amount, 0.8 - 0.3 * amount, where)
+    const where = _cloud(c.p, 0.12, c.seed + 89), from = 0.62 - 0.3 * amount
+    if (where < from) return
+    // the contour lines of a noise that changes fast with height and slowly sideways are long, nearly level lines;
+    // a second, steeper set crosses them here and there
+    const a = Math.abs(_n(c.p[0] * 5, c.p[1] * 85, c.p[2] * 5, c.seed + 91) - 0.5), b = Math.abs(_n(c.p[0] * 30, c.p[1] * 22, c.p[2] * 30, c.seed + 97) - 0.5)
+    const broken = _step(0.35, 0.6, _n(c.p[0] * 40, c.p[1] * 40, c.p[2] * 40, c.seed + 99))          // a scrape skips
+    const line = Math.max(_step(0.022, 0.006, a), 0.6 * _step(0.008, 0.002, b)) * broken * _step(from, from + 0.18, where)
     if (line <= 0) return
-    if (c.look.under) _toward(c, c.look.under(c), line * 0.8); else _toward(c, [c.col[0] * 1.5, c.col[1] * 1.5, c.col[2] * 1.5], line * 0.6)
+    if (c.look.under) _toward(c, c.look.under(c), line * 0.75); else _toward(c, [c.col[0] * 1.4, c.col[1] * 1.4, c.col[2] * 1.4], line * 0.5)
   } }
 }
 /* Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1. */
