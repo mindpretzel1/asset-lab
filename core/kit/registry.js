@@ -4,7 +4,14 @@
 //   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 // A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
 // or a switch ({ default: true, note }). Every asset also has `seed`: which dents, chips and rust it gets.
-// Two more things an asset may declare:
+//   far('enamel-mug', settings => Shape)                              its far version, if it has one (see below)
+// More that an asset may declare:
+//   tier: 'hero'   the player sees it close all the time. Its dimensions are held to 5%, it has a triangle budget
+//                  of its own, and it must have a far version: a small shape that fills the same space, drawn
+//                  when it is too far off for its detail to show.
+//   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
+//   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
+//                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
 //   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
 //                  was built, and the floor check is not run.
 //   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -42,21 +49,23 @@ function makeRegistry() {
     asset(id, def) { Object.assign(need(id), def, { declared: true }) },
     part(path, build) { const cut = path.lastIndexOf('/'); need(path.slice(0, cut)).parts[path.slice(cut + 1)] = build },
     reference(id, ref) { need(id).reference = ref },
+    far(id, build) { need(id).far = build },
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
     settings: settingsOf,
     resolve,
     // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear),
     //      eye (if it has one) }
     // The skin is not painted here: paintSkin(shape, wear) does that, and only pictures need it.
-    build(id, given) {
+    build(id, given, { far = false } = {}) {
       const a = assets[id], { plain, built } = resolve(id, given), parts = {}
-      for (const [name, f] of Object.entries(a.parts)) {
+      if (far && !a.far) throw new Error(id + ' has no far version')
+      if (!far) for (const [name, f] of Object.entries(a.parts)) {
         const s = f(built)
         if (!(s instanceof Shape)) throw new Error(id + '/' + name + ' did not return a Shape')
         parts[name] = s.named(name)
       }
-      let shape = a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
-      if (!(shape instanceof Shape)) throw new Error(id + ': assemble did not return a Shape')
+      let shape = far ? a.far(built) : a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
+      if (!(shape instanceof Shape)) throw new Error(id + ': ' + (far ? 'far' : 'assemble') + ' did not return a Shape')
       if (a.rests !== false) shape = shape.settle()
       const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye
       return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
@@ -70,7 +79,8 @@ const REGISTRY = makeRegistry()
 function asset(id, def) { REGISTRY.asset(id, def) }
 function part(path, build) { REGISTRY.part(path, build) }
 function reference(id, ref) { REGISTRY.reference(id, ref) }
-function buildAsset(id, given) { return REGISTRY.build(id, given) }
+function far(id, build) { REGISTRY.far(id, build) }
+function buildAsset(id, given, o) { return REGISTRY.build(id, given, o) }
 
 // run a piece of asset source with a scope's names in reach. `scope` is the object the lab's names live in;
 // `over` swaps some of them (a second registry's asset, part and reference, to build a previous version)

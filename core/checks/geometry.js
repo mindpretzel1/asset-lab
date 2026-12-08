@@ -12,6 +12,8 @@ const POKE = 0.0015          // a piece must stand this far clear of another on 
 const SKIM = 0.0002          // nearer than this to a surface is on it, not inside it
 const REST = 0.003           // points within this of the floor carry the asset
 const TOLERANCE = 0.10       // a real dimension may be this far off (as a share) unless the reference says otherwise
+const TOLERANCE_HERO = 0.05  // the same for a hero asset (tier: 'hero'): one the player sees close all the time
+const FAR_FIT = 0.03         // a far version's box may differ from the full one's by this share of its largest side
 
 // the squared distance between two segments
 function _segSeg2(p1, q1, p2, q2) {
@@ -69,13 +71,41 @@ function pieces(shape) {
   })
 }
 
+// A piece's triangles kept by where they are, so that a point or an edge meets only the few near it. A hero asset
+// has tens of thousands of triangles; without this every corner would be tried against every triangle.
+// -> a grid whose boxes hold the numbers of the triangles within POKE of them. Made when first asked for.
+function _nearby(Y) {
+  if (Y.nearby) return Y.nearby
+  const s = [0, 1, 2].map(k => Math.max(Y.box[k + 3] - Y.box[k], 0.001)), reach = Math.max(...Y.box.map(Math.abs))
+  const g = _grid(Math.max(0.004, reach / 400, Math.cbrt(s[0] * s[1] * s[2] / Y.tris.length)))
+  Y.boxes.forEach((b, k) => g.add([b[0] - POKE, b[1] - POKE, b[2] - POKE], [b[3] + POKE, b[4] + POKE, b[5] + POKE], k))
+  return (Y.nearby = g)
+}
+// The same, looking along each of the three rays that decide "inside": the triangles a ray from a point can hit
+// are those that cover the point when seen along the ray.
+const _RAYS = [[0.5377, 0.7071, 0.4592], [-0.6124, 0.3536, 0.7071], [0.2706, -0.6533, 0.7071]]
+function _along(Y) {
+  if (Y.along) return Y.along
+  const cell = Math.max(0.004, v3dist([Y.box[0], Y.box[1], Y.box[2]], [Y.box[3], Y.box[4], Y.box[5]]) / Math.sqrt(Y.tris.length))
+  return (Y.along = _RAYS.map(dir => {
+    const u = v3norm(v3cross(dir, [0, 1, 0])), v = v3norm(v3cross(dir, u)), cells = new Map(), at = x => Math.floor(x / cell) + 32768
+    Y.tris.forEach((t, k) => {
+      const a = t.map(p => v3dot(p, u)), b = t.map(p => v3dot(p, v))
+      for (let i = at(Math.min(...a) - 1e-6); i <= at(Math.max(...a) + 1e-6); i++) for (let j = at(Math.min(...b) - 1e-6); j <= at(Math.max(...b) + 1e-6); j++) {
+        const list = cells.get(i * 65536 + j)
+        if (list) list.push(k); else cells.set(i * 65536 + j, [k])
+      }
+    })
+    return { dir, list: p => cells.get(at(v3dot(p, u)) * 65536 + at(v3dot(p, v))) }
+  }))
+}
 // is point p inside the closed piece Y? Three rays, two must agree: a ray that grazes an edge can miscount.
 function _buried(p, Y) {
   let votes = 0
-  for (const dir of [[0.5377, 0.7071, 0.4592], [-0.6124, 0.3536, 0.7071], [0.2706, -0.6533, 0.7071]]) {
-    const far = v3mad(p, dir, 100)
+  for (const ray of _along(Y)) {
+    const far = v3mad(p, ray.dir, 100), list = ray.list(p)
     let n = 0
-    for (const t of Y.tris) if (_segHitsTri(p, far, t) >= 0) n++
+    if (list) for (const k of list) if (_segHitsTri(p, far, Y.tris[k]) >= 0) n++
     votes += n & 1
   }
   return votes >= 2
@@ -93,11 +123,13 @@ function _meetings(ps) {
     if (!_boxesMeet(grown, B.box)) continue
     const m = { i, j, touch: false, through: [0, 0] }
     for (const [X, Y, side] of [[A, B, 0], [B, A, 1]]) {
+      const near = _nearby(Y)
       // each corner of X: 0 inside Y or on its surface, 1 outside but close, 2 standing clear of it
       const state = X.verts.map(p => {
         if (!_boxesMeet([p[0] - POKE, p[1] - POKE, p[2] - POKE, p[0] + POKE, p[1] + POKE, p[2] + POKE], Y.box)) return 2
         let d = Infinity
-        for (const t of Y.tris) d = Math.min(d, _d2(p, _nearOnTri(p, t)))
+        const close = near.at(p[0], p[1], p[2])
+        if (close) for (const k of close) d = Math.min(d, _d2(p, _nearOnTri(p, Y.tris[k])))
         if (d <= TOUCH * TOUCH) m.touch = true
         return d <= SKIM * SKIM || _buried(p, Y) ? 0 : d > POKE * POKE ? 2 : 1
       })
@@ -107,7 +139,7 @@ function _meetings(ps) {
       for (const [ia, ib] of X.edges) {
         const a = X.verts[ia], b = X.verts[ib], eb = _box([a, b], TOUCH)
         let crosses = false
-        if (_boxesMeet(eb, Y.box)) for (let k = 0; k < Y.tris.length; k++) {
+        if (_boxesMeet(eb, Y.box)) for (const k of near.around(eb, [eb[3], eb[4], eb[5]]).sort((x, y) => x - y)) {
           if (!_boxesMeet(eb, Y.boxes[k])) continue
           if (_segHitsTri(a, b, Y.tris[k]) >= 0) { crosses = true; m.touch = true; break }
           if (!m.touch && _segTri2(a, b, Y.tris[k]) <= TOUCH * TOUCH) m.touch = true
@@ -130,6 +162,7 @@ function _sharedFaces(A, B, floor) {
   for (let i = 0; i < A.tris.length; i++) {
     const a = A.tris[i], na = _triNormal(a)
     if (_triArea(a) < 1e-8 || (na[1] < -0.99 && a[0][1] - floor < REST)) continue      // too small to see, or face down on the floor
+    if (!_boxesMeet(A.boxes[i], B.box)) continue
     for (let j = 0; j < B.tris.length; j++) {
       if (!_boxesMeet(A.boxes[i], B.boxes[j])) continue
       const b = B.tris[j], nb = _triNormal(b)
@@ -213,15 +246,15 @@ function checkPoke(ps, meet, allows, floor = 0) {
      { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
    with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
    rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab. */
-function checkDimensions(shape, ref) {
-  const rows = [], findings = []
+function checkDimensions(shape, ref, def) {
+  const rows = [], findings = [], usual = def && def.tier === 'hero' ? TOLERANCE_HERO : TOLERANCE
   for (const d of (ref && ref.dimensions) || []) {
     const spec = typeof d.measure === 'string' ? { what: d.measure } : d.measure
     let expected = d.value, basis = ''
     if (d.like) { if (!EVERYDAY[d.like]) throw new Error('dimension "' + d.name + '": no everyday size "' + d.like + '"'); if (expected === undefined) expected = EVERYDAY[d.like].value; basis = 'everyday: ' + d.like }
     if (d.landmark) { expected = landmark(d.landmark, d.stature); basis = 'figure: ' + d.landmark }
     if (!spec || expected === undefined) { rows.push({ name: d.name, expected, note: 'not measured on the model', pass: true, source: d.source, basis }); continue }
-    const measured = measure(shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? TOLERANCE : d.tolerance, off = measured / expected - 1
+    const measured = measure(shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? usual : d.tolerance, off = measured / expected - 1
     const pass = Math.abs(off) <= tolerance + 1e-9
     rows.push({ name: d.name, measured, expected, tolerance, off, pass, source: d.source, basis })
     if (!pass) findings.push({ key: 'size: ' + d.name, text: d.name + ' is ' + measured.toFixed(3) + ' m, the reference says ' + expected.toFixed(3) + ' m (' + (off > 0 ? '+' : '') + (off * 100).toFixed(0) + '%, allowed ' + (tolerance * 100).toFixed(0) + '%)' })
@@ -233,9 +266,17 @@ function checkDimensions(shape, ref) {
   return r
 }
 
-// Triangles against the budget for an asset of this size (the budgets are the game plugin's).
-function checkTriangles(shape, budgets) {
+// Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
+// budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
+function checkTriangles(shape, budgets, def, hero) {
   const b = shape.bounds(), largest = Math.max(...b.size), n = shape.triangles
+  if (def && def.tier === 'hero') {
+    const mine = hero && hero[def.id], sheet = typeof def.skin === 'object' ? def.skin.size : def.skin || SKIN_SIZE, findings = []
+    if (!mine) return _result('triangles', [{ key: 'triangles', text: 'a hero asset needs a budget of its own, and none is recorded for ' + def.id }], '', [])
+    if (n > mine.triangles) findings.push({ key: 'triangles', text: n + ' triangles, over the ' + mine.triangles + ' recorded for it' })
+    if (def.skin !== false && sheet > mine.sheet) findings.push({ key: 'sheet', text: 'its painted sheet is ' + sheet + ' points square, over the ' + mine.sheet + ' recorded for it' })
+    return _result('triangles', findings, n + ' triangles of ' + mine.triangles + ' (hero)', [])
+  }
   if (!budgets) return { check: 'triangles', pass: true, summary: n + ' triangles (no budgets to hold it to)', findings: [] }
   const cls = budgets.find(c => largest < c.under)
   const findings = n > cls.triangles ? [{ key: 'triangles', text: n + ' triangles, over the ' + cls.triangles + ' allowed for a ' + cls.name + ' asset (largest side ' + largest.toFixed(2) + ' m)' }] : []
@@ -244,11 +285,47 @@ function checkTriangles(shape, budgets) {
 
 /* All of the above for one built shape. def: the asset as declared (its reference inside).
    A deviation in the reference that allows something no check found is itself a problem: it has gone stale. */
-function checkShape(shape, def, budgets) {
+function checkShape(shape, def, budgets, hero) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
-  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref), checkTriangles(shape, budgets)]
+  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
   const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), stale = allows.filter(a => !used.has(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
+}
+
+/* The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
+   the same space as the full one, so that swapping one for the other moves nothing.
+   A hero asset must have one. full, far: the two shapes (far: null if the asset has none). */
+function checkFar(full, far, def, hero) {
+  const isHero = !!def && def.tier === 'hero', mine = isHero && hero && hero[def.id], findings = []
+  if (!far) return _result('far version', isHero ? [{ key: 'far: none', text: 'a hero asset needs a far version: far(\'' + def.id + '\', settings => Shape)' }] : [], 'none (not needed)', [])
+  const a = full.bounds(), b = far.bounds(), side = Math.max(...a.size)
+  let off = 0
+  for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(a.min[k] - b.min[k]), Math.abs(a.max[k] - b.max[k]))
+  if (off > FAR_FIT * side) findings.push({ key: 'far: fit', text: 'its box is ' + _mm(off) + ' off the full version\'s; ' + _mm(FAR_FIT * side) + ' is allowed' })
+  if (mine && far.triangles > mine.far) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles, over the ' + mine.far + ' recorded for it' })
+  if (far.triangles >= full.triangles) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles: no fewer than the full version' })
+  return _result('far version', findings, far.triangles + ' triangles' + (mine ? ' of ' + mine.far : '') + ', its box within ' + _mm(off) + ' of the full version\'s', [])
+}
+
+/* Poses: an asset with moving parts names the positions it must be sound in, as
+     poses: [{ name: 'guns full down', set: { elevation: -90 } }]
+   Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }]. */
+function checkPoses(shapes, def) {
+  const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []), findings = []
+  for (const { name, shape } of shapes) {
+    const ps = pieces(shape), meet = _meetings(ps)
+    for (const r of [checkAttached(ps, meet, allows), checkPoke(ps, meet, allows, shape.bounds().min[1])])
+      for (const f of r.findings) if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text })
+  }
+  return _result('poses', findings, shapes.length + ' poses (' + shapes.map(s => s.name).join(', ') + '): all hold together, nothing pokes through', [])
+}
+
+// The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.
+function checkVersions(build, def, hero) {
+  const out = []
+  if (def.far || def.tier === 'hero') out.push(checkFar(build({}).shape, def.far ? build({}, { far: true }).shape : null, def, hero))
+  if (def.poses) out.push(checkPoses(def.poses.map(p => ({ name: p.name, shape: build(p.set).shape })), def))
+  return out
 }

@@ -72,4 +72,47 @@ module.exports = async t => {
   t.ok('every range holds its value', names.every(k => !EVERYDAY[k].range || (EVERYDAY[k].range[0] <= EVERYDAY[k].value && EVERYDAY[k].value <= EVERYDAY[k].range[1])))
   t.ok('a seat of everyday height fits the figure within 10%', Math.abs(EVERYDAY['chair-seat-height'].value / K.landmark('seat') - 1) < 0.1)
   t.ok('a drum comes up to about the figure\'s elbow less a hand', EVERYDAY['drum-height'].value < K.landmark('elbow') && EVERYDAY['drum-height'].value > K.landmark('knee'))
+
+  // ---- a hero asset: tighter dimensions, a budget of its own, a far version, poses ----
+  const block = (h = 1) => box({ size: [0.5, h, 0.5] }).named('block'), dims = { reference: { dimensions: [{ name: 'height', measure: 'height', value: 1 }] } }
+  const heroOf = extra => Object.assign({ id: 'h', tier: 'hero' }, dims, extra), budget = { h: { triangles: 100, far: 12, sheet: 2048 } }
+  const hres = (shape, def, check, b = budget) => checkShape(shape, def, K.BUDGETS, b).find(r => r.check === check)
+  t.ok('7% off passes for a prop', result(block(1.07), dims, 'dimensions').pass)
+  t.ok('7% off fails for a hero asset', keys(hres(block(1.07), heroOf(), 'dimensions')) === 'size: height')
+  t.ok('4% off passes for a hero asset', hres(block(1.04), heroOf(), 'dimensions').pass)
+  t.ok('a hero asset is held to the budget recorded for it', hres(block(), heroOf(), 'triangles').pass && /12 triangles of 100 \(hero\)/.test(hres(block(), heroOf(), 'triangles').summary))
+  t.ok('  and fails over it', keys(hres(block().refine(0.1), heroOf(), 'triangles')) === 'triangles')
+  t.ok('  and fails with none recorded', !hres(block(), heroOf(), 'triangles', {}).pass)
+  t.ok('  and its sheet is held to the size recorded', keys(hres(block(), heroOf({ skin: 4096 }), 'triangles')) === 'sheet' && hres(block(), heroOf({ skin: { size: 2048, unseen: 0.4 } }), 'triangles').pass)
+  const fine = block().refine(0.2), versions = (def, farShape) => K.checkVersions((set, o) => ({ shape: o && o.far ? farShape : set && set.tall ? join(block(), box({ size: [0.1, 2, 0.1], at: [0, 0.5, 0] }).named('rod')) : fine }), def, budget)
+  t.ok('a prop needs no far version', versions({ id: 'p' }, null).length === 0)
+  t.ok('a hero asset without one fails', keys(versions(heroOf(), null)[0]) === 'far: none')
+  t.ok('a far version that fills the same space passes', versions(heroOf({ far: true }), block())[0].pass, versions(heroOf({ far: true }), block())[0].summary)
+  t.ok('one that is 5% short is caught', keys(versions(heroOf({ far: true }), block(0.95))[0]) === 'far: fit')
+  t.ok('one over its budget is caught', keys(versions(heroOf({ far: true }), block().refine(0.3))[0]) === 'far: triangles')
+  const posed = versions({ id: 'p', poses: [{ name: 'as built', set: {} }, { name: 'raised', set: { tall: 1 } }] }, null)
+  t.ok('every pose is built and checked', posed.length === 1 && keys(posed[0]) === 'raised: poke: rod > block', keys(posed[0]))
+  t.ok('poses that are sound pass', versions({ id: 'p', poses: [{ name: 'as built', set: {} }] }, null)[0].pass)
+
+  // ---- a big piece is searched by where its triangles are: the answers must not change ----
+  const ballShape = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 48, rings: 24 }).named('ball'), spike = (y0, y1) => rod({ path: [[0, y0, 0], [0, y1, 0]], radius: 0.02, sides: 8 }).named('spike')
+  t.ok('a spike right through a fine ball is caught', keys(result(join(ballShape, spike(-0.2, 1.2)), {}, 'poke-through')) === 'poke: spike > ball')
+  t.ok('a spike that ends inside it is a joint', result(join(ballShape, spike(0.5, 1.2)), {}, 'poke-through').pass && result(join(ballShape, spike(0.5, 1.2)), {}, 'attached').pass)
+  t.ok('a spike 5 mm clear of it floats', /floating/.test(keys(result(join(ballShape, spike(1.005, 1.2)), {}, 'attached'))))
+
+  // ---- from the eye ----
+  const lens = { tanY: Math.tan(29 * K.DEG), aspect: 16 / 9, near: 0.22 }, eyeAt = { at: [0, 0, 0], ahead: [0, 0, 1] }
+  const room = join(box({ size: [4, 4, 0.02], at: [0, 0, 1] }).named('wall'), box({ size: [0.4, 0.4, 0.004], at: [0, 0, 0.9], material: 'glass' }).named('pane'), box({ size: [0.1, 0.1, 0.1], at: [0.3, 0, 0.6] }).named('peg'))
+  const rep = K.eyeReport(room, eyeAt, lens)
+  t.ok('the wall fills the frame but for the peg', rep.parts[0].part === 'wall' && rep.parts[1].part === 'peg' && Math.abs(rep.solid - 1) < 1e-9 && rep.parts[0].share > 0.9)
+  t.ok('glass does not count as solid', !rep.parts.find(p => p.part === 'pane'))
+  t.ok('each part has its nearest distance and its place in the frame', Math.abs(rep.parts[1].nearest - 0.55) < 0.01 && rep.parts[1].box[0] > 0.5 && rep.parts[1].box[2] < 1)
+  const open = K.eyeReport(join(box({ size: [0.4, 0.4, 0.004], at: [0, 0, 0.9], material: 'glass' }).named('pane'), box({ size: [0.1, 0.1, 0.1], at: [0.3, 0, 0.6] }).named('peg')), eyeAt, lens)
+  t.ok('where nothing solid is, it looks out, some of it through glass', open.out > 0.9 && open.glazed > 0.03 && open.glazed < 0.2, open.glazed)
+  const tooNear = K.eyeReport(join(room, box({ size: [0.05, 0.05, 0.3], at: [0.1, -0.1, 0.25] }).named('grip')), eyeAt, lens)
+  t.ok('a part nearer than the near plane is reported as cut', tooNear.cut.length === 1 && tooNear.cut[0].part === 'grip')
+  t.ok('  and fails the check', keys(K.checkEye(tooNear, {})) === 'cut: grip' && K.checkEye(rep, {}).pass)
+  const painted = size => { const p = K.paintSkin(room, [], { size }); return K.eyeReport(p.shape, eyeAt, lens, { sheet: size }) }
+  t.ok('a coarse sheet is soft, a fine one sharp', painted(128).soft > 0.9 && painted(128).parts[0].points > painted(1024).parts[0].points * 6, painted(128).parts[0].points + ' ' + painted(1024).parts[0].points)
+  t.ok('  and softness fails a hero asset only', keys(K.checkEye(painted(128), { tier: 'hero' })) === 'soft' && K.checkEye(painted(128), {}).pass)
 }

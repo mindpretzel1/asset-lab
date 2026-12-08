@@ -14,13 +14,14 @@ function geometry(K, id) {
   const def = K.REGISTRY.assets[id]
   let first = null
   for (const seed of SEEDS) {
-    const results = K.checkShape(K.buildAsset(id, { seed }).shape, def, K.BUDGETS)
+    const results = K.checkShape(K.buildAsset(id, { seed }).shape, def, K.BUDGETS, K.HERO_BUDGETS)
     if (!first) { first = results; continue }
     for (const r of results) if (!r.pass) {
       const mine = first.find(f => f.check === r.check)
       if (mine && mine.pass) { mine.pass = false; mine.summary = 'seed ' + seed + ': ' + r.summary; mine.findings = r.findings.map(f => Object.assign({}, f, { text: 'seed ' + seed + ': ' + f.text })) }
     }
   }
+  first.push(...K.checkVersions((set, o) => K.buildAsset(id, set, o), def, K.HERO_BUDGETS))
   return first
 }
 
@@ -36,7 +37,9 @@ async function sceneRange(lab) {
   }, LIGHTS)
 }
 async function pictures(lab, K, id, scene) {
-  const out = [], glows = !!K.REGISTRY.assets[id].light, findings = [], said = []
+  const out = [], def = K.REGISTRY.assets[id], glows = !!def.light, findings = [], said = []
+  // an asset seen from inside is judged from its eye, not by the hangar's light on its outside
+  if (def.eye) return [K.checkEye(await lab.run((V, id) => V.eyeReport({ asset: id }), id), def)]
   for (const light of LIGHTS) {
     const k = await lab.run((V, st) => V.look(st, 160), { asset: id, light }), [lo, hi] = scene[light]
     said.push(light + ' ' + k.mean.toFixed(0) + ' (hangar props ' + lo.toFixed(0) + ' to ' + hi.toFixed(0) + ', floor ' + k.around.toFixed(0) + ')')

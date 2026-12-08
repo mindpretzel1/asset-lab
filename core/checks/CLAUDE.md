@@ -16,10 +16,32 @@ checks that need pictures; `--verbose` prints the passing ones too.
   - dimensions: each measured row of the reference is within tolerance
     (10% unless the row says otherwise).
   - triangles: within the plugin's budget for an asset of that size.
+  - far version (`checkFar()`): it is small and fills the same space as the
+    full version.
+  - poses (`checkPoses()`): attached and poke-through again, in every
+    position the asset names for its moving parts.
+- `eye.js`: for an asset with an eye. `eyeReport()` says how much of the
+  game's frame each part fills, where, how sharp its sheet is there, and
+  what the camera's near plane cuts open. `checkEye()` is the check.
 - `run.js`: the command, and the two picture checks.
   - brightness: under the two hangar lights the asset is no darker or
     brighter than the hangar's own props, and does not burn out.
   - seeds: seeds 1, 2 and 3 give visibly different pictures.
+
+## Hero assets
+
+An asset with `tier: 'hero'` is one the player sees close all the time. It
+is held to more:
+
+- dimensions within 5% (`TOLERANCE_HERO`), unless a row says otherwise;
+- a triangle budget and a sheet size of its own, by name, in the plugin's
+  `HERO_BUDGETS`;
+- it must have a far version;
+- from its eye, at most 15% of what is seen may have a sheet coarser than
+  two screen points to one of its own, on a screen 1080 high.
+
+An asset with an eye is judged from its eye. The brightness and seeds checks
+look at it from outside in the hangar's light, so they are left out for it.
 
 ## Deviations
 
@@ -36,6 +58,11 @@ deviations cannot go stale.
   sit on the surface on purpose.
 - "Inside" is decided by counting how often a ray leaves a piece. It is only
   sure for closed pieces. An open sheet has no inside.
+- A piece's triangles are kept in grids (`_nearby()`, `_along()`) so that a
+  hero asset's tens of thousands of triangles can be checked in seconds.
+  They only narrow the search; the answers are the same as without them.
+- `eyeReport()` draws its own small picture, 480 points wide. A part
+  thinner than a point of it can be missed.
 
 Test: `node lab.js test checks` (no browser). The picture checks are tested
 in `tests/render.test.js`.
