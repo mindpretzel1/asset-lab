@@ -26,7 +26,7 @@ module.exports = async t => {
   const old = await lab.run((V, T) => { const c = V.sheet({ asset: 'hangar-drum' }, { tile: T }); return [c.width, c.height] }, T)
   t.ok('a hangar prop has a sheet', old[0] === 4 * T)
   const cmp = await lab.run((V, T) => { const c = V.compare({ asset: 'hangar-crate' }, { asset: 'fixture' }, { tile: T }); return [c.width, c.height] }, T)
-  t.ok('a comparison is two pictures and their difference, three views', cmp[0] === 3 * T && cmp[1] === 40 + 3 * (T + 18), cmp.join('x'))
+  t.ok('a comparison is two pictures and their difference: three views and game distance', cmp[0] === 3 * T && cmp[1] === 40 + 4 * (T + 18), cmp.join('x'))
   const none = await lab.run(V => { try { V.sheet({ asset: 'fixture', version: 'previous' }, { tile: 64 }); return '' } catch (e) { return e.message } })
   t.ok('no previous version is said plainly', /no previous version/.test(none), none)
   const wrong = await lab.run(V => { try { V.tile({ asset: 'fixture', set: { height: 9 } }, 64, 64); return '' } catch (e) { return e.message } })
