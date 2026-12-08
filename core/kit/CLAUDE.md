@@ -24,7 +24,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `streaks()`, `dust()`, `polish()`, `scuffs()`, `stains()`, `soot()`, and
   the skin's own rust and grime. For things seen close: `lettering()` (a
   placard, the name over a switch), `dial()`, `rubbed()` (hands, boots and
-  belts), `oil()` and `rivets()` (painted heads, not shapes).
+  belts), `oil()` and `rivets()` (painted heads, not shapes). For light:
+  `shadowed()` (baked soft shadow) and `dimmed()` (quiet away from a line
+  of sight, for something composed for one eye).
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
   `paintAsset()` does it the way an asset asks for it.
@@ -65,6 +67,15 @@ outward edges, rust in chips and seams, dust on what faces up, grime in
 inward corners and near the floor, streaks below edges. A joint between two
 pieces is painted dark, because the game's light does not know it is there.
 
+Baked light goes further, for an asset that asks for it with `shadowed()`:
+soft shadow in crevices, at joints, in the gap under a part and under or
+behind anything bigger. `_shadeField()` in `skin.js` marks the shape's
+surfaces in a grid of small boxes and asks, for each point of the sheet, how
+much surface there is in the space its face looks into. It holds no
+direction of light, only where light of any kind has trouble getting to,
+so it stays right under whatever light the game puts on the asset. Glass
+casts none.
+
 - A piece, for the skin, is triangles that share whole edges. Model separate
   things (each board, each nail) as separate blocks and the skin gives every
   board its own grain and a dark seam between neighbours.
@@ -79,7 +90,8 @@ pieces is painted dark, because the game's light does not know it is there.
 ## Pitfalls
 
 - Painting a sheet takes one to three seconds at 1024 points square, and
-  twenty to thirty at 4096. It is done once for each set of settings and
+  forty to fifty at 4096 for an asset of 35,000 triangles (baked light
+  adds about a tenth). It is done once for each set of settings and
   kept. An asset can ask for a smaller sheet (`skin: 256`), a larger one,
   or none (`skin: false`).
 - A sheet has one fineness (points to the metre) for the whole asset, set

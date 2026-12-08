@@ -55,6 +55,8 @@ asset('twin-fifties', {
       // oil from the receivers' undersides and the adapters; powder at the muzzles
       oil({ at: [...both(0, -0.085, -0.3), ...both(0, -0.085, -0.1), ...both(0, -0.04, 0.05)], reach: 0.05, amount: 0.3 + 0.6 * wear }),
       oil({ at: both(0, 0.01, jacket + 0.012), reach: 0.04, amount: 0.5 + 0.5 * wear }),
+      // baked light: the barrel dark inside its jacket, soft shadow under the covers, the slides and the belts
+      shadowed({ amount: 0.6 }),
     ]
   },
   sheet: [

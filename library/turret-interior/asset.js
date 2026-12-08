@@ -160,6 +160,8 @@ asset('turret-interior', {
       // (painted where the guns are drawn: a point of a lowered gun is asked about as if the gun were in its true place)
       ...buildAsset('twin-fifties', { ...gunsAt(radius), wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind))
         .map(l => ({ ...l, part: 'guns', paint(c) { const was = c.p; c.p = v3add(c.p, t([0, gunsDown, gunsBack])); l.paint(c); c.p = was } })),
+      // baked light: soft shadow in the crevices, at the joints and under things. The game's play pass casts none.
+      shadowed({ amount: 0.6 }),
       // the stage set is quiet away from the sight line: darker and flatter toward the edges of the frame, so that the
       // sky is the brightest thing in it. The guns are left as they are: their jackets are meant to read.
       ...(staged ? [dimmed({ from: t([-0.019, -0.016, 0]), ahead: t([0, 0, 1]), clear: 14, full: 34, amount: 0.75, except: ['guns'] })] : []),
