@@ -45,7 +45,7 @@ part('turret-interior/charging handles', ({ radius, wall }) => {
     // the cable: up to a pulley on the shell beside the window, then back along the gun to the slide
     const pulley = [side * 0.292, -0.118, toShell(0.292, 0.118) - 0.03]
     const up = rod({ path: [[x, y + 0.012, z + 0.022], pulley], radius: 0.0018, sides: 5, ...steel })
-    const back = rod({ path: [pulley, [side * 0.302, -0.04, 0.2], [side * 0.306, -0.03, -0.06]], radius: 0.0018, sides: 5, ...steel })
+    const back = rod({ path: [pulley, [side * 0.302, -0.04, 0.2], [side * 0.297, -0.035, 0.014]], radius: 0.0018, sides: 5, ...steel })   // to the bolt of the slide's lever
     const wheel = lathe({ profile: [[0, -0.005], [0.016, -0.005], [0.013, 0], [0.016, 0.005], [0, 0.005]], sides: 12, ...steel }).turn({ z: 90 }).move(pulley)
     const bracket = rod({ path: [pulley, [pulley[0], pulley[1], toShell(pulley[0], pulley[1]) + 0.004]], radius: 0.006, sides: 6, ...steel })
     return join(bar, eye, up, back, wheel, bracket)

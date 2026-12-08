@@ -24,6 +24,9 @@ asset('turret-interior', {
     windowGlass: 0.2,                           // radius of the round window's clear glass: read from photographs (0.20 to 0.25)
     windowRing: 0.245,                          // radius of the cast ring that holds it
     boxFloor: 0.335,                            // height of the underside of the ammunition boxes (y)
+    // How the asset `twin-fifties` is set in this ball: bores 28 in apart, 24 in of each barrel beyond the skin
+    // (the muzzle is 0.712 m ahead of the receiver's front), and the last four rounds of each belt out of its chute.
+    gunsAt: radius => ({ spacing: 0.711, forward: Math.sqrt(radius ** 2 - 0.3555 ** 2) + 0.61 - 0.712, rounds: 4 }),
     // The Plexiglas panels. `out` is degrees from the gun axis (0 the middle of the round window, 90 level with the
     // gunner's ears, 180 the door); `round` is degrees round that axis (0 his right, 90 down, 180 his left, 270 up).
     panels: [
@@ -60,7 +63,7 @@ asset('turret-interior', {
     const { trunnions, ...ball } = parts
     return join(join(Object.values(ball)).turn({ x: -elevation }), trunnions)
   },
-  wear: ({ wear, elevation, radius, wall, windowRing, windowGlass, panels }) => {
+  wear: ({ wear, elevation, radius, wall, windowRing, windowGlass, panels, gunsAt }) => {
     // places are given with the guns level; the ball turns, and they turn with it
     const c = Math.cos(-elevation * DEG), k = Math.sin(-elevation * DEG), t = p => [p[0], p[1] * c - p[2] * k, p[1] * k + p[2] * c]
     const both = (x, y, z) => [t([-x, y, z]), t([x, y, z])], pale = [0.78, 0.77, 0.7]
@@ -91,6 +94,8 @@ asset('turret-interior', {
       // oil: under the guns, out of the gear cases and the trunnions, off the hand control's drives
       oil({ at: [...both(0.356, -0.09, 0.15), ...both(0.4, 0.13, -0.02), ...both(0.54, -0.06, 0), ...both(0.1, 0.27, 0.3)], reach: 0.05, amount: 0.3 + 0.6 * wear }),
       rivets({ at: heads, radius: 0.005, part: 'ribs' }),
+      // the guns bring their own rivets, hand wear and oil
+      ...buildAsset('twin-fifties', { ...gunsAt(radius), wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind)).map(l => ({ ...l, part: 'guns' })),
       label('SIGHT', -0.335), label('POWER', -0.305), label('L GUN', -0.275), label('R GUN', -0.245),
       lettering({ text: 'COMPUTING SIGHT\nTYPE K-4', at: t([0.07, 0.2, 0.15]), across: [1, 0, 0], up: t([0, 1, 0]), height: 0.005, colour: pale, plate: { colour: [0.03, 0.03, 0.03] }, part: 'sight' }),
       // the placard on the right guard faces up and inboard: it reads toward the gunner

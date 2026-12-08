@@ -11,8 +11,8 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
-| `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.600 | 19726 |
-| `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20408 |
+| `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
+| `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
 
 ## enamel-mug
@@ -204,11 +204,12 @@ Sources:
 Deviations, on purpose:
 
 - The panes show on both sides of the shell and of the window ring. That is what a window does; the poke-through check is told so.
-- The guns pass through the shell without a port cut for them: they are placeholders. The ports, mounts and covers come with the asset `twin-fifties`.
+- The barrel jackets pass through the shell without a port cut for them, and the shell shows through their holes there. The recoil adapters stand just inside the wall; the ports' covers outside belong to the turret's exterior, which is not built.
 - The hydraulic unit, the hand cranks, the position indicator, the heated-suit and interphone sockets and the wiring are not built.
 - The ammunition boxes are one closed shape filling the top of the ball ahead of the gunner. Their real outline is not in any source read; only that there are two, curved, across the upper front.
 - The sheet guards under the guns and the placard on the right one are read from the photograph of a restoration. The placard's words are the game's, not a wartime placard's: none could be read in any source.
-- No belts in the chutes: the linked ammunition is built with the guns.
+- The belts show only between chute and gun: four rounds each. The chutes are closed ducts, and the boxes are closed.
+- The supports that hold the rear of each gun to the ball are not built: the guns hang by their jackets in the shell and by their chutes.
 
 Not confirmed:
 
