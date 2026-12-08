@@ -32,6 +32,36 @@ module.exports = async t => {
   const wrong = await lab.run(V => { try { V.tile({ asset: 'fixture', set: { height: 9 } }, 64, 64); return '' } catch (e) { return e.message } })
   t.ok('a setting out of range is refused', /outside/.test(wrong), wrong)
 
+  // ---- from an asset's eye ----
+  {
+    // the middle of a picture, and a point a quarter in from its right edge: [r, g, b]
+    const at = (st, fx = 0.5) => lab.run((V, st, fx) => { const c = V.tile(st, 160, 90); return [...c.getContext('2d').getImageData(Math.round(160 * fx), 50, 1, 1).data.slice(0, 3)] }, st, fx)
+    const eye = { asset: 'fixture-cabin', view: 'eye', light: 'altitude-sun', film: false }
+    const ahead = await at(eye), post = await at(eye, 0.7), wall = await at(eye, 0.03)
+    t.ok('from the eye, the sky shows through the window ahead', ahead[2] > 90 && ahead[2] > ahead[0], ahead.join())
+    t.ok('  the red post stands to the right', post[0] > post[2] * 2, post.join())
+    t.ok('  and the wall is at the edge of the frame', wall[1] > wall[2] && wall[0] < 120, wall.join())
+    const noPane = await at(Object.assign({ hide: ['pane'] }, eye))
+    t.ok('glass in the play frame is seen through, and is not nothing', ahead.join() !== noPane.join() && Math.abs(ahead[2] - noPane[2]) < 60, ahead.join() + ' with, ' + noPane.join() + ' without')
+    const dark = await at(Object.assign({}, eye, { light: 'hangar-lamp' })), darkNo = await at(Object.assign({ hide: ['pane'] }, eye, { light: 'hangar-lamp' }))
+    t.ok('glass in the hangar is not seen through', dark.join() !== darkNo.join(), dark.join() + ' with, ' + darkNo.join() + ' without')
+    const lens = await lab.run(V => { const f = V.frame({ asset: 'fixture-cabin', view: 'eye' }, 160, 90); return [f.camera.tanY, f.camera.near, V.catalogue().eye.tanY, V.catalogue().eye.near] })
+    t.ok('the eye view uses the game\'s lens and near plane', lens[0] === lens[2] && lens[1] === lens[3] && lens[1] > 0.1, lens.join())
+    const close = await lab.run(V => { const f = V.frame({ asset: 'fixture-cabin', view: 'eye-close', part: 'post', show: 'alone' }, 160, 90); return [f.camera.tanY, f.camera.pos, f.camera.at] })
+    t.ok('the close view from the eye looks at the part through a longer lens', close[0] < lens[0] && close[1].join() === '0,0,-0.3' && close[2][0] > 0.2, JSON.stringify(close))
+    const none = await lab.run(V => { try { V.tile({ asset: 'fixture', view: 'eye' }, 64, 64); return '' } catch (e) { return e.message } })
+    t.ok('an asset with no eye says so', /has no eye/.test(none), none)
+    const wide = await lab.run((V, T) => { const c = V.sheet({ asset: 'fixture-cabin' }, { tile: T }); return [c.width, c.height] }, T)
+    t.ok('its sheet starts with the game\'s frame from the eye, then its own tiles', wide[0] === 4 * T && wide[1] === 40 + 4 * T * 9 / 16 + 18 + T + 18, wide.join('x'))
+    const hung = await lab.run(V => { const s = V.subject({ asset: 'fixture-cabin' }); return [s.lift, s.bounds.min[1]] })
+    t.near('an asset that does not rest is hung with its lowest point on the floor', hung[0] + hung[1], 0, 1e-9)
+    const through = await lab.run(V => [V.pick({ asset: 'fixture-cabin', view: 'eye' }, 0.4, -0.3, 16 / 9), V.pick({ asset: 'fixture-cabin', view: 'eye', hide: ['post'] }, 0.4, -0.3, 16 / 9)])
+    t.ok('a click from the eye picks what is seen; a hidden part is not picked', through[0] === 'post' && through[1] === 'pane', through.join())
+    const hid = { asset: 'fixture-cabin', view: 'eye', hide: ['walls', 'post'] }
+    const back = await lab.run((V, st) => [V.link(st), JSON.stringify(V.fill(V.unlink(V.link(st)))) === JSON.stringify(V.fill(st))], hid)
+    t.ok('hidden parts and the eye view are kept in a link', back[1] && /hide=walls,post/.test(back[0]) && /view=eye/.test(back[0]), back[0])
+  }
+
   // ---- links ----
   const state = { asset: 'fixture', part: 'handle', show: 'alone', light: 'neutral', film: false, mode: 'wire', man: 'seated', set: { height: 0.45, finish: 'steel', seed: 7 }, cam: { yaw: 123.5, pitch: 12, zoom: 1.5, pan: [0.1, 0, -0.2] } }
   const round = await lab.run((V, st) => { const l = V.link(st); return [l, JSON.stringify(V.fill(V.unlink('file:///x.html' + l))), JSON.stringify(V.fill(st))] }, state)
