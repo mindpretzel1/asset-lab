@@ -38,9 +38,9 @@ backticks: a path, `name()` for a function, `node lab.js <command>`, and
 
 ### Asset status lives in the asset's source
 
-`status: 'draft' | 'approved' | 'rejected'` in `asset.js`. The page can mark
-a status for the reviewer's own use and put it in a shared link, but the
-source is the record. Why: one place, and a status change shows up in a diff.
+`status: 'draft' | 'approved' | 'rejected'` in `asset.js`. The page shows it;
+`node lab.js status` changes it (see "The page shows status but does not set
+it" below). Why: one place, and a status change shows up in a diff.
 
 ### The kit: a lab kit, written for the game to adopt
 
@@ -72,7 +72,8 @@ What "designed for adoption" means here:
 - Material names in the kit map to the game's material codes in one plugin
   file.
 
-What adopting it would cost the game: the kit's files (about 700 lines)
+What adopting it would cost the game: the kit's files (about 1,100 lines
+with the materials and the skin painter)
 and each asset's source go into its page. Nothing is exported or converted.
 
 Overlap, so nobody is surprised: `lathe`, `box`, `rod`, `ball`, `disc` do
@@ -248,3 +249,14 @@ slider is dragged the page asks for a 256 point skin and draws at once; on
 release it paints the full one. The quick picture is never what a link or
 the command line gives.
 
+### A comparison ends with game distance
+
+`node lab.js compare` shows three close views and then the game's own menu
+frame, and prints how much of each picture changed. Why: round 1 found that
+props which differ a great deal close up differ by under 1% of the picture
+at the menu's 18 m. A comparison that left that out would flatter the work.
+
+### The round-1 report is a dated record
+
+`docs/round-1/` holds the report and the stills it points to. It is not kept
+up to date: it says what was true on its date, like this log.

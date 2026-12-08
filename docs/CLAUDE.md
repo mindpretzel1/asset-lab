@@ -9,6 +9,10 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
 - `SIZES.md`: everyday sizes and the scale figure's landmarks, generated from
   `core/scale/`. Do not edit.
 - `COMMANDS.md`: generated from the command table in `lab.js`. Do not edit.
+- `ASSETS.md`: the assets, their settings and how they measure, generated
+  from `library/`. Do not edit.
+- `round-1/`: the report on round 1 and its before and after stills. A dated
+  record.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.
