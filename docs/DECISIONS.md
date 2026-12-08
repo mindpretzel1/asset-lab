@@ -301,3 +301,50 @@ turret's shell is one, and its windows are openings between ribs that run
 like lines of longitude. Cutting holes in a finished shape would need a
 general cutter, which the kit does not have and this does not need.
 
+
+### Hero assets are a tier, with their own rules
+
+An asset says `tier: 'hero'` when the player sees it close for the whole of
+play. It is then held to 5% on its dimensions instead of 10%, to a budget
+recorded under its own name instead of one by size, and it must have a far
+version. Why: a prop is seen from 18 m, so a 10% error and a size-class
+budget were enough. The inside of the turret is seen from half a metre.
+
+### A far version is a second builder, not a setting
+
+`far('<asset>', settings => Shape)` builds what is drawn when the asset is
+too far off for its detail to show. The check holds it to its triangle
+budget and to the same box as the full version. Why a separate builder: a
+"detail" setting would thread through every part, and the far version is
+written differently anyway (a few plain blocks).
+
+Not done: a check that the two look alike at the distance where they would
+swap. The game has no such distance yet; it draws one version of everything.
+
+### Moving parts are checked as named poses
+
+An asset lists the positions it must be sound in (`poses`). Each is built
+and checked for loose pieces and poke-through. Why: a belt that clears its
+chute with the guns level can cut through it with the guns down, and the
+default settings would never show it.
+
+### The eye report is drawn by the lab, not read back from the renderer
+
+`node lab.js eye` and the "from the eye" check work out what is seen with a
+small picture of their own (`seenFrom()`): which triangle is nearest along
+each line of sight. Why: it needs part names and distances, not colours;
+it runs in Node; and it cannot be thrown off by light, film grain or glass.
+It uses the game's lens, which the plugin reads from the game.
+
+### A sheet spends its points where the eye can see
+
+A hero asset's sheet has one budget. `skin: { size, unseen: 0.4 }` paints
+any patch of surface that the eye cannot see at 0.4 of the fineness, and
+the rest gets finer. Why: the game's camera in play never leaves the eye or
+turns within the turret, so the back of the seat is never on screen. If the
+game ever lets the gunner look round, `unseen` goes back to 1.
+
+The sheet's patches are now packed with a skyline packer instead of in rows.
+The round 1 props gained 3 to 8% in fineness from it; their sheets are laid
+out differently than before, so a comparison with their previous version
+shows small differences all over.

@@ -60,6 +60,16 @@ module.exports = async t => {
     const hid = { asset: 'fixture-cabin', view: 'eye', hide: ['walls', 'post'] }
     const back = await lab.run((V, st) => [V.link(st), JSON.stringify(V.fill(V.unlink(V.link(st)))) === JSON.stringify(V.fill(st))], hid)
     t.ok('hidden parts and the eye view are kept in a link', back[1] && /hide=walls,post/.test(back[0]) && /view=eye/.test(back[0]), back[0])
+    // what the eye sees, in numbers, through the game's lens
+    const rep = await lab.run(V => V.eyeReport({ asset: 'fixture-cabin' }))
+    const postSeen = rep.parts.find(p => p.part === 'post')
+    t.ok('the eye report: the walls fill most of what is solid, the window looks out through glass', rep.parts[0].part === 'walls' && rep.out > 0.3 && rep.glazed === 1, JSON.stringify([rep.parts[0].part, rep.out, rep.glazed]))
+    t.ok('  the post is to the right, 0.6 m ahead', postSeen && postSeen.box[0] > 0.5 && Math.abs(postSeen.nearest - 0.57) < 0.02, JSON.stringify(postSeen))
+    t.ok('  and how sharp the sheet is there is known', postSeen.points > 1 && rep.soft > 0.5, postSeen.points)
+    // its far version
+    const farOne = await lab.run(V => { const s = V.subject({ asset: 'fixture-cabin', far: true }), l = V.link({ asset: 'fixture-cabin', far: true }); return [s.shape.triangles, V.subject({ asset: 'fixture-cabin' }).shape.triangles, l, V.unlink(l).far] })
+    t.ok('the far version is a subject of its own, and a link keeps it', farOne[0] === 12 && farOne[1] > 12 && /far=1/.test(farOne[2]) && farOne[3] === true, farOne.join(' '))
+    t.ok('  and it differs from the full one in a picture', (await lab.run(V => V.differ({ asset: 'fixture-cabin' }, { asset: 'fixture-cabin', far: true }, 96))).changed > 0.02)
   }
 
   // ---- links ----
@@ -84,6 +94,8 @@ module.exports = async t => {
   // ---- the checks that look at pictures ----
   const checks = require('../core/checks/run'), scene = await checks.sceneRange(lab)
   if (!K.REGISTRY.assets.fixture) K.runSource(K, require('./fixture'), 'tests/fixture.js')
+  const fromEye = await checks.pictures(lab, K, 'fixture-cabin', scene)
+  t.ok('an asset with an eye is judged from its eye', fromEye.length === 1 && fromEye[0].check === 'from the eye' && !fromEye[0].pass && fromEye[0].findings[0].key === 'soft', JSON.stringify(fromEye[0]))
   const judged = async id => Object.fromEntries((await checks.pictures(lab, K, id, scene)).map(r => [r.check, r]))
   const ok = await judged("fixture"), plain = await judged("fixture-plain"), black = await judged("fixture-black"), white = await judged("fixture-white")
   t.ok('a wooden block is as bright as things in the hangar are', ok.brightness.pass, ok.brightness.summary)

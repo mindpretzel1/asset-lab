@@ -30,7 +30,8 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `legacy.js`: the hangar's current props, called from
   `game:src/hangar/dressing.js`, for before and after.
 - `materials.js`: material names and the game's code for each.
-- `budgets.js`: triangle budgets by size. First guesses.
+- `budgets.js`: triangle budgets by size (`BUDGETS`), and a budget by name
+  for each hero asset (`HERO_BUDGETS`). First guesses.
 
 ## How it works
 

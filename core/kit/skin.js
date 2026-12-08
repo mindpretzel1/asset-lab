@@ -56,7 +56,8 @@ function _features(tris) {
 
 // Unwrap: every piece is cut into patches that face much the same way (one of six), each laid flat on the sheet.
 // -> { charts: [{ tris: [index], u, v (which axes run across and down), x, y (place on the sheet, points) }], scale (points per metre) }
-function _unwrap(tris, piece, size) {
+// fine: for each triangle, how finely it is to be painted (1 in full; less where nobody will see it)
+function _unwrap(tris, piece, size, fine) {
   const facing = tris.map(t => { const n = _triNormal(t.p), a = [Math.abs(n[0]), Math.abs(n[1]), Math.abs(n[2])], k = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; return k * 2 + (n[k] < 0 ? 1 : 0) })
   const parent = tris.map((t, i) => i), find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i] } return i }
   const edges = new Map()
@@ -67,19 +68,33 @@ function _unwrap(tris, piece, size) {
     const axis = facing[list[0]] >> 1, u = axis === 0 ? 2 : 0, v = axis === 1 ? 2 : 1
     let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity
     for (const i of list) for (const p of tris[i].p) { u0 = Math.min(u0, p[u]); u1 = Math.max(u1, p[u]); v0 = Math.min(v0, p[v]); v1 = Math.max(v1, p[v]) }
-    return { tris: list, u, v, u0, v0, w: u1 - u0, h: v1 - v0 }
-  }).sort((a, b) => b.h - a.h || b.w - a.w)
-  // the largest scale at which every patch fits, each with a margin of 3 points, laid in rows (tallest first)
+    return { tris: list, u, v, u0, v0, w: u1 - u0, h: v1 - v0, fine: fine ? Math.max(...list.map(i => fine[i])) : 1 }
+  }).sort((a, b) => b.h * b.fine - a.h * a.fine || b.w * b.fine - a.w * a.fine)
+  // The largest scale at which every patch fits, each with a margin of 3 points. Patches go on tallest first, each
+  // as high up the sheet as it can go and then as far left: `line` is how far down the sheet is taken, left to
+  // right, as [x, y] steps. The top left corner stays plain white, as on the game's sheets.
   const PAD = 3, keep = size / 64
   const lay = scale => {
-    let x = keep + PAD, y = 0, row = 0
+    let line = [[0, keep], [keep + PAD, 0]]
     for (const c of charts) {
-      const w = Math.ceil(c.w * scale) + 2 * PAD, h = Math.ceil(c.h * scale) + 2 * PAD
-      if (w > size) return false
-      if (x + w > size) { x = 0; y += row; row = 0 }
-      if (y === 0 && x < keep + PAD) x = keep + PAD            // the top left corner stays plain white, as on the game's sheets
-      c.x = x + PAD; c.y = y + PAD; x += w; row = Math.max(row, h, y === 0 ? keep : 0)
-      if (y + h > size) return false
+      const w = Math.ceil(c.w * scale * c.fine) + 2 * PAD, h = Math.ceil(c.h * scale * c.fine) + 2 * PAD
+      let bx = -1, by = Infinity
+      for (let i = 0; i < line.length; i++) {
+        const x = line[i][0]
+        if (x + w > size) break
+        let y = 0
+        for (let j = i; j < line.length && line[j][0] < x + w; j++) if (line[j][1] > y) y = line[j][1]
+        if (y < by) { by = y; bx = x }
+      }
+      if (bx < 0 || by + h > size) return false
+      c.x = bx + PAD; c.y = by + PAD
+      // the line now runs along the bottom of this patch, then drops back to what was there
+      let after = 0
+      for (const s of line) if (s[0] <= bx + w) after = s[1]
+      line = line.filter(s => s[0] < bx || s[0] > bx + w)
+      line.push([bx, by + h]); if (bx + w < size) line.push([bx + w, after])
+      line.sort((a, b) => a[0] - b[0])
+      line = line.filter((s, i) => i === line.length - 1 || s[0] !== line[i + 1][0])     // two steps at one x: the later one is the true one
     }
     return true
   }
@@ -90,15 +105,23 @@ function _unwrap(tris, piece, size) {
 }
 
 /* Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
+   seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
+   part of which that eye sees is painted at `unseen` of the fineness of the rest.
    -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
    pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner. */
-function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE } = {}) {
+function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {}) {
   const index = [], tris = []
   shape.tris.forEach((t, i) => { if (!t.mark) { index.push(i); tris.push(t) } })
-  const piece = _pieceIds(tris, true), { charts, scale } = _unwrap(tris, piece, size)
+  let fine = null
+  if (seen) {
+    // what the eye sees, with the glass in place and with it taken away
+    fine = new Float32Array(tris.length).fill(seen.unseen)
+    for (const skip of [null, t => t.mat === 'glass']) for (const i of seenFrom({ tris }, seen.from, seen.lens, { width: 640, skip }).tri) if (i >= 0) fine[i] = 1
+  }
+  const piece = _pieceIds(tris, true), { charts, scale } = _unwrap(tris, piece, size, fine)
   // ---- every point of the sheet that lies on the model: which triangle, and where on it ----
   const N = size * size, tri = new Int32Array(N).fill(-1), PX = new Float32Array(tris.length * 6)
-  for (const c of charts) for (const i of c.tris) for (let k = 0; k < 3; k++) { PX[i * 6 + k * 2] = c.x + (tris[i].p[k][c.u] - c.u0) * scale; PX[i * 6 + k * 2 + 1] = c.y + (tris[i].p[k][c.v] - c.v0) * scale }
+  for (const c of charts) for (const i of c.tris) for (let k = 0; k < 3; k++) { PX[i * 6 + k * 2] = c.x + (tris[i].p[k][c.u] - c.u0) * scale * c.fine; PX[i * 6 + k * 2 + 1] = c.y + (tris[i].p[k][c.v] - c.v0) * scale * c.fine }
   const weights = (i, x, y, out) => {
     const ax = PX[i * 6], ay = PX[i * 6 + 1], bx = PX[i * 6 + 2], by = PX[i * 6 + 3], cx = PX[i * 6 + 4], cy = PX[i * 6 + 5], den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (Math.abs(den) < 1e-12) { out[0] = out[1] = out[2] = 1 / 3; return }
@@ -239,4 +262,15 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE } = {}) {
   const out = shape.tris.map(t => t.mark ? t : Object.assign({}, t))
   index.forEach((at, i) => { out[at].uv = [0, 1, 2].map(k => [PX[i * 6 + k * 2] / size, PX[i * 6 + k * 2 + 1] / size]) })
   return { shape: new Shape(out), skin: { size, pixels, scale, charts: charts.length, pieces: pieceInfo.length, covered: count / N } }
+}
+
+/* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
+   or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
+   plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
+   -> { shape, skin } (skin: null if the asset has none) */
+function paintAsset(def, built, { lens = null, size } = {}) {
+  if (def.skin === false) return { shape: built.shape, skin: null }
+  const ask = typeof def.skin === 'object' ? def.skin : { size: def.skin }
+  const seen = ask.unseen && built.eye && lens ? { from: built.eye, lens, unseen: ask.unseen } : null
+  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || ask.size, seen })
 }

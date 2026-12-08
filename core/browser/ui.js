@@ -232,12 +232,13 @@ const LABUI = (() => {
   // the checks that need no picture, on the model as it is set now
   function checks(a) {
     if (!a) return [el('p', { class: 'dim' }, 'The checks are for library assets.')]
-    const results = K.checkShape(V.subject(V.fill(state)).shape, K.REGISTRY.assets[a.id], K.BUDGETS)
+    const def = K.REGISTRY.assets[a.id], results = K.checkShape(V.subject(V.fill(state)).shape, def, K.BUDGETS, K.HERO_BUDGETS)
+    if (a.eye) results.push(K.checkEye(V.eyeReport(state), def))
     return [
       el('h3', {}, 'Checks, on this seed and these settings'),
       el('table', {}, results.map(r => el('tr', {}, el('td', { class: r.pass ? 'pass' : 'fail' }, r.pass ? 'pass' : 'FAIL'), el('td', {}, el('b', {}, r.check), el('br'), r.summary,
         r.findings.map(f => el('div', { class: f.allowed ? 'dim' : 'fail' }, (f.allowed ? 'allowed: ' : '') + f.text)))))),
-      el('p', { class: 'dim' }, 'The command line runs these for seeds 1, 2 and 3, and two more that look at pictures (brightness against the hangar\'s own props, and whether seeds look different): ', el('code', {}, 'node lab.js check ' + a.id)),
+      el('p', { class: 'dim' }, 'The command line runs these for seeds 1, 2 and 3, and more: brightness against the hangar\'s own props, whether seeds look different, the far version and the poses: ', el('code', {}, 'node lab.js check ' + a.id)),
     ]
   }
 

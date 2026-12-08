@@ -50,3 +50,47 @@ function _pieceIds(tris, byEdges) {
   const number = new Map()
   return tris.map((t, i) => { const r = find(i); if (!number.has(r)) number.set(r, number.size); return number.get(r) })
 }
+
+/* What is seen from a point: a small picture that says, for each line of sight, which triangle is nearest.
+   from: { at, ahead }. lens: { tanY (half the picture's height at a distance of 1), aspect (width over height),
+   near (nothing nearer than this is drawn) }. skip: t => true leaves a triangle out (glass, to see what is behind).
+   -> { width, height, tri: the index into shape.tris for every point of the picture (-1: nothing there),
+        depth: how far ahead it is, in metres } */
+function seenFrom(shape, from, lens, { width = 480, skip } = {}) {
+  const W = width, H = Math.round(W / lens.aspect), tri = new Int32Array(W * H).fill(-1), depth = new Float32Array(W * H).fill(Infinity)
+  const ahead = v3norm(from.ahead), right = v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = v3cross(ahead, right)
+  const near = lens.near, kx = W / 2 / (lens.tanY * lens.aspect), ky = H / 2 / lens.tanY
+  const edge = (a, b, x, y) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])
+  // one flat triangle of the picture; each corner is [x, y, 1 / depth]
+  const fill = (a, b, c, i) => {
+    const area = edge(a, b, c[0], c[1])
+    if (Math.abs(area) < 1e-12) return
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))), x1 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0])))
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))), y1 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])))
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const wa = edge(b, c, x + 0.5, y + 0.5) / area, wb = edge(c, a, x + 0.5, y + 0.5) / area, wc = 1 - wa - wb
+      if (wa < -1e-7 || wb < -1e-7 || wc < -1e-7) continue          // a hair generous: no cracks where two triangles meet
+      const d = 1 / (wa * a[2] + wb * b[2] + wc * c[2]), k = y * W + x
+      if (d < depth[k]) { depth[k] = d; tri[k] = i }
+    }
+  }
+  shape.tris.forEach((t, i) => {
+    if (t.mark || (skip && skip(t))) return
+    // the corners as the eye has them: to its right, above it, ahead of it
+    let poly = t.p.map(p => { const d = v3sub(p, from.at); return [v3dot(d, right), v3dot(d, up), v3dot(d, ahead)] })
+    if (poly.every(p => p[2] < near)) return
+    if (poly.some(p => p[2] < near)) {
+      // the near plane cuts it: keep what is beyond
+      const kept = []
+      poly.forEach((a, k) => {
+        const b = poly[(k + 1) % poly.length]
+        if (a[2] >= near) kept.push(a)
+        if ((a[2] >= near) !== (b[2] >= near)) { const s = (near - a[2]) / (b[2] - a[2]); kept.push([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, near]) }
+      })
+      poly = kept
+    }
+    const pts = poly.map(p => [W / 2 + p[0] / p[2] * kx, H / 2 - p[1] / p[2] * ky, 1 / p[2]])
+    for (let k = 1; k + 1 < pts.length; k++) fill(pts[0], pts[k], pts[k + 1], i)
+  })
+  return { width: W, height: H, tri, depth }
+}

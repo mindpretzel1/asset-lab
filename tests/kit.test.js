@@ -216,4 +216,38 @@ module.exports = async t => {
   t.throws('an unknown material is named', () => K.MATERIAL_LOOKS[block.tris[0].mat + 'x'].paint)
   t.ok('every material has a note', Object.values(K.MATERIAL_LOOKS).every(l => l.note && l.paint))
   }
+
+  {
+  // ---- what is seen from a point ----
+  const lens = { tanY: Math.tan(29 * K.DEG), aspect: 16 / 9, near: 0.22 }, ahead = { at: [0, 0, 0], ahead: [0, 0, 1] }
+  const wall = K.box({ size: [4, 4, 0.02], at: [0, 0, 1] }).named('wall'), peg = K.box({ size: [0.1, 0.1, 0.1], at: [0.3, 0, 0.6] }).named('peg')
+  const view = K.seenFrom(K.join(wall, peg), ahead, lens, { width: 160 }), both = K.join(wall, peg)
+  const partAt = (v, shape, x, y) => { const i = v.tri[Math.floor(y * v.height) * v.width + Math.floor(x * v.width)]; return i < 0 ? null : shape.tris[i].part }
+  t.ok('the picture is as wide as asked and 16:9', view.width === 160 && view.height === 90)
+  t.ok('straight ahead is the wall, 0.99 m off', partAt(view, both, 0.5, 0.5) === 'wall' && Math.abs(view.depth[45 * 160 + 80] - 0.99) < 1e-3, view.depth[45 * 160 + 80])
+  // the peg is 0.3 to the right at 0.55 ahead: tan = 0.545, of a half width of tan 29 x 16/9 = 0.985
+  t.ok('a peg to the right shows right of the middle, in front of the wall', partAt(view, both, 0.5 + 0.5 * 0.3 / 0.6 / 0.985, 0.5) === 'peg' && partAt(view, both, 0.3, 0.5) === 'wall')
+  t.ok('nothing nearer than the near plane is seen', K.seenFrom(K.box({ size: [1, 1, 0.02], at: [0, 0, 0.1] }), ahead, lens, { width: 64 }).tri.every(i => i < 0))
+  t.ok('a face the near plane cuts is seen beyond it', (() => { const v = K.seenFrom(K.box({ size: [0.02, 4, 4], at: [0.2, 0, 0] }), ahead, lens, { width: 64 }); return v.tri[18 * 64 + 60] >= 0 && v.tri[18 * 64 + 30] < 0 && Math.min(...v.depth) >= 0.22 - 1e-6 })())
+  t.ok('a skipped triangle is seen through', partAt(K.seenFrom(both, ahead, lens, { width: 160, skip: q => q.part === 'wall' }), both, 0.3, 0.5) === null)
+
+  // ---- a sheet that spends its points where the eye can see ----
+  // a wall ahead of the eye and one behind it: the one behind is painted coarser, and the one ahead finer than if both were alike
+  const two = K.join(K.box({ size: [1, 1, 0.02], at: [0, 0, 1] }).named('ahead'), K.box({ size: [1, 1, 0.02], at: [0, 0, -1] }).named('behind'))
+  const even = K.paintSkin(two, [], { size: 256 }), spent = K.paintSkin(two, [], { size: 256, seen: { from: ahead, lens, unseen: 0.4 } })
+  const onSheet = (r, part) => r.shape.tris.filter(q => q.part === part).reduce((n, q) => n + Math.abs((q.uv[1][0] - q.uv[0][0]) * (q.uv[2][1] - q.uv[0][1]) - (q.uv[1][1] - q.uv[0][1]) * (q.uv[2][0] - q.uv[0][0])) / 2, 0)
+  t.ok('painted alike, two like walls take the same room on the sheet', Math.abs(onSheet(even, 'ahead') / onSheet(even, 'behind') - 1) < 0.02)
+  t.ok('the wall the eye sees is painted finer than before', spent.skin.scale > even.skin.scale * 1.15, spent.skin.scale.toFixed(0) + ' against ' + even.skin.scale.toFixed(0))
+  // its side toward the eye is seen; the unseen wall has no such side, and is coarse all over
+  t.ok('the wall behind the eye takes much less of the sheet', onSheet(spent, 'behind') < onSheet(spent, 'ahead') * 0.45, (onSheet(spent, 'behind') / onSheet(spent, 'ahead')).toFixed(2))
+  t.ok('paintAsset paints as the asset asks', (() => {
+    const def = { skin: { size: 128, unseen: 0.4 } }, built = { shape: two, wear: [], values: { seed: 1 }, eye: ahead }
+    return K.paintAsset(def, built, { lens }).skin.scale > K.paintAsset(def, built).skin.scale && K.paintAsset({ skin: false }, built).skin === null && K.paintAsset({ skin: 64 }, built).skin.size === 64 && K.paintAsset(def, built, { size: 32 }).skin.size === 32
+  })())
+  t.ok('an asset can have a far version', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { w: { default: 1, min: 0, max: 2, note: '' } } }); r.part('a/b', ({ w }) => K.box({ size: [w, 1, 1] }).refine(0.3)); r.far('a', ({ w }) => K.box({ size: [w, 1, 1] }))
+    return r.build('a', { w: 2 }, { far: true }).shape.triangles === 12 && r.build('a', { w: 2 }).shape.triangles > 12 && r.build('a', { w: 2 }, { far: true }).shape.bounds().size[0] === 2
+  })())
+  t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
+  }
 }

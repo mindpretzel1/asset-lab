@@ -21,7 +21,7 @@ const LAB_PLAY = (() => {
     clear()
     const b = LAB.buildAsset(id, o.set || {}), def = LAB.REGISTRY.assets[id]
     if (!b.eye) throw new Error(id + ' has no eye: it cannot be put in the turret')
-    const painted = def.skin === false ? { shape: b.shape, skin: null } : LAB.paintSkin(b.shape, b.wear, { seed: b.values.seed, size: o.skin || def.skin })
+    const painted = LAB.paintAsset(def, b, { lens: { tanY: Math.tan(FOVY / 2), aspect: 16 / 9, near: NEAR }, size: o.skin })
     const tex = painted.skin ? labSheet(painted.skin) : null, meshes = []
     for (const p of painted.shape.parts()) {
       const part = painted.shape.only(p)

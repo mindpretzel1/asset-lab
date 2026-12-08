@@ -5,6 +5,7 @@ const COMMANDS = {
   list: { args: '', does: 'the assets: status, parts, triangles, size', run: () => require('./core/cli/commands').list() },
   render: { args: '<asset>[/<part>] [--light L] [--no-film] [--set k=v,k=v] [--seed n] [--small] [--link "#..."]', does: 'a labelled contact sheet in out/sheets/', run: a => require('./core/cli/commands').render(a) },
   compare: { args: '<asset> [--with <other asset or hangar prop>] [--light L] [--small]', does: 'side by side with the previous version (or another asset) and a difference image, in out/compare/', run: a => require('./core/cli/commands').compare(a) },
+  eye: { args: '<asset> [--set k=v] [--all]', does: "what the asset's eye sees through the game's lens, in numbers: each part's share of the frame, how sharp, what the near plane cuts", run: a => require('./core/cli/commands').eye(a) },
   inplay: { args: '<asset> [--mission n] [--seconds s] [--az deg] [--el deg] [--set k=v] [--with-painting] [--with-guns] [--small]', does: "the game's own frame in play, and the same moment with the asset at the gunner's eye, in out/inplay/", run: a => require('./core/cli/commands').inplay(a) },
   check: { args: '[<asset> ...] [--geometry]', does: 'the checks: one line per asset, details on failure', run: a => require('./core/cli/commands').check(a) },
   build: { args: '[--check]', does: 'write asset-lab.html, the page (--check: only say whether it is up to date)', run: a => require('./core/cli/commands').build(a) },

@@ -28,13 +28,18 @@ asset('fixture-bare', { about: 'a grey block with no skin', status: 'draft', ski
 part('fixture-bare/block', ({ finish }) => box({ size: [0.4, 0.3, 0.3], bevel: 0.01, colour: colour('#8a8a8a'), material: finish }))
 // something seen from inside: a small room hung clear of the floor, with a window ahead of the eye and a red post
 // to its right. For the views from the eye.
-asset('fixture-cabin', { about: 'a room with a window, seen from inside', status: 'draft', skin: 256, rests: false, settings: {},
+// It is also the tests' hero asset: it has a far version, and a lever that must clear the post wherever it is set.
+asset('fixture-cabin', { about: 'a room with a window, seen from inside', status: 'draft', skin: { size: 512, unseen: 0.4 }, rests: false, tier: 'hero',
+  settings: { lever: { default: 0, min: -60, max: 60, unit: 'degrees', note: 'how far the lever is pushed over' } },
+  poses: [{ name: 'lever left', set: { lever: -60 } }, { name: 'lever right', set: { lever: 60 } }],
   eye: { at: [0, 0, -0.3], ahead: [0, 0, 1] },
   sheet: [{ label: 'the post, from the eye', view: 'eye-close', part: 'post', show: 'alone' }, { label: 'without its walls', view: 'three-quarter', hide: ['walls'] }] })
 part('fixture-cabin/walls', () => join([[-0.5, 0, 0, 0.02, 1, 1.2], [0.5, 0, 0, 0.02, 1, 1.2], [0, 0.5, 0, 1, 0.02, 1.2], [0, -0.5, 0, 1, 0.02, 1.2], [0, 0, -0.6, 1, 1, 0.02]]
   .map(([x, y, z, w, h, d]) => box({ size: [w, h, d], at: [x, y, z], colour: colour('#59604f') }))))
 part('fixture-cabin/pane', () => box({ size: [1, 1, 0.01], at: [0, 0, 0.6], colour: colour('#8a9a94'), material: 'glass' }))
-part('fixture-cabin/post', () => box({ size: [0.06, 0.5, 0.06], at: [0.25, -0.2, 0.3], bevel: 0.005, colour: colour('#a02818') }))
+part('fixture-cabin/lever', ({ lever }) => box({ size: [0.03, 0.3, 0.03], base: [0, 0, 0], colour: colour('#2a2a2a') }).turn({ z: lever }).move([-0.2, -0.49, 0.3]))
+far('fixture-cabin', () => join(box({ size: [1.02, 1.02, 1.22], at: [0, 0, 0], colour: colour('#59604f') }).named('walls')))
+part('fixture-cabin/post', () => box({ size: [0.06, 0.5, 0.06], base: [0.25, -0.49, 0.3], bevel: 0.005, colour: colour('#a02818') }))
 // plain strong colour, painted skin: for showing that colour does not shine
 asset('fixture-red', { about: 'a red block', status: 'draft', skin: 256, settings: {} })
 part('fixture-red/block', () => box({ size: [0.4, 0.3, 0.3], bevel: 0.01, colour: colour('#a02818') }))
