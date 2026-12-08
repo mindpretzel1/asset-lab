@@ -6,8 +6,8 @@ const SIGHT_BACK = 0.15                           // the face of the case toward
 
 part('turret-interior/sight', () => {
   const black = { colour: colour('#17181a'), material: 'painted aluminium' }, metal = { colour: colour('#6b6e70'), material: 'steel' }
-  // the case: 13 1/32 in wide, 10 13/32 in deep. With the head below it the sight is 13 1/16 in high.
-  const body = box({ size: [0.331, 0.2, 0.264], at: [0, 0.16, SIGHT_BACK + 0.132], bevel: 0.014, ...black })
+  // the case: 13 1/32 in wide. With the head below it the sight is 13 1/16 in high; with the knob on its face, 10 13/32 in deep.
+  const body = box({ size: [0.331, 0.2, 0.246], at: [0, 0.16, SIGHT_BACK + 0.123], bevel: 0.014, ...black })
   const lid = box({ size: [0.3, 0.012, 0.23], at: [0, 0.264, SIGHT_BACK + 0.132], bevel: 0.004, ...black })
   // the optical head: a housing under the back of the case, and the lamp house behind it with its knurled cap
   const head = box({ size: [0.11, 0.07, 0.115], at: [SIGHT_LINE, 0.027, SIGHT_BACK + 0.075], bevel: 0.008, ...black })
@@ -18,16 +18,22 @@ part('turret-interior/sight', () => {
   const rim = y => rod({ path: [[SIGHT_LINE - 0.042, y[0], y[1]], [SIGHT_LINE + 0.042, y[0], y[1]]], radius: 0.003, sides: 6, ...metal })
   // on the face toward the gunner: the sight switch with the lamp rheostat below it, and the maker's plate
   const toggle = join(box({ size: [0.03, 0.022, 0.006], at: [-0.105, 0.215, SIGHT_BACK - 0.003], bevel: 0.002, ...metal }),
-    rod({ path: [[-0.105, 0.215, SIGHT_BACK - 0.004], [-0.105, 0.226, SIGHT_BACK - 0.022]], radius: [0.0035, 0.0045], sides: 8, ...metal }))
+    rod({ path: [[-0.105, 0.215, SIGHT_BACK - 0.004], [-0.105, 0.224, SIGHT_BACK - 0.017]], radius: [0.0035, 0.0045], sides: 8, ...metal }))
   const knob = lathe({ profile: [[0, 0], [0.014, 0], [0.016, 0.004], [0.016, 0.014], [0.012, 0.018], [0, 0.018]], sides: 16, bevel: 0.001, ...black }).turn({ x: -90 }).move([-0.105, 0.165, SIGHT_BACK])
+  return join(body, lid, head, lamp, arm(SIGHT_LINE - 0.042), arm(SIGHT_LINE + 0.042), rim(top), rim(foot), toggle, knob)
+})
+
+// What is fixed to the sight but is not the sight.
+part('turret-interior/sight fittings', () => {
+  const black = { colour: colour('#17181a'), material: 'painted aluminium' }, metal = { colour: colour('#6b6e70'), material: 'steel' }
   // on its left side, out of the gunner's sight: the target dimension and range dials, set by feel
   const dials = [0.13, 0.21].map(z => lathe({ profile: [[0, 0], [0.026, 0], [0.026, 0.01], [0.012, 0.012], [0.012, 0.024], [0, 0.024]], sides: 16, bevel: 0.001, ...black }).turn({ z: 90 }).move([-0.1655, 0.17, SIGHT_BACK + z]))
   // on its right side: the two boxes where the flexible shafts from the turret's drives come in
-  const shafts = [0.09, 0.19].map(z => join(box({ size: [0.03, 0.045, 0.045], at: [0.18, 0.2, SIGHT_BACK + z], bevel: 0.004, ...black }),
-    rod({ path: [[0.19, 0.2, SIGHT_BACK + z], [0.23, 0.215, SIGHT_BACK + z], [0.25, 0.29, SIGHT_BACK + z - 0.03]], radius: 0.007, sides: 8, bends: 2, colour: colour('#2a2b2c'), material: 'steel' })))
+  const shafts = [0.12, 0.18].map(z => join(box({ size: [0.03, 0.045, 0.045], at: [0.18, 0.2, SIGHT_BACK + z], bevel: 0.004, ...black }),
+    rod({ path: [[0.19, 0.2, SIGHT_BACK + z], [0.228, 0.215, SIGHT_BACK + z], [0.238, 0.29, SIGHT_BACK + z]], radius: 0.007, sides: 8, bends: 2, colour: colour('#2a2b2c'), material: 'steel' })))
   // the bracket it hangs from: two straps up to the structure above
-  const straps = [-0.12, 0.12].map(x => box({ size: [0.03, 0.05, 0.012], at: [x, 0.29, SIGHT_BACK + 0.132], ...metal }))
-  return join(body, lid, head, lamp, arm(SIGHT_LINE - 0.042), arm(SIGHT_LINE + 0.042), rim(top), rim(foot), toggle, knob, dials, shafts, straps)
+  const straps = [-0.12, 0.12].flatMap(x => [0.05, 0.225].map(z => box({ size: [0.03, 0.075, 0.012], at: [x, 0.3, SIGHT_BACK + z], ...metal })))
+  return join(dials, shafts, straps)
 })
 
 // The glass itself: a plate leaning back at 45 degrees, its top away from the gunner. A part of its own, so that

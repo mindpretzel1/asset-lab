@@ -11,6 +11,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
+| `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.600 | 19726 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
 
 ## enamel-mug
@@ -167,6 +168,57 @@ Not confirmed:
 - Rust and paint colours: every close-up found is black and white.
 
 Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vanderbilt, Farm Security Administration; June 1939, Russell Lee, Farm Security Administration.
+
+## turret-interior
+
+the inside of a B-17's Sperry ball turret, from the gunner's seat. Parts: ammunition boxes, back rest, charging handles, chutes, door, foot rest, gear cases, grips, guards, guns, hand control, oxygen regulator, panes, range pedal, ribs, seat, shell, sight, sight fittings, sight glass, strap, switch box, trunnions.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| radius | 0.559 m | 0.533 to 0.61 | outside radius of the ball. The AAF's own figure is 44 in across; other sources say 42 to 48 |
+| eyeBack | 0.2 m | 0.1 to 0.3 | how far behind the middle of the ball the gunner's eye is. No source gives it |
+| elevation | 0 degrees | -90 to 0 | where the guns point: 0 level, -90 straight down. The ball turns in its trunnions and everything inside turns with it |
+| castings | dull dark green | dull dark green, black, bare metal | the paint on the cast parts. Wartime photographs are black and white; green is what restored turrets wear |
+| wear | 0.55 | 0 to 1 | how many missions: chipped paint, polished grips, oil and grime |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| outside diameter of the ball | 1.118 | 1.117 | -0.1% | 2 |
+| K-4 sight, width of the case | 0.331 | 0.331 | 0.0% | 2 |
+| K-4 sight, depth | 0.264 | 0.275 | +4.2% | 2 |
+| K-4 sight, height with its head | 0.332 | 0.328 | -1.2% | 2 |
+| gun bores apart | 0.711 | not measured |  | 1 |
+| eye left of the middle of the ball | 0.019 | not measured |  | 1 |
+| barrel outside the ball | 0.610 | not measured |  | 2 |
+
+Sources:
+
+1. "Sperry Lower Ball", Training Department, Kingman Army Air Field, about 1943 (for the B-17E and F turret) (wartime training manual, US government): https://archive.org/details/SLBTM
+2. Index of Army Aeronautical Equipment, vol. 5, Armament, AAF Materiel Command, revised 1 March 1944: the A-2 turret (p.156) and the K-4 sight (p.93) (wartime reference, US government): https://archive.org/details/index-of-army-aeronautical-equipment-vol.-5-armament
+3. AN 01-20EF-1, Pilot's Flight Operating Instructions for B-17F and G, 1 October 1943, section IX (wartime manual, US government): https://archive.org/details/AN_01-20EF-1
+4. T.O. 01-20EF-1, B-17F Pilot's Flight Operating Instructions, December 1942, section VIII (wartime manual, US government): https://archive.org/details/b-17-bomber-pilots-flight-operating-instructions
+5. AAF Historical Study No. 54, Development of Aircraft Gun Turrets in the AAF, 1917-1944 (1947) (official history): https://archive.org/details/development-of-aircraft-gun-turrets-in-the-aaf-1917-1944
+6. Photograph of the restored B-17G "Yankee Lady", through the turret door, 2008 (modern photograph of a restoration: for colour and wear only): https://commons.wikimedia.org/wiki/File:Ball_turret_inside_B-17.jpg
+
+Deviations, on purpose:
+
+- The panes show on both sides of the shell and of the window ring. That is what a window does; the poke-through check is told so.
+- The guns pass through the shell without a port cut for them: they are placeholders. The ports, mounts and covers come with the asset `twin-fifties`.
+- The hydraulic unit, the hand cranks, the position indicator, the heated-suit and interphone sockets and the wiring are not built.
+- The ammunition boxes are one closed shape filling the top of the ball ahead of the gunner. Their real outline is not in any source read; only that there are two, curved, across the upper front.
+- The sheet guards under the guns and the placard on the right one are read from the photograph of a restoration. The placard's words are the game's, not a wartime placard's: none could be read in any source.
+- No belts in the chutes: the linked ammunition is built with the guns.
+
+Not confirmed:
+
+- How far behind the middle of the ball the eye is. No source gives it; 0.20 m is built (setting `eyeBack`, 0.10 to 0.30), 0.25 m is as likely.
+- The size of the round window (0.40 m of clear glass is built; photographs put it between 0.40 and 0.50 m) and of every Plexiglas panel, and where exactly the panels are.
+- Colours. No wartime colour evidence was found; these are a restoration's.
+- Where the switch box, the regulator, the gear cases, the pedals and the charging handles sit to within about 5 cm: read from keyed photographs, not from drawings.
+- How the hand control and the sight hang from the structure above them.
+- The wall thickness of the shell (12 mm is built; not published), and so the room inside (0.547 m radius here).
+
+Reference photos (6, in `library/turret-interior/reference/`): 1943, US Army Air Forces, AN 01-20EF-1, fig. 70; 1943, US Army Air Forces, AN 01-20EF-1, fig. 73; about 1943, US Army, Kingman Army Air Field, "Sperry Lower Ball", fig. 6; 1944, AAF Materiel Command, Index of Army Aeronautical Equipment vol. 5, p.93; 1944, AAF Materiel Command, Index of Army Aeronautical Equipment vol. 5, p.156; 30 August 2008, Mr.Z-man (Wikimedia Commons).
 
 ## wooden-crate
 
