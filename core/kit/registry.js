@@ -4,6 +4,12 @@
 //   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 // A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
 // or a switch ({ default: true, note }). Every asset also has `seed`: which dents, chips and rust it gets.
+// Two more things an asset may declare:
+//   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
+//                  was built, and the floor check is not run.
+//   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
+//                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
+//                  game's own lens. May be a function of the settings.
 
 const STATUSES = ['draft', 'approved', 'rejected']
 const SEED_SETTING = { default: 1, min: 1, max: 99, step: 1, note: 'which dents, chips and rust: same seed, same object' }
@@ -39,7 +45,8 @@ function makeRegistry() {
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
     settings: settingsOf,
     resolve,
-    // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear) }
+    // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear),
+    //      eye (if it has one) }
     // The skin is not painted here: paintSkin(shape, wear) does that, and only pictures need it.
     build(id, given) {
       const a = assets[id], { plain, built } = resolve(id, given), parts = {}
@@ -51,7 +58,9 @@ function makeRegistry() {
       let shape = a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
       if (!(shape instanceof Shape)) throw new Error(id + ': assemble did not return a Shape')
       if (a.rests !== false) shape = shape.settle()
-      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [] }
+      const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye
+      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
+        eye: eye ? { at: eye.at, ahead: v3norm(eye.ahead || [0, 0, 1]) } : null }
     },
   }
 }

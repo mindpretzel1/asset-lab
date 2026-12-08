@@ -154,6 +154,45 @@ function ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, col
   return new Shape(out)
 }
 
+// Part of a hollow ball: the band between two angles from its axis, a whole turn round or only part of one, with
+// a wall thickness and with openings cut in it (a turret's shell and its window frames, a tank end, a lamp shade).
+// A thin one of glass fills an opening as a curved pane.
+// radius: of the outside. thick: the wall, inward. from, to: degrees from the axis (+y; 0 is its pole, 180 the
+// other). round: [from, to] degrees round the axis (the whole turn unless given; 0 is toward +x, 90 toward +z).
+// openings: [{ from, to, round: [a, b] }] in the same angles: what is cut out. step: degrees to a face.
+// faces: 'both', or 'inside' / 'outside' to build only that skin (the other is never seen).
+function dome({ radius, thick = 0.004, from = 0, to = 180, round = [0, 360], openings = [], step = 10, faces = 'both', at = [0, 0, 0], colour = _PLAIN, material = 'paint' }) {
+  const whole = round[1] - round[0] >= 360 - 1e-9
+  // grid lines: the ends, every edge of an opening, and enough between that no face is wider than `step`
+  const lines = (lo, hi, marks) => {
+    const set = [...new Set([lo, hi, ...marks.filter(v => v > lo + 1e-9 && v < hi - 1e-9)].map(v => +v.toFixed(6)))].sort((a, b) => a - b), out = []
+    for (let i = 0; i < set.length - 1; i++) { const n = Math.max(1, Math.ceil((set[i + 1] - set[i]) / step - 1e-9)); for (let k = 0; k < n; k++) out.push(set[i] + (set[i + 1] - set[i]) * k / n) }
+    out.push(hi); return out
+  }
+  const T = lines(from, to, openings.flatMap(o => [o.from, o.to])), P = lines(round[0], whole ? round[0] + 360 : round[1], openings.flatMap(o => o.round ? o.round : []))
+  const nt = T.length - 1, np = P.length - 1
+  const between = (v, r) => { const w = ((v - r[0]) % 360 + 360) % 360; return w > 1e-9 && w < r[1] - r[0] - 1e-9 }
+  const cut = (i, j) => { const t = (T[i] + T[i + 1]) / 2, p = (P[j] + P[j + 1]) / 2; return openings.some(o => t > o.from && t < o.to && (!o.round || between(p, o.round))) }
+  const has = (i, j) => { if (whole) j = (j + np) % np; return i >= 0 && i < nt && j >= 0 && j < np && !cut(i, j) }
+  const pt = (r, t, p) => [at[0] + r * Math.sin(t * DEG) * Math.cos(p * DEG), at[1] + r * Math.cos(t * DEG), at[2] + r * Math.sin(t * DEG) * Math.sin(p * DEG)]
+  const out = [], sOut = _smoothGroup(), sIn = _smoothGroup(), ri = radius - thick
+  const away = m => v3sub(m, at), toward = m => v3sub(at, m)
+  for (let i = 0; i < nt; i++) for (let j = 0; j < np; j++) {
+    if (!has(i, j)) continue
+    const [t0, t1, p0, p1] = [T[i], T[i + 1], P[j], P[j + 1]]
+    if (faces !== 'inside') _quad(pt(radius, t0, p0), pt(radius, t0, p1), pt(radius, t1, p1), pt(radius, t1, p0), colour, material, sOut, out, away)
+    if (faces !== 'outside') _quad(pt(ri, t0, p0), pt(ri, t0, p1), pt(ri, t1, p1), pt(ri, t1, p0), colour, material, sIn, out, toward)
+    // a wall through the thickness wherever the face beside this one is missing
+    const mid = pt(radius - thick / 2, (t0 + t1) / 2, (p0 + p1) / 2)
+    const wall = (a, b) => { const c = v3mid(pt(radius, ...a), pt(ri, ...b)), n = v3sub(c, mid); _quad(pt(radius, ...a), pt(radius, ...b), pt(ri, ...b), pt(ri, ...a), colour, material, _smoothGroup(), out, n) }
+    if (!has(i - 1, j) && t0 > 1e-9) wall([t0, p0], [t0, p1])
+    if (!has(i + 1, j) && t1 < 180 - 1e-9) wall([t1, p0], [t1, p1])
+    if (!has(i, j - 1)) wall([t0, p0], [t1, p0])
+    if (!has(i, j + 1)) wall([t0, p1], [t1, p1])
+  }
+  return new Shape(out)
+}
+
 // A flat round face (the surface of a drink, a lid seen from above). facing: the way it looks, default up.
 function disc({ at = [0, 0, 0], radius = 0.05, sides = 16, facing = [0, 1, 0], colour = _PLAIN, material = 'paint' }) {
   const n = v3norm(facing), u = v3perp(n), w = v3cross(n, u), out = [], smooth = _smoothGroup()

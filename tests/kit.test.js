@@ -188,6 +188,31 @@ module.exports = async t => {
   let seamChips = 0, edgeChips = 0
   K.paintSkin(pairOf, [K.chips({ amount: 1 }), { kind: 'look', paint(c) { if (c.up > 0.9 && c.chipped > 0.5) { if (Math.abs(c.p[2]) < 0.004) seamChips++; else if (Math.abs(c.p[2]) > 0.0967 && Math.abs(c.p[2]) < 0.1007) edgeChips++ } } }], { size: 256 })
   t.ok('an edge that lies against another board does not chip', seamChips === 0 && edgeChips > 20, seamChips + ' at the seam, ' + edgeChips + ' at the outer edges')
+  // ---- part of a hollow ball ----
+  {
+    const volume = s => { let v = 0; for (const q of s.tris) v += K.v3dot(q.p[0], K.v3cross(q.p[1], q.p[2])) / 6; return v }
+    const whole = K.dome({ radius: 0.5, thick: 0.02, step: 6 }), want = 4 / 3 * Math.PI * (0.5 ** 3 - 0.48 ** 3)
+    t.ok('a whole hollow ball is closed', openEdges(K, whole) === 0)
+    t.near('  and holds the metal it should', volume(whole) / want, 1, 0.01)
+    const cut = K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, openings: [{ from: 40, to: 80, round: [20, 70] }, { from: 40, to: 80, round: [300, 380] }], step: 8 })
+    t.ok('a band of a ball with two openings is closed', openEdges(K, cut) === 0)
+    const pane = K.dome({ radius: 0.5, thick: 0.02, from: 40, to: 80, round: [20, 70], step: 8 })
+    t.near('an opening is as big as the pane that fills it', volume(K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, step: 8 })) - volume(K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, openings: [{ from: 40, to: 80, round: [20, 70] }], step: 8 })), volume(pane), volume(pane) * 0.01)
+    const inside = K.dome({ radius: 0.5, thick: 0.02, from: 18, to: 150, faces: 'inside' }), N = K.shapeNormals(inside)
+    t.ok('the inside skin alone faces the middle', inside.tris.every((q, i) => K.v3dot(N[i][0], q.p[0]) < 0) && inside.triangles < cut.triangles / 2)
+    t.ok('  with no face on the outside', inside.tris.every(q => q.p.some(v => K.v3len(v) < 0.4801)))
+  }
+  // ---- an asset that is used from inside ----
+  {
+    const R = K.makeRegistry()
+    R.asset('room', { about: 'x', status: 'draft', rests: false, settings: { back: { default: 0.2, min: 0, max: 1, note: 'how far back the eye is' } }, eye: s => ({ at: [0, 0, -s.back], ahead: [0, 0, 2] }) })
+    R.part('room/wall', () => K.box({ size: [1, 1, 0.02], at: [0, 0, 0.5] }))
+    const b = R.build('room', { back: 0.3 })
+    t.ok('an asset can say where its user\'s eye is', b.eye.at[2] === -0.3 && b.eye.ahead[2] === 1, JSON.stringify(b.eye))
+    t.near('one that does not rest is left where it was built', b.shape.bounds().min[1], -0.5, 1e-9)
+    t.ok('an asset without an eye has none', K.buildAsset('oil-drum').eye === null)
+  }
+  t.ok('glass is marked see-through on the sheet', (() => { const g = K.paintSkin(K.box({ size: [0.1, 0.1, 0.1], material: 'glass' }), [], { size: 64 }).skin, p = K.paintSkin(K.box({ size: [0.1, 0.1, 0.1] }), [], { size: 64 }).skin; let clear = 0, solid = 0; for (let k = 3; k < g.pixels.length; k += 4) { if (g.pixels[k] === 0) clear++; if (p.pixels[k] === 0) solid++ } return clear > 500 && solid === 0 })())
   t.throws('an unknown material is named', () => K.MATERIAL_LOOKS[block.tris[0].mat + 'x'].paint)
   t.ok('every material has a note', Object.values(K.MATERIAL_LOOKS).every(l => l.note && l.paint))
   }

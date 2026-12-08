@@ -230,7 +230,7 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE } = {}) {
     // where two pieces meet no light gets in. The game's renderer does not know that, so the sheet says it.
     if (c.gap < CONTACT) { const dark = mix(CONTACT_SHADE, 1, _step(CONTACT * 0.3, CONTACT, c.gap)); c.col[0] *= dark; c.col[1] *= dark; c.col[2] *= dark }
     for (let a = 0; a < 3; a++) { const v = toScreen(Math.max(0, Math.min(1, c.col[a]))); pixels[k * 4 + a] = v; sum[a] += v }
-    pixels[k * 4 + 3] = 255; count++
+    pixels[k * 4 + 3] = c.look.clear ? 0 : 255; count++            // see-through: the game's glazing pass reads it
   }
   // the rest of the sheet takes the average colour, so that nothing dark or bright bleeds in when it is shrunk
   const mean = sum.map(v => v / (count || 1)), keep = size / 64
