@@ -13,25 +13,6 @@ const SKIM = 0.0002          // nearer than this to a surface is on it, not insi
 const REST = 0.003           // points within this of the floor carry the asset
 const TOLERANCE = 0.10       // a real dimension may be this far off (as a share) unless the reference says otherwise
 
-function _d2(a, b) { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return x * x + y * y + z * z }
-// the nearest point of triangle t to point p (Ericson, Real-Time Collision Detection)
-function _nearOnTri(p, t) {
-  const a = t[0], b = t[1], c = t[2], ab = v3sub(b, a), ac = v3sub(c, a), ap = v3sub(p, a)
-  const d1 = v3dot(ab, ap), d2 = v3dot(ac, ap)
-  if (d1 <= 0 && d2 <= 0) return a
-  const bp = v3sub(p, b), d3 = v3dot(ab, bp), d4 = v3dot(ac, bp)
-  if (d3 >= 0 && d4 <= d3) return b
-  const vc = d1 * d4 - d3 * d2
-  if (vc <= 0 && d1 >= 0 && d3 <= 0) return v3mad(a, ab, d1 / (d1 - d3))
-  const cp = v3sub(p, c), d5 = v3dot(ab, cp), d6 = v3dot(ac, cp)
-  if (d6 >= 0 && d5 <= d6) return c
-  const vb = d5 * d2 - d1 * d6
-  if (vb <= 0 && d2 >= 0 && d6 <= 0) return v3mad(a, ac, d2 / (d2 - d6))
-  const va = d3 * d6 - d5 * d4
-  if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return v3mad(b, v3sub(c, b), (d4 - d3) / ((d4 - d3) + (d5 - d6)))
-  const den = 1 / (va + vb + vc)
-  return v3add(a, v3add(v3scale(ab, vb * den), v3scale(ac, vc * den)))
-}
 // the squared distance between two segments
 function _segSeg2(p1, q1, p2, q2) {
   const d1 = v3sub(q1, p1), d2 = v3sub(q2, p2), r = v3sub(p1, p2), a = v3dot(d1, d1), e = v3dot(d2, d2), f = v3dot(d2, r)
@@ -66,11 +47,6 @@ function _inside(p, t) {
   const a = v3dot(e1, e1), b = v3dot(e1, e2), c = v3dot(e2, e2), d = v3dot(q, e1), e = v3dot(q, e2), den = a * c - b * b
   const v = (c * d - b * e) / den, w = (a * e - b * d) / den
   return [1 - v - w, v, w]
-}
-function _box(points, grow = 0) {
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]
-  for (const p of points) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k] }
-  return [lo[0] - grow, lo[1] - grow, lo[2] - grow, hi[0] + grow, hi[1] + grow, hi[2] + grow]
 }
 function _boxesMeet(a, b) { return a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5] }
 
