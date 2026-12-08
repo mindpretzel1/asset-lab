@@ -4,8 +4,11 @@ Plain Node, no packages. `lab.js` at the root holds the table of commands;
 the code for each is here.
 
 - `files.js`: `ROOT`, and reading a file by its path from the root.
+- `scope.js`: `loadLab()` joins the files of `core/load-order.txt` into one
+  function, runs it, then runs every asset file inside it. Returns the scope:
+  an object with every public name of the kit.
 - `docs.js`: the generated docs and the docs check (`checkDocs()`). To add a
-  generated file, add a line to its `GENERATED` list.
-- `docs-more.js`: generated docs that describe the kit and the assets.
+  generated file, add a line to a `GENERATED` list.
+- `docs-more.js`: the generated docs that describe the kit (`kitDoc()`).
 
 Keep output terse: one line when something passes, details only on failure.
