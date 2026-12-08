@@ -179,13 +179,15 @@ const LABVIEW = (() => {
   }
 
   /* Two subjects under one camera, side by side, with what differs between the pictures.
-     rows: [{ label, state changes }] (default: three views in the state's light). o.diff false leaves the third column out. */
+     rows: [{ label, state changes }] (default: three views in the state's light, then game distance). o.diff false leaves the third column out.
+     The canvas it returns also has `changed`: for each row, how much of the picture differs. */
   function compare(a, b, o = {}) {
     const A = fill(a), B = fill(b), T = o.tile || 320, withDiff = o.diff !== false
-    const rows = o.rows || [{ label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'close-up', view: 'close-up' }]
+    const rows = o.rows || [{ label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'close-up', view: 'close-up' }, { label: 'game distance', game: true }]
     const cols = withDiff ? 3 : 2, head = 40, c = canvasOf(cols * T, head + rows.length * (T + 18)), g = c.getContext('2d')
     g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
     const sa = scene(A), sb = scene(B)
+    c.changed = []
     // one camera for both: frame the box that holds the two of them
     const focus = { min: sa.focus.min.map((v, k) => Math.min(v, sb.focus.min[k])), max: sa.focus.max.map((v, k) => Math.max(v, sb.focus.max[k])) }
     focus.size = K.v3sub(focus.max, focus.min); focus.centre = K.v3mid(focus.min, focus.max)
@@ -203,6 +205,7 @@ const LABVIEW = (() => {
           out.data[k] = out.data[k + 1] = out.data[k + 2] = Math.min(255, 24 + d * 4); out.data[k + 3] = 255
         }
         g.putImageData(out, 2 * T, y)
+        c.changed.push(r.label + ' ' + (100 * n / (T * T)).toFixed(1) + '%')
         caption(g, 'difference x4: ' + (100 * n / (T * T)).toFixed(1) + '% of the picture changed', 2 * T, y + T, T)
       }
     })

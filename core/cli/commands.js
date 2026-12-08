@@ -58,10 +58,14 @@ async function compare(a) {
   const st = stateOf(a), other = typeof a.with === 'string' ? a.with : null, tile = a.small ? 192 : 320
   const A = other ? Object.assign({}, st, { asset: other, set: {} }) : Object.assign({}, st, { version: 'previous' })
   const names = other ? [other, st.asset] : ['previous', 'current']
+  let changed = ''
   const name = 'compare/' + st.asset + (other ? '.vs.' + other : '.previous') + (a.small ? '.small' : '')
   const [file, made] = await cached(name, ['compare', A, st, tile, sourcesOf(st.asset), other && sourcesOf(other), build.previousVersion('library/' + st.asset)],
-    lab => lab.run((V, A, B, o) => V.png(V.compare(A, B, o)), A, st, { tile, names }))
-  console.log(file + (made ? '' : '  (unchanged, not rendered again)'))
+    async lab => { const r = await lab.run((V, A, B, o) => { const c = V.compare(A, B, o); return [V.png(c), c.changed.join(', ')] }, A, st, { tile, names }); changed = r[1]; return r[0] })
+  // how much of the picture changed is kept beside the picture, so that an unchanged one can still say it
+  const note = path.join(ROOT, 'out', name + '.txt')
+  if (made) fs.writeFileSync(note, changed)
+  console.log(file + '  changed: ' + fs.readFileSync(note, 'utf8') + (made ? '' : '  (unchanged, not rendered again)'))
   await (await labPage()).close()
   return 0
 }
