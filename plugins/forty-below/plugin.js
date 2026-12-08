@@ -38,5 +38,7 @@ module.exports = {
   // joined into the lab's own scope (Node and page): what asset files and checks may use
   scope: ['plugins/forty-below/materials.js', 'plugins/forty-below/budgets.js'],
   // run in the page after the game's files, in the game's scope
-  page: ['plugins/forty-below/adapter.js', 'plugins/forty-below/lights.js', 'plugins/forty-below/legacy.js'],
+  // the game itself in play, for before and after: the module that opens it, and the files a picture of it depends on
+  play: { module: 'plugins/forty-below/play.js', files: ['plugins/forty-below/play.js', 'plugins/forty-below/in-play.js', 'plugins/forty-below/pack.js'] },
+  page: ['plugins/forty-below/pack.js', 'plugins/forty-below/adapter.js', 'plugins/forty-below/lights.js', 'plugins/forty-below/legacy.js'],
 }
