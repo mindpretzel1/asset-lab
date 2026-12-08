@@ -182,6 +182,20 @@ Marks: `count` small crisp patches of `colour`, each about `size` across (a numb
 on: 'edges' (chipped paint: they sit on sharp edges) or 'faces' (stains, rust blooms, scuffs).
 part, from and to (heights) say where. core: a darker middle, as { colour, share }. Put marks last.
 
+## core/kit/measure.js
+
+Measuring a shape, in metres. Used by assets while building and by the checks afterwards.
+what: 'height', 'width' (along x), 'depth' (along z), 'diameter' (the larger of width and depth),
+'top' and 'bottom' (heights above the floor), 'triangles'. part: measure only that part.
+
+### `seenFrom(shape, from, lens, { width = 480, skip } = {})`
+
+What is seen from a point: a small picture that says, for each line of sight, which triangle is nearest.
+from: { at, ahead }. lens: { tanY (half the picture's height at a distance of 1), aspect (width over height),
+near (nothing nearer than this is drawn) }. skip: t => true leaves a triangle out (glass, to see what is behind).
+-> { width, height, tri: the index into shape.tris for every point of the picture (-1: nothing there),
+     depth: how far ahead it is, in metres }
+
 ## core/kit/materials.js
 
 Materials and wear: what paintSkin() paints with. A material is chosen where a shape is built
@@ -256,11 +270,20 @@ Wear is driven by the shape, read here once for every point:
   up      how much the surface faces up (where dust settles), and its height above the floor
 The materials and the kinds of wear themselves are in materials.js.
 
-### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE } = {})`
+### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {})`
 
 Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
+seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
+part of which that eye sees is painted at `unseen` of the fineness of the rest.
 -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
 pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
+
+### `paintAsset(def, built, { lens = null, size } = {})`
+
+An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
+or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
+plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
+-> { shape, skin } (skin: null if the asset has none)
 
 ## core/kit/registry.js
 
@@ -270,7 +293,14 @@ How asset files declare themselves, and how anything gets a Shape from them.
   reference('enamel-mug', { dimensions, photos, checklist, ... })   in <asset>/reference/reference.js
 A setting is a number ({ default, min, max, unit, note }), a choice ({ default, options: { name: value }, note })
 or a switch ({ default: true, note }). Every asset also has `seed`: which dents, chips and rust it gets.
-Two more things an asset may declare:
+  far('enamel-mug', settings => Shape)                              its far version, if it has one (see below)
+More that an asset may declare:
+  tier: 'hero'   the player sees it close all the time. Its dimensions are held to 5%, it has a triangle budget
+                 of its own, and it must have a far version: a small shape that fills the same space, drawn
+                 when it is too far off for its detail to show.
+  poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
+  skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
+                 { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -334,18 +364,68 @@ The asset stands on the floor and would not tip: its middle is over what it stan
 
 Nothing goes in one side of another piece and out the other, and no two pieces share a face.
 
-### `checkDimensions(shape, ref)`
+### `checkDimensions(shape, ref, def)`
 
 Real dimensions against the reference. A row of reference.dimensions is
   { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
 with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
 rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab.
 
-### `checkTriangles(shape, budgets)`
+### `checkTriangles(shape, budgets, def, hero)`
 
-Triangles against the budget for an asset of this size (the budgets are the game plugin's).
+Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
+budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
 
-### `checkShape(shape, def, budgets)`
+### `checkShape(shape, def, budgets, hero)`
 
 All of the above for one built shape. def: the asset as declared (its reference inside).
 A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
+
+### `checkFar(full, far, def, hero)`
+
+The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
+the same space as the full one, so that swapping one for the other moves nothing.
+A hero asset must have one. full, far: the two shapes (far: null if the asset has none).
+
+### `checkPoses(shapes, def)`
+
+Poses: an asset with moving parts names the positions it must be sound in, as
+  poses: [{ name: 'guns full down', set: { elevation: -90 } }]
+Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }].
+
+### `checkVersions(build, def, hero)`
+
+The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.
+
+## core/checks/eye.js
+
+What the player has in front of him: for an asset with an eye, how much of the game's frame each part fills,
+where in the frame it is, what the camera's near plane cuts open, and whether the painted sheet is fine enough
+for what is seen. Worked out from the shape with a small picture of our own (seenFrom), so it needs no renderer.
+
+### `eyeReport(shape, eye, lens, { sheet = 0, width = 480 } = {})`
+
+shape: a built shape (painted, if sharpness is wanted: its corners then have places on the sheet).
+eye: { at, ahead }. lens: { tanY, aspect, near }, the game's (the plugin has it). sheet: the sheet's size in points.
+-> { parts: [{ part, share (of the frame), nearest (m ahead), box: [left, top, right, bottom] as shares of the
+     frame, points: how many screen points one point of the sheet covers, on average }], largest first,
+     solid: the share of the frame something solid fills, out: the share that looks out, glazed: how much of
+     that is through glass, soft: the share of what is solid whose sheet is coarser than SOFT,
+     cut: [{ part, share }] what the near plane cuts open }
+
+### `checkEye(report, def)`
+
+The check: nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp enough.
+
+## plugins/forty-below/budgets.js
+
+Triangle budgets by size: the largest dimension of the asset decides its class. First guesses for round 1, not
+yet agreed with the game. For scale: tests/plugin.test.js prints how many triangles the hangar's whole floor
+clutter has now.
+
+### `HERO_BUDGETS`
+
+Hero assets: what the player sees close for the whole of play. Each has a budget of its own, by name:
+triangles for the full version, triangles for the far version, and the size of its painted sheet (points square).
+The game's whole frame in play is the scale to judge them by: tests/plugin.test.js prints its triangle count.
+First figures for round 2, not yet agreed with the game. docs/round-2/INTEGRATION.md says what they cost.

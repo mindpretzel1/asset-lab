@@ -16,17 +16,21 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 - `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.
 - `surface.js`: `grime()`, `rust()`, `mottle()` (soft washes of colour) and
   `marks()` (small crisp patches laid on the surface).
-- `measure.js`: `measure()`, and the geometry helpers the checks and the skin
-  share.
+- `measure.js`: `measure()`, `seenFrom()` (a small picture of what an eye
+  at a point sees, made here with no renderer), and the geometry helpers
+  the checks and the skin share.
 - `materials.js`: `MATERIAL_LOOKS` (what each material looks like close up:
   wood grain, enamel, painted steel) and the wear layers: `chips()`,
   `streaks()`, `dust()`, `polish()`, `scuffs()`, `stains()`, `soot()`, and
   the skin's own rust and grime.
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
+  `paintAsset()` does it the way an asset asks for it.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
-  on the floor (`rests: false`) and where its user's eye is (`eye`).
+  on the floor (`rests: false`) and where its user's eye is (`eye`). The
+  top of the file lists everything an asset may declare: `far()` for its
+  far version, `tier`, `poses`, `skin`.
 
 ## Conventions
 
@@ -70,9 +74,15 @@ pieces is painted dark, because the game's light does not know it is there.
 
 ## Pitfalls
 
-- Painting a sheet takes one to three seconds. It is done once for each set
-  of settings and kept. An asset can ask for a smaller sheet (`skin: 256`)
+- Painting a sheet takes one to three seconds at 1024 points square, and
+  twenty to thirty at 4096. It is done once for each set of settings and
+  kept. An asset can ask for a smaller sheet (`skin: 256`), a larger one,
   or none (`skin: false`).
+- A sheet has one fineness (points to the metre) for the whole asset, set
+  by how well its patches pack. An asset with an eye can ask that surfaces
+  the eye cannot see be painted coarser (`skin: { size, unseen }`): the
+  rest then gets finer. "Seen" is decided by `seenFrom()` through the
+  game's lens, a whole patch at a time.
 - An outward edge within 6.5 mm of another piece counts as a seam: it does
   not chip, and dirt reaches it. Leave real gaps real.
 - `refine()` multiplies triangles fast. Refine only the part that needs it,
