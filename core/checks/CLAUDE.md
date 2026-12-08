@@ -57,6 +57,8 @@ held to the openness of the game's own view, which the game plugin measures
 and keeps (`PLAY_BUDGET`): it may cover no more of the frame
 (`open in <name>: frame`) and no more of the frame's middle
 (`open in <name>: middle`; `MIDDLE`, 40% of its width and of its height).
+An eye whose `plays` is a number (0.35) may cover that share of the frame
+instead of the game's own; its middle is held to the game's all the same.
 One with `shares` must give each part named there a share of the frame
 within its range (`share in <name>: <part>`). From the true eye the middle
 is only reported: the true eye is where it is.
@@ -72,8 +74,8 @@ allowance that no longer matches any finding fails the check, so the list of
 deviations cannot go stale.
 
 An allowance may be for one pose only: `'<pose>: <key>'`. An asset whose
-settings include a second composition of itself (the turret interior's
-stage set) names that composition as a pose, and what is allowed there is
+settings include other compositions of itself (the turret interior's
+combat views) names each as a pose, and what is allowed there is
 not allowed in the asset as built.
 
 ## Pitfalls

@@ -5,22 +5,63 @@
 // gunner's right and +y is up. Every part is built with the guns level; `elevation` then turns the ball.
 // Where a number comes from is in reference/reference.js. Much of the layout is read from wartime photographs,
 // not from drawings: the reference says which.
-// The interior has two compositions (the setting `composition`).
+// The interior has several compositions (the setting `composition`).
 //
-// `as built` is the ball as it was: everything in reference/reference.js is held to it.
+// `as built` is the ball as it was: everything in reference/reference.js is held to it. Its eye is the gunner's
+// true eye, kept as the authentic view: for Hard, and for a moment in the first mission's intro.
 //
-// `at the sight` is a stage set for one eye, the one named `sight` below: what the game plays from when fighters
-// come. Spotting them is the game, and the real ball hides four fifths of the sky. So here the round window is
-// wider, the front of the shell is Plexiglas between four ribs, the guns are drawn lower so that they show, and
-// only what that eye can see is built at all. None of this is true to the real turret: each difference is a
-// deviation in the reference, with its reason.
+// The others are combat views: the ball drawn again for one eye each, to play from. Spotting fighters is the
+// game, and the real ball hides four fifths of the sky. A combat view is centred and the same left and right: the
+// eye on the round window's centre line, the front of the ball open between a few ribs, the guns a little lower
+// than they are so that one sits between them and sees their covers, and a small sight on an arm from the window's
+// ring. Nothing else is built. None of this is true to the real turret: each difference is a deviation in the
+// reference, with its reason. There are four to choose from; three will go.
 //
-// The Plexiglas panels: `out` is degrees from the gun axis (0 the middle of the round window, 90 level with the
+// The openings: `out` is degrees from the gun axis (0 the middle of the round window, 90 level with the
 // gunner's ears, 180 the door); `round` is degrees round that axis (0 his right, 90 down, 180 his left, 270 up).
+const INSIDE = 0.547                              // the ball's inside radius, at its default size
+const GLASS_FROM_EYE = 0.288                      // a combat view's sight glass, ahead of its eye: there the K-4's glass is as wide in the frame as the game's painted one
+
+// What the four combat views differ in.
+//   lean: how far ahead of the true eye the eye is (the true eye is 0.2 behind the middle of the ball)
+//   windowGlass: radius of the round window's clear glass (photographs allow 0.20 to 0.25)
+//   ring: how wide the cast ring round it is, from the glass to its outer edge
+//   ribs: where the ribs from the ring to the shell are, degrees round the gun axis, and how wide, degrees
+//   open: how far out from the gun axis the front of the ball is open, degrees
+//   gunsDown, gunsBack: how far below and behind their true place the guns are drawn
+const COMBAT = {
+  near: { lean: 0.14, windowGlass: 0.244, ring: 0.016, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.15, gunsBack: -0.03 },
+  between: { lean: 0.08, windowGlass: 0.244, ring: 0.024, ribs: [33, 147, 213, 327], ribWide: 3, open: 64, gunsDown: 0.15, gunsBack: 0 },
+  back: { lean: 0, windowGlass: 0.2, ring: 0.02, ribs: [33, 147, 213, 327], ribWide: 2, open: 64, gunsDown: 0.16, gunsBack: -0.05 },
+  framed: { lean: 0.04, windowGlass: 0.2, ring: 0.04, ribs: [33, 147, 213, 327], ribWide: 4, open: 60, gunsDown: 0.15, gunsBack: 0.01 },
+}
+// the angle at which a circle of a given radius across the gun axis meets the inside of the shell
+const outAt = across => Math.asin(across / INSIDE) / DEG
+const combat = ({ lean, windowGlass, ring, ribs, ribWide, open, gunsDown, gunsBack }) => {
+  const windowRing = windowGlass + ring - 0.002, rib = 0.5, from = outAt(windowRing + 0.002) + rib
+  return {
+    windowGlass, windowRing,
+    ringSection: { lip: 0.003, seat: 0.004, flange: 0.002 },
+    // an opening between each two ribs, from the window's ring out to where the shell begins
+    panels: ribs.map((at, i) => ({ name: 'opening ' + (i + 1), out: [from, open], round: [(i ? ribs[i - 1] : ribs[ribs.length - 1] - 360) + ribWide / 2, at - ribWide / 2] })),
+    rib,
+    gunsDown, gunsBack,
+    rounds: 6,                                  // of each belt show: the feed duct takes them in above the gun's cover
+    // no Plexiglas in the openings: the game's glazing hides three tenths of what is behind it, and here that is the sky and the guns
+    glazed: false,
+    // the glass stands on the window's centre line, GLASS_FROM_EYE ahead of the eye, nearly upright: where the game
+    // draws its reticle. (Given from the K-4's own glass, which is 0.229 ahead of the middle of the ball.)
+    glass: { ahead: lean - 0.2 + GLASS_FROM_EYE - 0.229, right: 0.019, up: 0.016, lean: 11.5, long: 0.09 },
+    // only what the eye can see is built: the rest hung from the guns and the sight where they really are
+    without: ['sight', 'sight fittings', 'hand control', 'grips', 'switch box', 'oxygen regulator', 'range pedal', 'foot rest', 'charging handles', 'guards', 'chutes',
+      'ammunition boxes', 'gear cases', 'seat', 'back rest', 'strap', 'door', 'trunnions'],
+  }
+}
 const COMPOSITIONS = {
   'as built': {
     windowGlass: 0.2,                           // radius of the round window's clear glass: read from photographs (0.20 to 0.25)
     windowRing: 0.245,                          // radius of the cast ring that holds it
+    ringSection: { lip: 0.004, seat: 0.008, flange: 0.012 },    // the ring's lip over the glass, its seat under it, its flange on the shell
     panels: [
       { name: 'upper right', out: [34, 48], round: [309, 340] },
       { name: 'upper left', out: [34, 48], round: [200, 231] },
@@ -32,37 +73,13 @@ const COMPOSITIONS = {
     ],
     rib: 1.6,                                   // how wide the rib round a panel is, degrees: about 15 mm
     gunsDown: 0, gunsBack: 0,                   // how far below and behind their true place the guns are drawn
+    rounds: 4,                                  // of each belt show between its chute and its gun
     glazed: true,                               // the panels have their Plexiglas
     // the sight's glass: how far ahead of its true place it stands, how far it leans back, how long it is up its slope
     glass: { ahead: 0, right: 0, up: 0, lean: 45, long: 0.108 },
-    without: ['reflector'],                     // parts that are not built
+    without: ['combat sight', 'gun mounts', 'feed ducts'],    // parts that are not built
   },
-  'at the sight': {
-    // toward the most the photographs allow (0.25), and just so wide that from the sight eye its ring stands where the
-    // game's painted ring does: 0.94 of the frame's half height from the middle (`FX.ring` in the game)
-    windowGlass: 0.244,
-    windowRing: 0.276,
-    // four openings fill the front of the ball, with a rib between each two: where the game's own painting has its ribs
-    panels: [
-      { name: 'right', out: [33.6, 64], round: [-31.5, 31.5] },
-      { name: 'below', out: [33.6, 64], round: [34.5, 145.5] },
-      { name: 'left', out: [33.6, 64], round: [148.5, 211.5] },
-      { name: 'above', out: [33.6, 64], round: [214.5, 325.5] },
-    ],
-    rib: 0.7,
-    // level with the eye the guns would be a bar across the frame, their muzzles in the round window. This far down
-    // they run in from its lower corners, and this far back their muzzles end behind the window's ring, out of the
-    // middle of the frame. (The game's own guns are drawn 0.13 m below the eye too.)
-    gunsDown: 0.13, gunsBack: 0.3,
-    // no Plexiglas in them: the game's glazing hides three tenths of what is behind it, and here that is the sky and the guns
-    glazed: false,
-    // the glass is put where the game's painted sight has its own, so that the reticle the game draws lies in it:
-    // 0.288 m from the eye, nearly upright, a little shorter, and on the gun axis with the eye
-    glass: { ahead: 0.059, right: 0.019, up: 0.016, lean: 11.5, long: 0.09 },
-    // only what the sight eye can see is built: the rest hung from the guns and the sight where they really are
-    without: ['sight', 'sight fittings', 'hand control', 'grips', 'switch box', 'oxygen regulator', 'range pedal', 'foot rest', 'charging handles', 'guards', 'chutes',
-      'ammunition boxes', 'gear cases', 'seat', 'back rest', 'strap', 'door', 'trunnions'],
-  },
+  ...Object.fromEntries(Object.entries(COMBAT).map(([name, v]) => [name, combat(v)])),
 }
 
 asset('turret-interior', {
@@ -77,35 +94,26 @@ asset('turret-interior', {
     elevation: { default: 0, min: -90, max: 0, unit: 'degrees', note: 'where the guns point: 0 level, -90 straight down. The ball turns in its trunnions and everything inside turns with it' },
     castings: { default: 'dull dark green', options: { 'dull dark green': '#27301f', black: '#15161a', 'bare metal': '#8d9092' }, note: 'the paint on the cast parts. Wartime photographs are black and white; green is what restored turrets wear' },
     wear: { default: 0.55, min: 0, max: 1, note: 'how many missions: chipped paint, polished grips, oil and grime' },
-    composition: { default: 'as built', options: COMPOSITIONS, note: 'the ball as it was built, or the stage set the game plays from with the eye at the sight (every difference is a deviation in the reference)' },
+    composition: { default: 'as built', options: COMPOSITIONS, note: 'the ball as it was built, or one of the combat views the game could play from (every difference is a deviation in the reference)' },
   },
   // Measurements that several parts share. Not settings: nobody turns them.
   layout: {
     wall: 0.012,                                // the shell's thickness: not published; a guess for a casting
     boxFloor: 0.335,                            // height of the underside of the ammunition boxes (y)
     // How the asset `twin-fifties` is set in this ball: bores 28 in apart, 24 in of each barrel beyond the skin
-    // (the muzzle is 0.712 m ahead of the receiver's front), and the last four rounds of each belt out of its chute.
-    gunsAt: radius => ({ spacing: 0.711, forward: Math.sqrt(radius ** 2 - 0.3555 ** 2) + 0.61 - 0.712, rounds: 4 }),
+    // (the muzzle is 0.712 m ahead of the receiver's front). How many rounds of each belt show is the composition's.
+    gunsAt: radius => ({ spacing: 0.711, forward: Math.sqrt(radius ** 2 - 0.3555 ** 2) + 0.61 - 0.712 }),
   },
   // 3/4 in left of the centre line and 5/8 in below the guns' bores: the boresight chart of the Kingman manual
   eye: ({ eyeBack, elevation }) => {
     const c = Math.cos(-elevation * DEG), s = Math.sin(-elevation * DEG), y = -0.016, z = -eyeBack
     return { at: [-0.019, y * c - z * s, y * s + z * c], ahead: [0, -s, c] }
   },
-  // Other places to look from, for other moments of a mission. Each is given from the true eye.
-  //
-  // resting: riding in the ball between attacks, sitting back. The ball as built, with everything in it; it may be
-  // crowded, and is held to no openness.
-  //
-  // sight: fighters called, the gunner leans in to the sight. The camera goes 20 cm forward, to the very middle of
-  // the ball (the true sight line is 19 mm left of it and 16 mm below), rather than using a longer lens: nothing in the sky grows or shrinks, only the ball
-  // moves out of the way. It looks at the stage set `at the sight`, and is the view to play from, so it is held to
-  // what the game's own painted view covers. That near to the glass it needs a near plane of its own.
-  // The guns are the exception to its quiet edges: they are meant to be seen, and may fill up to a tenth of the frame.
-  eyes: {
-    resting: { back: 0.06 },
-    sight: { right: 0.019, up: 0.016, back: -0.2, near: 0.05, set: { composition: 'at the sight' }, plays: true, shares: { guns: [0.03, 0.1] } },
-  },
+  // Other places to look from. Each is given from the true eye, and is on the round window's centre line (the true
+  // eye is 19 mm left of it and 16 mm below). Each looks at the combat view of its own name and is one to play
+  // from. The camera moves forward rather than using a longer lens: nothing in the sky grows or shrinks.
+  // A combat view may cover up to 35% of the frame, not the 29% of the game's painting: the receivers are in it.
+  eyes: Object.fromEntries(Object.keys(COMBAT).map(name => [name, { right: 0.019, up: 0.016, back: -COMBAT[name].lean, set: { composition: name }, plays: 0.35 }])),
   // The gunner, 1.65 m: on his back with the guns level, hips at the bottom of the ball, knees up beside his head,
   // feet on the pedal and the rest, hands on the grips. Worked out to fit; no source draws him to scale.
   sits: ({ eyeBack, elevation }) => ({
@@ -119,7 +127,7 @@ asset('turret-interior', {
     toes: [[-0.245, 0.19, 0.385], [0.25, 0.19, 0.385]],
     touches: ['seat', 'back rest', 'strap', 'grips', 'hand control', 'range pedal', 'foot rest'],
   }),
-  poses: [{ name: 'guns level', set: { elevation: 0 } }, { name: 'guns half down', set: { elevation: -45 } }, { name: 'guns full down', set: { elevation: -90 } }, { name: 'at the sight', set: { composition: 'at the sight' } }],
+  poses: [{ name: 'guns level', set: { elevation: 0 } }, { name: 'guns half down', set: { elevation: -45 } }, { name: 'guns full down', set: { elevation: -90 } }, ...Object.keys(COMBAT).map(name => ({ name, set: { composition: name } }))],
   // everything rides in the ball except the trunnions it hangs from; a composition leaves some parts out
   assemble: (parts, { elevation, composition }) => {
     const built = Object.fromEntries(Object.entries(parts).filter(([name]) => !composition.without.includes(name)))
@@ -160,12 +168,12 @@ asset('turret-interior', {
       rivets({ at: heads, radius: 0.005, part: 'ribs' }),
       // the guns bring their own rivets, hand wear and oil
       // (painted where the guns are drawn: a point of a lowered gun is asked about as if the gun were in its true place)
-      ...buildAsset('twin-fifties', { ...gunsAt(radius), wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind))
+      ...buildAsset('twin-fifties', { ...gunsAt(radius), rounds: composition.rounds, wear, elevation }).wear.filter(l => ['rivets', 'rubbed', 'oil'].includes(l.kind))
         .map(l => ({ ...l, part: 'guns', paint(c) { const was = c.p; c.p = v3add(c.p, t([0, gunsDown, gunsBack])); l.paint(c); c.p = was } })),
       // baked light: soft shadow in the crevices, at the joints and under things. The game's play pass casts none.
       shadowed({ amount: 0.6 }),
-      // the stage set is quiet away from the sight line: darker and flatter toward the edges of the frame, so that the
-      // sky is the brightest thing in it. The guns are left as they are: their jackets are meant to read.
+      // a combat view is quiet away from the sight line: darker and flatter toward the edges of the frame, so that the
+      // sky is the brightest thing in it. The guns are left as they are: they are meant to read.
       ...(staged ? [dimmed({ from: [0, 0, 0], ahead: t([0, 0, 1]), clear: 14, full: 34, amount: 0.75, except: ['guns'] })] : []),
       label('SIGHT', -0.335), label('POWER', -0.305), label('L GUN', -0.275), label('R GUN', -0.245),
       lettering({ text: 'COMPUTING SIGHT\nTYPE K-4', at: t([0.07, 0.2, 0.15]), across: [1, 0, 0], up: t([0, 1, 0]), height: 0.005, colour: pale, plate: { colour: [0.03, 0.03, 0.03] }, part: 'sight' }),

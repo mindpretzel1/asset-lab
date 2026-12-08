@@ -125,6 +125,8 @@ module.exports = async t => {
   const view = (report, eye = {}) => [{ name: 'lean', eye, report }], game = { solid: barred.solid + 0.01, middle: barred.middle.solid + 0.01 }, plays = { plays: true }
   t.ok('a named eye that does not play is held to no openness', K.checkEye(open, {}, view(rep), game).pass)
   t.ok('one that plays may cover no more of the frame or of its middle than the game\'s own view', keys(K.checkEye(open, {}, view(rep, plays), game)) === 'open in lean: frame; open in lean: middle' && K.checkEye(open, {}, view(barred, plays), game).pass)
+  t.ok('  one given its own most is held to that, not to the game\'s', K.checkEye(open, {}, view(barred, { plays: barred.solid + 0.05 }), { solid: barred.solid - 0.01, middle: 1 }).pass
+    && keys(K.checkEye(open, {}, view(barred, { plays: barred.solid - 0.005 }), { solid: 1, middle: 1 })) === 'open in lean: frame')
   t.ok('  the middle alone can fail it', keys(K.checkEye(open, {}, view(barred, plays), { solid: 1, middle: barred.middle.solid - 0.01 })) === 'open in lean: middle')
   t.ok('  and with no game to give the budget it cannot be judged', keys(K.checkEye(open, {}, view(barred, plays))) === 'open in lean: budget')
   t.ok('  a deviation that names the finding allows it', K.checkEye(open, { reference: { deviations: [{ what: 'a window bar', allows: ['open in lean: middle'] }] } }, view(barred, plays), { solid: 1, middle: 0 }).pass)

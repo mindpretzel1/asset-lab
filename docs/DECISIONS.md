@@ -536,3 +536,37 @@ without moving any of those numbers.
 
 From the sight eye the stage set now covers 28.3% of the frame (the game's
 own view: 29.3%) and 2.7% of its middle (3.1%); the guns 3.9%.
+
+### 2026-12-08: One combat view replaces the resting view and the sight stage set; four to choose from
+
+Round 3's two views did not hold up. The resting view was too busy and not
+centred. The sight view copied the painting's flat layout, so real-looking
+parts stood in impossible places: a glass on a stem, a heavy ring with
+nothing round it, barrels with no guns behind them.
+
+So the interior has `as built` (its true eye is the authentic view, for
+Hard and for a moment in the first mission) and combat views designed for
+play. A combat view is centred and the same left and right, calm, framed
+by the receivers at its outer edges, and holds together: the sight stands
+on an arm from the window's ring, the guns are carried by arms from the
+shell, the belts come out of ducts. The guns stay true size and true
+distance apart.
+
+Four are built, `near`, `between`, `back` and `framed`, which differ in
+how far the eye is from the window, how heavy the window's frame is and
+how much of the receivers shows. One will be kept. They are one table
+(`COMBAT` in the asset) so that the other three go by deleting three
+lines.
+
+A combat view may cover 35% of the frame, not the painting's 29%: the
+receivers are in it. So an eye's `plays` may be a number, the most of the
+frame it may cover. Its middle is still held to the painting's; all four
+are over that, and the deviation that allows it says why.
+
+### 2026-12-08: An opening of a dome keeps its edges across the start of the turn
+
+`dome()` dropped the edge of an opening given as `round: [-32, 32]`, so
+the opening ended at the nearest grid line instead: up to `step` degrees
+too wide. A rib 2 degrees wide beside it lost its shell. Edges are now
+taken round the turn before the grid is made.
+

@@ -169,7 +169,9 @@ function dome({ radius, thick = 0.004, from = 0, to = 180, round = [0, 360], ope
     for (let i = 0; i < set.length - 1; i++) { const n = Math.max(1, Math.ceil((set[i + 1] - set[i]) / step - 1e-9)); for (let k = 0; k < n; k++) out.push(set[i] + (set[i + 1] - set[i]) * k / n) }
     out.push(hi); return out
   }
-  const T = lines(from, to, openings.flatMap(o => [o.from, o.to])), P = lines(round[0], whole ? round[0] + 360 : round[1], openings.flatMap(o => o.round ? o.round : []))
+  // an opening may be given across the place where the turn begins and ends (round: [-30, 30]): its edges are grid lines all the same
+  const turn = v => whole ? round[0] + ((v - round[0]) % 360 + 360) % 360 : v
+  const T = lines(from, to, openings.flatMap(o => [o.from, o.to])), P = lines(round[0], whole ? round[0] + 360 : round[1], openings.flatMap(o => o.round ? o.round.map(turn) : []))
   const nt = T.length - 1, np = P.length - 1
   const between = (v, r) => { const w = ((v - r[0]) % 360 + 360) % 360; return w > 1e-9 && w < r[1] - r[0] - 1e-9 }
   const cut = (i, j) => { const t = (T[i] + T[i + 1]) / 2, p = (P[j] + P[j + 1]) / 2; return openings.some(o => t > o.from && t < o.to && (!o.round || between(p, o.round))) }
