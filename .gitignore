@@ -1,3 +1,5 @@
 # renders, caches and the page the command line builds for itself: never committed, never read by a session
 out/
+# the built page: `node lab.js build` writes it. Not committed: it holds the game's code and each asset's previous version
+asset-lab.html
 node_modules/

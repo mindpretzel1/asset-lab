@@ -1,0 +1,68 @@
+// Builds the lab's page (asset-lab.html, not committed): one offline HTML file holding the game's renderer (read from the game's checkout, never
+// copied into this repo's sources), the lab's scope, every asset's source and references, the viewer and the page.
+// The command line renders through this same page in headless Chromium, so both views are one renderer.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process')
+const { ROOT, read, scopeSource, assetFolders } = require('./scope')
+const plugin = require('./files').plugin()
+const PAGE = 'asset-lab.html'
+const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+
+// the game's files the plugin asks for, in the game's own order, each with its seam
+function gameScripts() {
+  const dir = path.join(plugin.gameDir(), 'src')
+  if (!plugin.hasGame()) throw new Error('no game checkout at ' + plugin.gameDir() + ': clone mindpretzel1/ball-turret-test beside this repo, or set FORTY_BELOW_DIR')
+  const order = fs.readFileSync(path.join(dir, 'build-order.txt'), 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'))
+  const missing = plugin.gameFiles.filter(f => !order.includes(f))
+  if (missing.length) throw new Error('the game no longer lists ' + missing.join(', ') + ' in src/build-order.txt: update plugins/forty-below/plugin.js')
+  return order.filter(f => plugin.gameFiles.includes(f)).map(f => {
+    const seam = plugin.seams[f] ? '<script>\n' + read(plugin.dir + '/' + plugin.seams[f]) + '</script>\n' : ''
+    return seam + "<script>\n'use strict';\n// game: src/" + f + '\n' + fs.readFileSync(path.join(dir, f), 'utf8') + '\n</script>\n'
+  }).join('')
+}
+// an asset's version before the latest change to it: HEAD's if its folder has uncommitted changes, otherwise the
+// commit before the last one that touched it. null if it has no earlier version.
+function previousVersion(dir) {
+  try {
+    const dirty = git('status', '--porcelain', '--', dir).trim() !== ''
+    const commits = git('log', '--format=%H %cs', '-n', '2', '--', dir).trim().split('\n').filter(Boolean)
+    const pick = dirty ? commits[0] : commits[1]
+    if (!pick) return null
+    const [commit, date] = pick.split(' '), files = {}
+    for (const f of git('ls-tree', '-r', '--name-only', commit, '--', dir).trim().split('\n').filter(f => f.endsWith('.js')))
+      files[f] = git('show', commit + ':' + f)
+    const order = Object.keys(files).sort((a, b) => (b.endsWith('/asset.js') - a.endsWith('/asset.js')) || (a.includes('/reference/') - b.includes('/reference/')) || a.localeCompare(b))
+    return { commit, date, files: Object.fromEntries(order.map(f => [f, files[f]])) }
+  } catch (e) { return null }
+}
+const mime = f => /\.png$/i.test(f) ? 'image/png' : 'image/jpeg'
+function labData() {
+  const assets = assetFolders(), sources = {}, images = {}, previous = {}
+  for (const a of assets) {
+    for (const f of a.files) sources[f] = read(f)
+    for (const f of a.images) images[f] = 'data:' + mime(f) + ';base64,' + fs.readFileSync(path.join(ROOT, f)).toString('base64')
+    const old = previousVersion(a.dir); if (old) previous[a.id] = old
+  }
+  return { game: { commit: plugin.gameCommit(), files: plugin.gameFiles.length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
+}
+const optional = f => fs.existsSync(path.join(ROOT, f)) ? read(f) : ''
+// the whole page as text
+function build() {
+  const data = JSON.stringify(labData()).replace(/</g, '\\u003c')
+  const scripts = gameScripts()
+    + plugin.page.map(f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
+    + '<script>\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
+    + '<script type="application/json" id="lab-data">' + data + '</script>\n'
+    + ['core/viewer/view.js', 'core/browser/ui.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
+  return read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
+    .replace('<!--BODY-->', () => optional('core/browser/body.html').replace('<!--STAGE-->', () => read(plugin.dir + '/' + plugin.stage)) || read(plugin.dir + '/' + plugin.stage))
+    .replace('<!--SCRIPTS-->', () => scripts)
+}
+// a fingerprint of everything a picture of one asset depends on, for skipping renders that would come out the same
+function fingerprint(extra) {
+  const h = crypto.createHash('sha1')
+  h.update(scopeSource()); h.update(plugin.gameCommit())
+  for (const f of [...plugin.page, ...Object.values(plugin.seams).map(s => plugin.dir + '/' + s), 'core/viewer/view.js']) h.update(read(f))
+  h.update(JSON.stringify(extra))
+  return h.digest('hex').slice(0, 16)
+}
+module.exports = { PAGE, build, fingerprint, previousVersion, labData }

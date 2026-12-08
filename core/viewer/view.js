@@ -1,0 +1,264 @@
+// The viewer: everything that turns "this asset, seen like this" into a picture. It runs in the page and is used
+// the same way by the command line (through headless Chromium) and by the browser page, so both see one result.
+// A view is described by a plain `state` object; the same state always gives the identical picture.
+//
+// state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
+//          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin, game: bool,
+//          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] } }
+const LABVIEW = (() => {
+  const host = LAB_HOST, K = LAB
+  const DATA = JSON.parse(document.getElementById('lab-data').textContent)
+  for (const a of DATA.assets) for (const f of a.files) K.runSource(K, DATA.sources[f], f)
+
+  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null }
+  // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
+  // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top)
+  const VIEWS = {
+    'three-quarter': { yaw: 35, pitch: 20, zoom: 1 },
+    front: { yaw: 0, pitch: 3, zoom: 1 },
+    side: { yaw: 90, pitch: 3, zoom: 1 },
+    back: { yaw: 180, pitch: 3, zoom: 1 },
+    top: { yaw: 0, pitch: 88, zoom: 1 },
+    'close-up': { yaw: 30, pitch: 28, zoom: 2.2, rise: 0.78 },
+  }
+  const fill = state => Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) })
+
+  // ---- subjects: built shapes, uploaded part by part, kept while they are in use ----
+  const previous = {}                                  // asset id -> a registry holding its previous version
+  function registryFor(id, version) {
+    if (version !== 'previous') return K.REGISTRY
+    const old = DATA.previous[id]
+    if (!old) throw new Error(id + ' has no previous version yet (one appears when a commit changes it)')
+    if (!previous[id]) { const r = previous[id] = K.makeRegistry(); for (const [f, text] of Object.entries(old.files)) K.runSource(K, text, f, { asset: r.asset, part: r.part, reference: r.reference }) }
+    return previous[id]
+  }
+  const legacy = id => host.legacy.find(l => l.id === id)
+  const kept = new Map()
+  function keep(key, make) {
+    let s = kept.get(key)
+    if (s) { kept.delete(key); kept.set(key, s); return s }
+    s = make(); kept.set(key, s)
+    if (kept.size > 14) { const [k0, old] = kept.entries().next().value; kept.delete(k0); for (const h of Object.values(old.meshes)) host.free(h) }
+    return s
+  }
+  function withMeshes(shape, extra) {
+    const meshes = {}
+    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part) }
+    return Object.assign({ shape, meshes, bounds: shape.bounds(), parts: shape.parts() }, extra)
+  }
+  function subject(state) {
+    const old = legacy(state.asset)
+    if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
+    const reg = registryFor(state.asset, state.version)
+    const values = reg.resolve(state.asset, state.set).plain
+    return keep(JSON.stringify([state.asset, state.version, values]), () => {
+      const b = reg.build(state.asset, values)
+      return withMeshes(b.shape, { values, light: b.light, glow: b.light ? b.light.glow : undefined, def: reg.assets[state.asset] })
+    })
+  }
+  function figure(kind, x) {
+    return keep('man ' + kind + ' ' + x.toFixed(2), () => withMeshes(K.mannequin(kind).move([x, 0, 0]), {}))
+  }
+
+  // ---- what is in the picture, and what the camera frames ----
+  function scene(state) {
+    const s = subject(state), part = state.part && s.parts.includes(state.part) ? state.part : null
+    const items = s.parts.filter(p => !part || p === part || state.show === 'ghost').map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part }))
+    let focus = part ? s.shape.only(part).bounds() : s.bounds
+    if (state.man !== 'none') {
+      // the figure stands beside the asset, a hand's breadth clear of it
+      const fig = figure(state.man, s.bounds.max[0] + 0.42)
+      for (const p of fig.parts) items.push({ mesh: fig.meshes[p], ghost: false })
+      if (!part) focus = { min: focus.min.map((v, k) => Math.min(v, fig.bounds.min[k])), max: focus.max.map((v, k) => Math.max(v, fig.bounds.max[k])) }
+    }
+    return { s, items, focus: Object.assign({}, focus, { size: K.v3sub(focus.max, focus.min), centre: K.v3mid(focus.min, focus.max) }) }
+  }
+  // the camera for a state: far enough back that the subject fits, never nearer than the game's near plane allows
+  function camera(state, focus, aspect) {
+    const v = Object.assign({ pan: [0, 0, 0], zoom: 1 }, state.cam || VIEWS[state.view] || VIEWS['three-quarter'])
+    const def = !state.cam && state.view === 'close-up' && state.closeup ? state.closeup : null
+    if (def) Object.assign(v, def)
+    const R = K.v3len(focus.size) / 2, lens = 0.2
+    const at = K.v3add(def && def.at ? def.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
+    let dist = R * 1.06 / Math.sin(Math.atan(lens * Math.min(1, aspect))) / v.zoom, tanY = lens
+    const least = R + host.nearest
+    if (dist < least) { tanY = lens * dist / least; dist = least }       // a longer lens, not a nearer camera
+    const y = v.yaw * K.DEG, p = v.pitch * K.DEG
+    return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY }
+  }
+
+  // ---- pictures ----
+  // draw one state into the host's canvas. o.focus: frame this box instead (so two subjects share one camera)
+  function frame(state, width, height, o = {}) {
+    const st = fill(state), sc = scene(st)
+    if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
+    const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
+    const cam = game ? 'game' : camera(st, o.focus || sc.focus, width / height)
+    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow,
+      lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
+    return { subject: sc.s, focus: sc.focus, camera: cam, light }
+  }
+  function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+  // a state as a picture of its own (a 2D canvas)
+  function tile(state, w, h, o) {
+    const c = canvasOf(w, h), g = c.getContext('2d')
+    if (state.game) {
+      // the hangar menu's own frame at 16:9, and from it the square round the asset at one picture point per frame point
+      const fw = Math.round(w * 10 / 3), fh = Math.round(fw * 9 / 16), f = frame(state, fw, fh, o)
+      const spot = host.gameSpot(f.light, [0, f.subject.bounds.centre[1], 0], fw / fh)
+      const cx = Math.round((spot.x * .5 + .5) * fw), cy = Math.round((.5 - spot.y * .5) * fh)
+      const x0 = Math.max(0, Math.min(fw - w, cx - w / 2)), y0 = Math.max(0, Math.min(fh - h, cy - h / 2))
+      g.drawImage(host.canvas, x0, y0, w, h, 0, 0, w, h)
+      c.info = Object.assign(f, { frame: [fw, fh], distance: spot.distance })
+    } else { c.info = frame(state, w, h, o); g.drawImage(host.canvas, 0, 0) }
+    return c
+  }
+
+  const INK = '#d9d5c7', PAPER = '#15171a', FONT = '12px "DejaVu Sans Mono", "Liberation Mono", Menlo, Consolas, monospace'
+  function caption(g, text, x, y, w) { g.fillStyle = PAPER; g.fillRect(x, y, w, 18); g.fillStyle = INK; g.font = FONT; g.textBaseline = 'middle'; g.fillText(text, x + 5, y + 9, w - 10) }
+  function describe(state, s) {
+    const b = s.bounds.size, defs = s.def && s.def.settings || {}
+    const set = Object.entries(s.values).filter(([k, v]) => k === 'seed' || (defs[k] && v !== defs[k].default))
+    return [state.asset + (state.part ? '/' + state.part : '') + (state.version === 'previous' ? ' (previous)' : ''), s.shape.triangles + ' triangles',
+      b.map(v => v.toFixed(3)).join(' x ') + ' m (w h d)', set.map(([k, v]) => k + ' ' + v).join(', ')].filter(Boolean).join('   ')
+  }
+  const lightName = id => host.lights.find(l => l.id === id).label
+
+  /* A contact sheet: labelled tiles of one asset or part.
+     o.tile: tile size in points (384 full, 192 small). o.tiles: [{ label, state changes }] to replace the usual nine. */
+  function sheet(state, o = {}) {
+    const st = fill(state), T = o.tile || 384, cols = o.cols || 3
+    const usual = [
+      { label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'side', view: 'side' },
+      { label: 'top', view: 'top' }, { label: 'close-up', view: 'close-up' }, { label: 'beside a 1.74 m figure (bands: eye, elbow, waist, knee)', view: 'three-quarter', man: st.man === 'none' ? 'standing' : st.man },
+      { label: 'silhouette', view: 'three-quarter', mode: 'silhouette' }, { label: 'wireframe', view: 'three-quarter', mode: 'wire' },
+      { label: 'game distance', game: true },
+    ]
+    const tiles = o.tiles || usual, rows = Math.ceil(tiles.length / cols), head = 40
+    const c = canvasOf(cols * T, head + rows * (T + 18)), g = c.getContext('2d')
+    g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
+    let s = null
+    tiles.forEach((t, i) => {
+      const ts = Object.assign({}, st, t), pic = tile(ts, T, T), x = (i % cols) * T, y = head + Math.floor(i / cols) * (T + 18)
+      s = s || pic.info.subject
+      g.drawImage(pic, x, y)
+      caption(g, t.game ? 'game distance: ' + pic.info.distance.toFixed(1) + ' m, the menu frame at ' + pic.info.frame.join('x') + ', 1:1' : t.label, x, y + T, T)
+    })
+    g.fillStyle = INK; g.font = 'bold ' + FONT; g.textBaseline = 'middle'
+    g.fillText(describe(st, s), 6, 12, c.width - 12)
+    g.font = FONT
+    g.fillText(lightName(st.light) + '   film look ' + (st.film ? 'on' : 'off') + '   game ' + DATA.game.commit.slice(0, 7) + '   ' + link(st), 6, 29, c.width - 12)
+    return c
+  }
+
+  /* Two subjects under one camera, side by side, with what differs between the pictures.
+     rows: [{ label, state changes }] (default: three views in the state's light). o.diff false leaves the third column out. */
+  function compare(a, b, o = {}) {
+    const A = fill(a), B = fill(b), T = o.tile || 320, withDiff = o.diff !== false
+    const rows = o.rows || [{ label: 'three-quarter', view: 'three-quarter' }, { label: 'front', view: 'front' }, { label: 'close-up', view: 'close-up' }]
+    const cols = withDiff ? 3 : 2, head = 40, c = canvasOf(cols * T, head + rows.length * (T + 18)), g = c.getContext('2d')
+    g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
+    const sa = scene(A), sb = scene(B)
+    // one camera for both: frame the box that holds the two of them
+    const focus = { min: sa.focus.min.map((v, k) => Math.min(v, sb.focus.min[k])), max: sa.focus.max.map((v, k) => Math.max(v, sb.focus.max[k])) }
+    focus.size = K.v3sub(focus.max, focus.min); focus.centre = K.v3mid(focus.min, focus.max)
+    rows.forEach((r, i) => {
+      const y = head + i * (T + 18), pa = tile(Object.assign({}, A, r), T, T, { focus }), pb = tile(Object.assign({}, B, r), T, T, { focus })
+      g.drawImage(pa, 0, y); g.drawImage(pb, T, y)
+      const what = r.game ? 'game distance, 1:1' : r.label + (r.light ? ', ' + lightName(r.light) : '')
+      caption(g, (o.names ? o.names[0] : 'A') + ': ' + what, 0, y + T, T); caption(g, (o.names ? o.names[1] : 'B') + ': ' + what, T, y + T, T)
+      if (withDiff) {
+        const da = pa.getContext('2d').getImageData(0, 0, T, T), db = pb.getContext('2d').getImageData(0, 0, T, T), out = g.createImageData(T, T)
+        let n = 0
+        for (let k = 0; k < da.data.length; k += 4) {
+          const d = Math.max(Math.abs(da.data[k] - db.data[k]), Math.abs(da.data[k + 1] - db.data[k + 1]), Math.abs(da.data[k + 2] - db.data[k + 2]))
+          if (d > 12) n++
+          out.data[k] = out.data[k + 1] = out.data[k + 2] = Math.min(255, 24 + d * 4); out.data[k + 3] = 255
+        }
+        g.putImageData(out, 2 * T, y)
+        caption(g, 'difference x4: ' + (100 * n / (T * T)).toFixed(1) + '% of the picture changed', 2 * T, y + T, T)
+      }
+    })
+    g.fillStyle = INK; g.font = 'bold ' + FONT; g.textBaseline = 'middle'
+    g.fillText((o.names ? o.names[0] + ': ' : 'A: ') + describe(A, sa.s), 6, 12, c.width - 12)
+    g.fillText((o.names ? o.names[1] + ': ' : 'B: ') + describe(B, sb.s), 6, 29, c.width - 12)
+    return c
+  }
+
+  // ---- numbers from pictures ----
+  const lum = (d, k) => 0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2]
+  const pixels = (state, n, o) => tile(state, n, n, o).getContext('2d').getImageData(0, 0, n, n).data
+  // how bright the asset is in a picture, and the floor round it: mean of the picture's own values (0..255)
+  function look(state, n = 192) {
+    const st = fill(state), lit = pixels(st, n), mask = pixels(Object.assign({}, st, { mode: 'silhouette' }), n)
+    let sum = 0, count = 0, clipped = 0, around = 0, na = 0
+    for (let k = 0; k < lit.length; k += 4) {
+      const v = lum(lit, k)
+      if (mask[k] < 128) { sum += v; count++; if (Math.max(lit[k], lit[k + 1], lit[k + 2]) >= 250) clipped++ } else { around += v; na++ }
+    }
+    return { mean: count ? sum / count : 0, clipped: count ? clipped / count : 0, cover: count / (n * n), around: na ? around / na : 0 }
+  }
+  // how different two states look: the share of the subject's picture points that differ visibly, and by how much
+  function differ(a, b, n = 192) {
+    const A = fill(a), B = fill(b), sa = scene(A), sb = scene(B)
+    const focus = { min: sa.focus.min.map((v, k) => Math.min(v, sb.focus.min[k])), max: sa.focus.max.map((v, k) => Math.max(v, sb.focus.max[k])) }
+    focus.size = K.v3sub(focus.max, focus.min); focus.centre = K.v3mid(focus.min, focus.max)
+    const pa = pixels(A, n, { focus }), pb = pixels(B, n, { focus })
+    const ma = pixels(Object.assign({}, A, { mode: 'silhouette' }), n, { focus }), mb = pixels(Object.assign({}, B, { mode: 'silhouette' }), n, { focus })
+    let inside = 0, changed = 0, total = 0
+    for (let k = 0; k < pa.length; k += 4) {
+      if (ma[k] >= 128 && mb[k] >= 128) continue
+      inside++
+      const d = Math.max(Math.abs(pa[k] - pb[k]), Math.abs(pa[k + 1] - pb[k + 1]), Math.abs(pa[k + 2] - pb[k + 2]))
+      total += d; if (d > 16) changed++
+    }
+    return { changed: inside ? changed / inside : 0, mean: inside ? total / inside : 0 }
+  }
+  // which part is under a point of the picture (nx, ny from -1 to 1; the picture is `aspect` times as wide as high)
+  function pick(state, nx, ny, aspect) {
+    const st = fill(state), sc = scene(st), r = host.ray(camera(st, sc.focus, aspect), nx, ny, aspect)
+    let best = Infinity, hit = null
+    for (const t of sc.s.shape.tris) {
+      const e1 = K.v3sub(t.p[1], t.p[0]), e2 = K.v3sub(t.p[2], t.p[0]), h = K.v3cross(r.dir, e2), a = K.v3dot(e1, h)
+      if (Math.abs(a) < 1e-12) continue
+      const s = K.v3sub(r.from, t.p[0]), u = K.v3dot(s, h) / a, q = K.v3cross(s, e1), v = K.v3dot(r.dir, q) / a, d = K.v3dot(e2, q) / a
+      if (u >= 0 && v >= 0 && u + v <= 1 && d > 0 && d < best) { best = d; hit = t.part }
+    }
+    return hit
+  }
+
+  // ---- links: a state as text, for the address bar and the command line ----
+  const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view' }
+  function link(state) {
+    const st = fill(state), out = []
+    for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
+    if (st.cam) out.push('cam=' + [st.cam.yaw, st.cam.pitch, st.cam.zoom, ...(st.cam.pan || [0, 0, 0])].map(v => +(+v).toFixed(3)).join(','))
+    const set = Object.entries(st.set); if (set.length) out.push('s=' + set.map(([k, v]) => k + ':' + encodeURIComponent(v)).join(';'))
+    return '#' + out.join('&')
+  }
+  function unlink(text) {
+    const st = {}, long = Object.fromEntries(Object.entries(SHORT).map(([k, v]) => [v, k]))
+    for (const kv of text.replace(/^.*#/, '').split('&')) {
+      const i = kv.indexOf('='); if (i < 0) continue
+      const k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1))
+      if (k === 'cam') { const n = v.split(',').map(Number); st.cam = { yaw: n[0], pitch: n[1], zoom: n[2] || 1, pan: [n[3] || 0, n[4] || 0, n[5] || 0] } }
+      else if (k === 's') { st.set = {}; for (const p of kv.slice(i + 1).split(';')) { const j = p.indexOf(':'), val = decodeURIComponent(p.slice(j + 1)); st.set[p.slice(0, j)] = val === 'true' ? true : val === 'false' ? false : isNaN(val) || val === '' ? val : +val } }
+      else if (long[k]) st[long[k]] = long[k] === 'film' || long[k] === 'game' ? v === '1' : v
+    }
+    return st
+  }
+
+  // what there is to look at: for the tree, the command line and the docs
+  function catalogue() {
+    return {
+      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
+      legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
+      lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
+      views: Object.keys(VIEWS), mannequins: Object.keys(K.MANNEQUINS), game: DATA.game, facts: host.facts(),
+    }
+  }
+
+  return { DATA, DEFAULTS, VIEWS, fill, subject, scene, camera, frame, tile, sheet, compare, look, differ, pick, link, unlink, catalogue, legacy,
+    // for the command line: pictures as PNG data
+    png: canvas => canvas.toDataURL('image/png') }
+})()

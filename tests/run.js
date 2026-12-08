@@ -21,7 +21,9 @@ async function run(a) {
     console.log((fails.length ? 'FAILED ' : 'passed ') + name + ': ' + (n - Math.min(n, fails.length)) + '/' + n + ' checks, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s')
     failed += fails.length
   }
-  try { const { labPage } = require('../core/cli/page'); } catch (e) {}
+  // the browser page the picture tests share, if one was opened
+  const page = require.cache[require.resolve('../core/cli/page')]
+  if (page) await page.exports.closePage()
   return failed ? 1 : 0
 }
 module.exports = { run, ORDER }

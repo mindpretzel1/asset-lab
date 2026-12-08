@@ -18,6 +18,8 @@ function generated() { return GENERATED.concat(require('./docs-more').GENERATED)
 
 // ---- the docs check ----
 const SKIP_DIRS = new Set(['.git', 'out', 'node_modules'])
+// names the notes may use although git does not hold them: what the lab writes for itself
+const NOT_COMMITTED = new Set(['out', 'asset-lab.html'])
 function walk(dir, out = []) {
   for (const d of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
     if (!d.isDirectory() || SKIP_DIRS.has(d.name)) continue
@@ -80,7 +82,7 @@ function checkDocs() {
         const name = fn[1].split('.').pop()
         if (!(inGame ? game.names : mine).has(name)) problems.push(file + ' names the function `' + t + '`, which ' + (inGame ? 'the game' : 'this repo') + ' does not declare')
       } else if (t.includes('/') || /\.(js|md|html|txt|json|css|lock)$/.test(t)) {
-        const ok = inGame ? fs.existsSync(path.join(game.dir, t)) : exists(t) || exists(path.join(dir, t)) || SKIP_DIRS.has(t.replace(/\/$/, ''))
+        const ok = inGame ? fs.existsSync(path.join(game.dir, t)) : exists(t) || exists(path.join(dir, t)) || NOT_COMMITTED.has(t.replace(/\/$/, ''))
         if (!ok) problems.push(file + ' names `' + t + '`, which does not exist' + (inGame ? ' in the game' : ''))
       }
     }
