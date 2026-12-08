@@ -50,7 +50,7 @@ const LABUI = (() => {
   function choose(asset, part = null) {
     if (asset === state.asset) return change({ part }, { panel: true, slow: true })
     // a view from the eye is kept only for an asset that has one
-    const to = libraryAsset(asset) || {}, view = V.fill(state).view, back = /^eye/.test(view) && !(view === 'eye-gameplay' ? to.gameplay : to.eye) ? { view: 'three-quarter' } : {}
+    const to = libraryAsset(asset) || {}, view = state.view || '', has = view === 'eye' || view === 'eye-close' ? to.eye : (to.eyes || []).includes(view.slice(4)), back = /^eye/.test(view) && !has ? { view: 'three-quarter' } : {}
     change(Object.assign({ asset, part, set: {}, version: 'current', cam: null, hide: null }, back), { slow: true })
   }
   function fromLink() {
@@ -82,7 +82,9 @@ const LABUI = (() => {
     const a = libraryAsset(state.asset), st = V.fill(state)
     $('title').textContent = a ? a.about + ' · ' + a.status : 'the hangar\'s own prop, from the game'
     $('light').value = st.light; $('film').checked = st.film; $('game').checked = st.game; $('man').value = st.man
-    for (const o of $('view-name').options) if (/^eye/.test(o.value)) o.hidden = o.disabled = !(a && (o.value === 'eye-gameplay' ? a.gameplay : a.eye))
+    for (const o of [...$('view-name').options]) if (o.dataset.eye) o.remove(); else if (/^eye/.test(o.value)) o.hidden = o.disabled = !(a && a.eye)
+    // the asset's own named eyes, after the true one
+    for (const n of (a && a.eyes) || []) { const o = el('option', { value: 'eye-' + n }, n + ': from that eye'); o.dataset.eye = '1'; $('view-name').insertBefore(o, [...$('view-name').options].find(x => x.value === 'eye-close')) }
     $('view-name').value = st.cam ? 'free' : st.view
     for (const b of $('mode').children) b.classList.toggle('on', b.dataset.mode === st.mode)
     $('show').hidden = !st.part
@@ -91,7 +93,7 @@ const LABUI = (() => {
   }
   function buildControls() {
     for (const l of cat.lights) $('light').append(el('option', { value: l.id, title: l.note }, l.label))
-    const named = { eye: 'authentic: the true eye', 'eye-gameplay': 'gameplay: camera moved', 'eye-close': 'from the eye, close on the part' }
+    const named = { eye: 'authentic: the true eye', 'eye-close': 'from the eye, close on the part' }
     for (const v of cat.views.filter(v => v !== 'skin')) $('view-name').append(el('option', { value: v, title: v === 'eye' ? cat.eye.label : '' }, named[v] || v))
     $('view-name').append(el('option', { value: 'free' }, 'turned by hand'))
     $('man').append(el('option', { value: 'none' }, 'none'), ...cat.mannequins.map(k => el('option', { value: k }, (K.MANNEQUINS[k] || { label: 'in the seat, where the asset says' }).label)))
@@ -233,7 +235,7 @@ const LABUI = (() => {
   function checks(a) {
     if (!a) return [el('p', { class: 'dim' }, 'The checks are for library assets.')]
     const def = K.REGISTRY.assets[a.id], results = K.checkShape(V.subject(V.fill(state)).shape, def, K.BUDGETS, K.HERO_BUDGETS)
-    if (a.eye) results.push(K.checkEye(V.eyeReport(Object.assign({}, state, { view: 'eye', cam: null })), def, a.gameplay ? V.eyeReport(Object.assign({}, state, { view: 'eye-gameplay', cam: null })) : null))
+    if (a.eye) results.push(K.checkEye(V.eyeReport(Object.assign({}, state, { view: 'eye', cam: null })), def, a.eyes.map(n => ({ name: n, eye: def.eyes[n], report: V.eyeReport(Object.assign({}, state, { view: 'eye-' + n, cam: null, quick: true })) })), K.PLAY_BUDGET))
     return [
       el('h3', {}, 'Checks, on this seed and these settings'),
       el('table', {}, results.map(r => el('tr', {}, el('td', { class: r.pass ? 'pass' : 'fail' }, r.pass ? 'pass' : 'FAIL'), el('td', {}, el('b', {}, r.check), el('br'), r.summary,

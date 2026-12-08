@@ -32,7 +32,7 @@ part('fixture-bare/block', ({ finish }) => box({ size: [0.4, 0.3, 0.3], bevel: 0
 asset('fixture-cabin', { about: 'a room with a window, seen from inside', status: 'draft', skin: { size: 512, unseen: 0.4 }, rests: false, tier: 'hero',
   settings: { lever: { default: 0, min: -60, max: 60, unit: 'degrees', note: 'how far the lever is pushed over' } },
   poses: [{ name: 'lever left', set: { lever: -60 } }, { name: 'lever right', set: { lever: 60 } }],
-  eye: { at: [0, 0, -0.3], ahead: [0, 0, 1] }, gameplayEye: { right: 0.1, up: 0.05, back: 0.2, fov: 64 },
+  eye: { at: [0, 0, -0.3], ahead: [0, 0, 1] }, eyes: { back: { right: 0.1, up: 0.05, back: 0.2, fov: 64 }, lean: { back: -0.1, near: 0.05, set: { lever: 30 } } },
   sheet: [{ label: 'the post, from the eye', view: 'eye-close', part: 'post', show: 'alone' }, { label: 'without its walls', view: 'three-quarter', hide: ['walls'] }] })
 part('fixture-cabin/walls', () => join([[-0.5, 0, 0, 0.02, 1, 1.2], [0.5, 0, 0, 0.02, 1, 1.2], [0, 0.5, 0, 1, 0.02, 1.2], [0, -0.5, 0, 1, 0.02, 1.2], [0, 0, -0.6, 1, 1, 0.02]]
   .map(([x, y, z, w, h, d]) => box({ size: [w, h, d], at: [x, y, z], colour: colour('#59604f') }))))

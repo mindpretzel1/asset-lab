@@ -6,8 +6,9 @@
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin | 'in-place' (seated where the asset's `sits` says), game: bool,
 //          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out] }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
-// is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-gameplay' is the camera moved
-// to the asset's gameplay eye, through that eye's lens; 'eye-close' looks from the eye at the selected part.
+// is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-<name>' stands at one of the
+// asset's named `eyes`, built with that eye's settings, through its lens and near
+// plane; 'eye-close' looks from the true eye at the selected part.
 // One more thing is not part of what is seen, only of how finely: quick: true paints a small skin, for a picture
 // that must come at once (a slider being dragged). It is never written into a link.
 const LABVIEW = (() => {
@@ -32,7 +33,15 @@ const LABVIEW = (() => {
   const QUICK_SKIN = 256                               // points square: painted in a fraction of a second
   // a sheet a quarter the size each way, and no smaller than that: a big asset's patches must still be whole points
   const quickSkin = def => Math.max(QUICK_SKIN, ((def.skin && def.skin.size) || 0) / 4)
-  const fill = state => Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) })
+  // the named eye a state looks from (its declaration in the asset), or null
+  const eyeName = state => !state.cam && /^eye-/.test(state.view || '') && state.view !== 'eye-close' ? state.view.slice(4) : null
+  const eyeNamed = state => { const n = eyeName(state), def = n && K.REGISTRY.assets[state.asset]; return (def && def.eyes && def.eyes[n]) || null }
+  // a state with every default in: a view from a named eye brings that eye's settings
+  const fill = state => {
+    const st = Object.assign({}, DEFAULTS, state, { set: Object.assign({}, state.set) }), E = eyeNamed(st)
+    if (E) Object.assign(st.set, E.set)
+    return st
+  }
 
   // ---- subjects: built shapes, uploaded part by part, kept while they are in use ----
   const previous = {}                                  // asset id -> a registry holding its previous version
@@ -68,10 +77,12 @@ const LABVIEW = (() => {
     if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
     const reg = registryFor(state.asset, state.version)
     const values = reg.resolve(state.asset, state.set).plain
-    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far]), () => {
-      const b = reg.build(state.asset, values, { far: !!state.far }), def = reg.assets[state.asset]
+    // a composition of its own (a named eye with settings) has its sheet spent for that eye, not for the true one
+    const E = eyeNamed(state), own = E && E.set ? eyeName(state) : null
+    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far, own]), () => {
+      const b = reg.build(state.asset, values, { far: !!state.far }), def = reg.assets[state.asset], from = own && b.eye && b.eye.eyes[own]
       // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
-      const painted = K.paintAsset(def, b, { lens: host.eye, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
+      const painted = K.paintAsset(def, b, { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
       // one that does not stand on the floor is hung so that its lowest point just clears it
       const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
       return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, lift })
@@ -113,13 +124,16 @@ const LABVIEW = (() => {
   }
 
   // the camera of the two views from the asset's eye
-  const fromEye = state => !state.cam && /^eye(-close|-gameplay)?$/.test(state.view)
-  // where a view from the eye looks from, and through what lens: the true eye and the game's lens, or the gameplay eye and its own
+  const fromEye = state => !state.cam && /^eye(-.+)?$/.test(state.view)
+  // the lens of a named eye: the game's, but for what the eye says of its own
+  const lensOf = g => Object.assign({}, host.eye, g.fov ? { tanY: Math.tan(g.fov / 2 * K.DEG) } : {}, g.near ? { near: g.near } : {})
+  // where a view from the eye looks from, and through what lens: the true eye and the game's lens, or a named eye and its own
   function eyeOf(state, e) {
     if (!e) throw new Error(state.asset + ' has no eye: the view from the eye needs  eye: { at, ahead }  in its asset.js')
-    if (state.view !== 'eye-gameplay') return { from: e, lens: host.eye }
-    if (!e.gameplay) throw new Error(state.asset + ' has no gameplay eye: that view needs  gameplayEye: { right, up, back, fov }  in its asset.js')
-    return { from: e.gameplay, lens: Object.assign({}, host.eye, { tanY: Math.tan(e.gameplay.fov / 2 * K.DEG) }) }
+    const name = eyeName(state)
+    if (!name) return { from: e, lens: host.eye }
+    if (!e.eyes[name]) throw new Error(state.asset + ' has no eye named ' + name + ': that view needs  eyes: { ' + name + ': { right, up, back } }  in its asset.js')
+    return { from: e.eyes[name], lens: lensOf(e.eyes[name]) }
   }
   function eyeCamera(state, sc, aspect) {
     const { from: e, lens: L } = eyeOf(state, sc.s.eye)
@@ -197,12 +211,12 @@ const LABVIEW = (() => {
     ]
     const whole = legacy(st.asset) ? null : subject(st), own = whole && !st.part && whole.def.sheet
     const tiles = o.tiles || own || usual, rows = Math.ceil(tiles.length / cols)
-    const wide = !o.tiles && whole && whole.eye && !st.part, play = wide && whole.eye.gameplay, WH = wide ? Math.round(cols * T * 9 / 16) : 0, head = 40 + (wide ? WH + 18 : 0) + (play ? WH + 18 : 0)
+    const wide = !o.tiles && whole && whole.eye && !st.part, named = wide ? Object.keys(whole.eye.eyes) : [], WH = wide ? Math.round(cols * T * 9 / 16) : 0, head = 40 + (wide ? (1 + named.length) * (WH + 18) : 0)
     const c = canvasOf(cols * T, head + rows * (T + 18)), g = c.getContext('2d')
     g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
     let s = whole
     if (wide) { g.drawImage(tile(Object.assign({}, st, { view: 'eye', cam: null }), cols * T, WH), 0, 40); caption(g, 'authentic: from the true eye. ' + host.eye.label, 0, 40 + WH, cols * T) }
-    if (play) { g.drawImage(tile(Object.assign({}, st, { view: 'eye-gameplay', cam: null }), cols * T, WH), 0, 58 + WH); caption(g, 'gameplay: the camera moved for a clear middle, a ' + play.fov + ' degree lens', 0, 58 + 2 * WH, cols * T) }
+    named.forEach((n, k) => { const y = 40 + (k + 1) * (WH + 18); g.drawImage(tile(Object.assign({}, st, { view: 'eye-' + n, cam: null }), cols * T, WH), 0, y); caption(g, n + ': from the eye named so in the asset', 0, y + WH, cols * T) })
     tiles.forEach((t, i) => {
       const ts = Object.assign({}, st, t), pic = tile(ts, T, T), x = (i % cols) * T, y = head + Math.floor(i / cols) * (T + 18)
       s = s || pic.info.subject
@@ -328,10 +342,10 @@ const LABVIEW = (() => {
   // what there is to look at: for the tree, the command line and the docs
   function catalogue() {
     return {
-      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, gameplay: !!(a.eye && a.gameplayEye), settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
+      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, eyes: a.eye ? Object.keys(a.eyes || {}) : [], settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
       lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
-      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-gameplay', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
+      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
     }
   }
 

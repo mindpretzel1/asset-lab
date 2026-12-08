@@ -27,7 +27,7 @@ checks that need pictures; `--verbose` prints the passing ones too.
   hundred pieces has many with the same part name.
 - `eye.js`: for an asset with an eye. `eyeReport()` says how much of the
   game's frame each part fills, where, how much of the frame's middle it
-  blocks, how sharp its sheet is there, and what the camera's near plane
+  covers, how sharp its sheet is there, and what the camera's near plane
   cuts open. `checkEye()` is the check.
 - `run.js`: the command, and the two picture checks.
   - brightness: under the two hangar lights the asset is no darker or
@@ -50,12 +50,19 @@ is held to more:
 An asset with an eye is judged from its eye. The brightness and seeds checks
 look at it from outside in the hangar's light, so they are left out for it.
 
-An asset with a `gameplayEye` is judged from there too, and harder, because
-that is the view played from: nothing may be cut open by the near plane, and
-the middle of the frame (`MIDDLE`, 40% of its width and of its height) must
-be clear for aiming. A part that covers more than 2% of that middle is a
-finding, `middle: <part>`. From the true eye the middle is only reported:
-the true eye is where it is.
+An asset's named `eyes` are judged too, each built with its own settings and
+seen through its own near plane. Nothing may be cut open from any of them
+(`cut in <name>: <part>`). One that `plays` is a view to play from, and is
+held to the openness of the game's own view, which the game plugin measures
+and keeps (`PLAY_BUDGET`): it may cover no more of the frame
+(`open in <name>: frame`) and no more of the frame's middle
+(`open in <name>: middle`; `MIDDLE`, 40% of its width and of its height).
+One with `shares` must give each part named there a share of the frame
+within its range (`share in <name>: <part>`). From the true eye the middle
+is only reported: the true eye is where it is.
+
+`coverReport()` gives the same numbers for a view that is not a shape, from
+a picture of names: the game's own painted interior is measured with it.
 
 ## Deviations
 

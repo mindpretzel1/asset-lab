@@ -203,7 +203,6 @@ Sources:
 
 Deviations, on purpose:
 
-- In the gameplay view the window's ring, the shell round it and the foot of the sight stand in the middle 40% of the frame, which the eye check wants clear. No camera place clears it: the window is 0.40 m of glass 0.6 m away, 16 degrees from middle to edge, and that middle reaches 21 degrees to each side. Over a thousand places were tried; this one clears the middle 20%. docs/round-2/INTEGRATION.md says what would clear more.
 - The panes show on both sides of the shell and of the window ring. That is what a window does; the poke-through check is told so.
 - The barrel jackets pass through the shell without a port cut for them, and the shell shows through their holes there. The recoil adapters stand just inside the wall; the ports' covers outside belong to the turret's exterior, which is not built.
 - The hydraulic unit, the hand cranks, the position indicator, the heated-suit and interphone sockets and the wiring are not built.

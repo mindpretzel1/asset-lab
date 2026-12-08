@@ -117,11 +117,22 @@ module.exports = async t => {
   t.ok('with the wall gone the middle is clear, and a peg at the side does not block it', open.middle.solid < 0.02 && open.middle.clear >= 0.4 && open.parts[0].middle < 0.02, JSON.stringify(open.middle))
   const barred = K.eyeReport(join(box({ size: [0.03, 2, 0.02], at: [0.1, 0, 0.9] }).named('bar'), box({ size: [0.1, 0.1, 0.1], at: [0.3, 0, 0.6] }).named('peg')), eyeAt, lens)
   t.ok('a bar across the middle blocks a share of it', barred.middle.solid > 0.03 && barred.middle.solid < 0.2 && barred.middle.clear < 0.3, JSON.stringify(barred.middle))
-  t.ok('the check holds the gameplay view to a clear middle, and only that view', K.checkEye(barred, {}).pass && keys(K.checkEye(open, {}, barred)) === 'middle: bar' && K.checkEye(barred, {}, open).pass)
-  t.ok('  a deviation that names the part allows it', K.checkEye(open, { reference: { deviations: [{ what: 'a window bar', allows: ['middle: bar'] }] } }, barred).pass)
-  t.ok('  an allowance for a part that is not in the middle has gone stale', keys(K.checkEye(open, { reference: { deviations: [{ what: 'x', allows: ['middle: bar'] }] } }, open)) === 'stale: middle: bar')
-  t.ok('  and the shape checks leave the eye\'s allowances to the eye check', !K.checkShape(room, { rests: false, reference: { deviations: [{ what: 'x', allows: ['middle: bar'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
-  t.ok('  and nothing may be cut open in the gameplay view either', keys(K.checkEye(open, {}, tooNear)).includes('cut in gameplay: grip'))
+  // named eyes: nothing cut open from any; one that plays is held to the game's own openness; shares of the frame
+  const view = (report, eye = {}) => [{ name: 'lean', eye, report }], game = { solid: barred.solid + 0.01, middle: barred.middle.solid + 0.01 }, plays = { plays: true }
+  t.ok('a named eye that does not play is held to no openness', K.checkEye(open, {}, view(rep), game).pass)
+  t.ok('one that plays may cover no more of the frame or of its middle than the game\'s own view', keys(K.checkEye(open, {}, view(rep, plays), game)) === 'open in lean: frame; open in lean: middle' && K.checkEye(open, {}, view(barred, plays), game).pass)
+  t.ok('  the middle alone can fail it', keys(K.checkEye(open, {}, view(barred, plays), { solid: 1, middle: barred.middle.solid - 0.01 })) === 'open in lean: middle')
+  t.ok('  and with no game to give the budget it cannot be judged', keys(K.checkEye(open, {}, view(barred, plays))) === 'open in lean: budget')
+  t.ok('  a deviation that names the finding allows it', K.checkEye(open, { reference: { deviations: [{ what: 'a window bar', allows: ['open in lean: middle'] }] } }, view(barred, plays), { solid: 1, middle: 0 }).pass)
+  t.ok('  an allowance for something not found has gone stale', keys(K.checkEye(open, { reference: { deviations: [{ what: 'x', allows: ['open in lean: middle'] }] } }, view(barred, plays), game)) === 'stale: open in lean: middle')
+  t.ok('  and the shape checks leave the eye\'s allowances to the eye check', !K.checkShape(room, { rests: false, reference: { deviations: [{ what: 'x', allows: ['open in lean: middle', 'share in lean: bar', 'cut in lean: grip'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
+  t.ok('nothing may be cut open from a named eye either', keys(K.checkEye(open, {}, view(tooNear))).includes('cut in lean: grip'))
+  const barShare = barred.parts.find(p => p.part === 'bar').share
+  t.ok('a part is held to its share of the frame from a named eye', K.checkEye(open, {}, view(barred, { shares: { bar: [barShare - 0.01, barShare + 0.01] } })).pass
+    && keys(K.checkEye(open, {}, view(barred, { shares: { bar: [barShare + 0.01, 1] } }))) === 'share in lean: bar' && keys(K.checkEye(open, {}, view(barred, { shares: { gone: [0.01, 1] } }))) === 'share in lean: gone')
+  // the same numbers for a view that is not a shape: a picture of names
+  const cover = K.coverReport(10, 10, k => k < 20 ? 'top' : k === 55 ? 'dot' : null)
+  t.ok('a picture of names gives the same report', cover.solid === 0.21 && cover.parts[0].part === 'top' && cover.parts[0].share === 0.2 && cover.parts[0].middle === 0 && cover.middle.solid === 1 / 16 && cover.parts[1].middle === 1 / 16, JSON.stringify(cover))
   const painted = size => { const p = K.paintSkin(room, [], { size }); return K.eyeReport(p.shape, eyeAt, lens, { sheet: size }) }
   t.ok('a coarse sheet is soft, a fine one sharp', painted(128).soft > 0.9 && painted(128).parts[0].points > painted(1024).parts[0].points * 6, painted(128).parts[0].points + ' ' + painted(1024).parts[0].points)
   t.ok('  and softness fails a hero asset only', keys(K.checkEye(painted(128), { tier: 'hero' })) === 'soft' && K.checkEye(painted(128), {}).pass)

@@ -441,3 +441,35 @@ The 58 degree lens of the game is kept: a wider one makes the window
 smaller in the frame (62 degrees: 46% blocked). What would clear more is in
 `docs/round-2/INTEGRATION.md`; each is a decision for the game.
 
+
+### 2026-12-08: Named eyes replace the gameplay eye
+
+The turret is to have two compositions, like a real gunner: riding in the
+ball, then face to the sight when fighters come. So an asset no longer has
+one `gameplayEye` but any number of named `eyes`. Each is given from the
+true eye (right, up, back) and may bring settings the asset is built with
+for that view, a near plane of its own, and a lens. The viewer's view is
+`eye-<name>`; the sheet has a row for each; `node lab.js inplay` shows the
+game as it is beside each of them.
+
+A near plane of its own is honest only where the interior is drawn apart
+from the world: into a picture, or in a pass of its own. Both are what
+`docs/round-3/INTEGRATION.md` proposes.
+
+### 2026-12-08: The game's own view is the budget for a view to play from
+
+Replaces "the middle of the frame must be clear in the gameplay view". That
+rule could not be met by the real ball, and it was the wrong measure: the
+game's own painted view is not clear in the middle either (the sight's
+frame is there), yet it plays well.
+
+The lab now measures what the game's own view covers, in the game itself:
+the two pictures its interior is painted into, and whatever of the frame
+changes when its gun mesh is left out. It covers 29.3% of the frame and 3.1%
+of its middle (window ring 10.2%, ribs and placards 6.6%, knees 6.5%, guns
+4.0%, sight 1.1%, shell 0.8%). `node lab.js budget` writes that to
+`plugins/forty-below/play-budget.js`; the plugin test measures again.
+
+An eye that `plays` may cover no more of the frame and no more of its
+middle. An eye may also hold parts to a share of the frame (`shares`). The
+per-part middle rule is gone; the middle is still reported for every eye.

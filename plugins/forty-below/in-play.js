@@ -14,26 +14,34 @@ const LAB_PLAY = (() => {
     for (const m of now.meshes) m.glass ? drawGlass(m.mesh, M) : drawMesh(m.mesh, M)
   }
   // SCN.opaque is a const object's field: the filter above replaces the list the scene pass reads
-  function clear() { if (now) { for (const m of now.meshes) gl.deleteVertexArray(m.mesh.vao); if (now.tex) gl.deleteTexture(now.tex) } now = null; window.__noint = 0; FX.ring = RING }
+  function clear() { if (now) { for (const m of now.meshes) gl.deleteVertexArray(m.mesh.vao); if (now.tex) gl.deleteTexture(now.tex) } now = null; window.__noint = 0; FX.ring = RING; CAM.near = NEAR }
   /* Put an asset in the turret. o: { set: settings, skin: sheet size, painting: keep the game's painted interior over
-     it, guns: keep the game's own gun mesh, gameplay: the camera stands at the asset's gameplay eye, not its true
-     one (the lens stays the game's: the game has one lens) }. -> what was built */
+     it, guns: keep the game's own gun mesh, eye: the name of one of the asset's `eyes` to stand at, not the true one.
+     A named eye brings its own settings and near plane; its lens must be the game's (the game has one lens).
+     -> what was built, and what that eye sees of it (eyeReport() in core/checks/eye.js) */
   function put(id, o = {}) {
     clear()
-    const b = LAB.buildAsset(id, o.set || {}), def = LAB.REGISTRY.assets[id]
+    const def = LAB.REGISTRY.assets[id], E = o.eye ? (def.eyes || {})[o.eye] : null
+    if (o.eye && !E) throw new Error(id + ' has no eye named ' + o.eye)
+    const b = LAB.buildAsset(id, Object.assign({}, o.set, E && E.set))
     if (!b.eye) throw new Error(id + ' has no eye: it cannot be put in the turret')
-    if (o.gameplay && !b.eye.gameplay) throw new Error(id + ' has no gameplay eye')
-    if (o.gameplay && Math.abs(b.eye.gameplay.fov * DEG - FOVY) > 0.01) throw new Error(id + ': its gameplay eye has a ' + b.eye.gameplay.fov + ' degree lens, and the game has only its own')
-    const painted = LAB.paintAsset(def, b, { lens: { tanY: Math.tan(FOVY / 2), aspect: 16 / 9, near: NEAR }, size: o.skin })
+    const from = o.eye ? b.eye.eyes[o.eye] : b.eye
+    if (from.fov && Math.abs(from.fov * DEG - FOVY) > 0.01) throw new Error(id + ': its ' + o.eye + ' eye has a ' + from.fov + ' degree lens, and the game has only its own')
+    const lens = { tanY: Math.tan(FOVY / 2), aspect: 16 / 9, near: from.near || NEAR }
+    const painted = LAB.paintAsset(def, b, { lens, size: o.skin, from })
     const tex = painted.skin ? labSheet(painted.skin) : null, meshes = []
     for (const p of painted.shape.parts()) {
       const part = painted.shape.only(p)
       meshes.push({ mesh: mkMesh({ d: labPack(part, tex) }, tex), glass: part.tris.every(t => t.mat === 'glass') })
     }
-    now = { meshes, tex, eye: (o.gameplay ? b.eye.gameplay : b.eye).at, keepGuns: !!o.guns }
+    now = { meshes, tex, eye: from.at, keepGuns: !!o.guns }
     // without the painting, its round window goes too: the last pass treats everything inside FX.ring as that glass
     window.__noint = o.painting ? 0 : 1; FX.ring = o.painting ? RING : 3
-    return { triangles: painted.shape.triangles, parts: painted.shape.parts(), sheet: painted.skin ? painted.skin.size : 0 }
+    // the game reads its near plane each frame: a named eye may bring a nearer one. Put back by clear().
+    CAM.near = lens.near
+    const r = LAB.eyeReport(painted.shape, from, lens, { sheet: painted.skin ? painted.skin.size : 0 })
+    return { triangles: painted.shape.triangles, parts: painted.shape.parts(), sheet: painted.skin ? painted.skin.size : 0,
+      sees: { solid: r.solid, middle: r.middle, parts: r.parts.map(p => ({ part: p.part, share: p.share, middle: p.middle })) } }
   }
   return { put, clear }
 })()

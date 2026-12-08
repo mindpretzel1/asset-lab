@@ -36,9 +36,10 @@ module.exports = {
   // the elements the game's renderer looks for when it starts
   stage: 'stage.html',
   // joined into the lab's own scope (Node and page): what asset files and checks may use
-  scope: ['plugins/forty-below/materials.js', 'plugins/forty-below/budgets.js'],
+  scope: ['plugins/forty-below/materials.js', 'plugins/forty-below/budgets.js', 'plugins/forty-below/play-budget.js'],
   // run in the page after the game's files, in the game's scope
   // the game itself in play, for before and after: the module that opens it, and the files a picture of it depends on
-  play: { module: 'plugins/forty-below/play.js', files: ['plugins/forty-below/play.js', 'plugins/forty-below/in-play.js', 'plugins/forty-below/pack.js'] },
+  // budget: where what the game's own view covers is kept (written by  node lab.js budget)
+  play: { module: 'plugins/forty-below/play.js', budget: 'plugins/forty-below/play-budget.js', files: ['plugins/forty-below/play.js', 'plugins/forty-below/in-play.js', 'plugins/forty-below/pack.js'] },
   page: ['plugins/forty-below/pack.js', 'plugins/forty-below/adapter.js', 'plugins/forty-below/lights.js', 'plugins/forty-below/legacy.js'],
 }

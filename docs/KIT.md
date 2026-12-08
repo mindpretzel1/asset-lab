@@ -317,11 +317,12 @@ part of which that eye sees is painted at `unseen` of the fineness of the rest.
 -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
 pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
 
-### `paintAsset(def, built, { lens = null, size } = {})`
+### `paintAsset(def, built, { lens = null, size, from = null } = {})`
 
 An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
 or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
 plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
+from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
 -> { shape, skin } (skin: null if the asset has none)
 
 ## core/kit/registry.js
@@ -349,10 +350,13 @@ More that an asset may declare:
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
                  game's own lens. May be a function of the settings.
-  gameplayEye: { right, up, back, fov }   a second place to look from, for playing rather than for truth:
-                 metres to the right of the true eye, above it and behind it (minus: ahead), looking the same
-                 way, through a lens `fov` degrees high. The viewer's 'eye-gameplay' view stands there, and the
-                 eye check holds it to a clear middle. May be a function of the settings.
+  eyes: { name: { right, up, back, fov, near, set, plays, shares } }   other places to look from, by name:
+                 a composition of the same asset for some moment of its use. right, up, back: metres to the
+                 right of the true eye, above it and behind it (minus: ahead); it looks the same way. fov: its
+                 lens, degrees high (default: the game's). near: its own near plane, metres (default: the
+                 game's), for a view drawn into a picture or in a pass of its own. set: settings it is built
+                 with. plays: true: it is one to play from, held to the openness of the game's own view.
+                 shares: { part: [least, most] } of the frame. The viewer's view 'eye-<name>' stands there.
   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
@@ -490,11 +494,20 @@ eye: { at, ahead }. lens: { tanY, aspect, near }, the game's (the plugin has it)
      that is through glass, soft: the share of what is solid whose sheet is coarser than SOFT,
      cut: [{ part, share }] what the near plane cuts open }
 
-### `checkEye(report, def, play)`
+### `coverReport(W, H, at)`
 
-The check: nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp enough.
-play: the same report from the asset's gameplay eye, if it has one. That view is the one played from, so it is
-held to more: nothing cut open there either, and the middle of the frame clear for aiming.
+How much of a frame is covered, from a picture of our own: W by H points, and at(k) -> the name of what covers
+point k, or null where one looks out. The numbers eyeReport() gives, for a view that is not a shape: the game's
+own painted interior.
+-> { parts: [{ part, share, middle }], solid, out, middle: { share, solid, clear } }
+
+### `checkEye(report, def, views = [], budget = null)`
+
+The check: from the true eye nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp
+enough. views: the asset's named eyes, each { name, eye: as the asset declares it, report: eyeReport() from
+there }. Nothing may be cut open from any of them. One that `plays` is held to the game's own openness, budget:
+{ solid, middle } (the shares of the frame and of its middle that the game's own view covers): it must cover no
+more of either. One with `shares` must give each part named there a share of the frame within its range.
 
 ## plugins/forty-below/budgets.js
 

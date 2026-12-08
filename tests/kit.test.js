@@ -294,11 +294,12 @@ module.exports = async t => {
     r.asset('a', { settings: { w: { default: 1, min: 0, max: 3, note: 'width' } }, layout: { wall: 0.1, w: 9 }, eye: ({ wall }) => ({ at: [0, wall, 0] }) })
     r.part('a/b', ({ w, wall }) => K.box({ size: [w, wall, 1] }))
     const b = r.build('a', { w: 2 }), s = b.shape.bounds().size
-    // a gameplay eye is given from the true eye: to its right, above it, behind it; it looks the same way
-    r.asset('g', { settings: {}, eye: { at: [1, 2, 3], ahead: [0, 0, 2] }, gameplayEye: { right: 0.1, up: -0.2, back: 0.3, fov: 64 } })
+    // a named eye is given from the true eye: to its right, above it, behind it; it looks the same way
+    r.asset('g', { settings: {}, eye: { at: [1, 2, 3], ahead: [0, 0, 2] }, eyes: { back: { right: 0.1, up: -0.2, back: 0.3, fov: 64 }, lean: { back: -0.1, near: 0.05 } } })
     r.part('g/b', () => K.box({ size: [1, 1, 1] }))
-    const g = r.build('g').eye.gameplay
-    t.ok('a gameplay eye stands off from the true eye in the eye\'s own frame', g.at.map(v => v.toFixed(3)).join() === '1.100,1.800,2.700' && g.ahead.join() === '0,0,1' && g.fov === 64 && b.eye.gameplay === null, JSON.stringify(g))
+    const g = r.build('g').eye.eyes.back, l = r.build('g').eye.eyes.lean
+    t.ok('a named eye stands off from the true eye in the eye\'s own frame', g.at.map(v => v.toFixed(3)).join() === '1.100,1.800,2.700' && g.ahead.join() === '0,0,1' && g.fov === 64 && g.near === null && Object.keys(b.eye.eyes).length === 0, JSON.stringify(g))
+    t.ok('  and may bring a near plane of its own', l.at.map(v => v.toFixed(3)).join() === '1.000,2.000,3.100' && l.near === 0.05 && l.fov === null, JSON.stringify(l))
     t.ok('a layout reaches every part and the eye, and a setting of the same name wins', Math.abs(s[1] - 0.1) < 1e-9 && s[0] === 2 && b.eye.at[1] === 0.1 && !('wall' in b.values), JSON.stringify(s))
   }
   {
