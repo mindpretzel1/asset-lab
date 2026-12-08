@@ -37,28 +37,32 @@ part('turret-interior/sight fittings', () => {
 })
 
 // The glass itself: a plate leaning back at 45 degrees, its top away from the gunner. A part of its own, so that
-// the game can draw it as glazing. The stage set stands it elsewhere and nearly upright (`glass` of the composition:
+// the game can draw it as glazing. A combat view stands it elsewhere and nearly upright (`glass` of the composition:
 // how far ahead of its true place, to the right of it and above it, its lean, its length).
 const GLASS_WIDE = 0.078, GLASS_AT = [SIGHT_LINE, -0.016, SIGHT_BACK + 0.079]          // its width, and its middle as built
 part('turret-interior/sight glass', ({ composition: { glass } }) => box({ size: [GLASS_WIDE, glass.long, 0.004], at: [0, 0, 0], colour: colour('#b4beb8'), material: 'glass' })
   .turn({ x: glass.lean }).move(v3add(GLASS_AT, [glass.right, glass.up, glass.ahead])))
 
-// What holds the glass in the stage set, where the sight's case and head are not drawn: a thin frame up its two
-// sides, a cradle under it, and a stem down to the window ring. On the stem, a ring: the game draws its azimuth
-// card there, and gives it a ring to live in; the real K-4 has none.
-// Sizes are the game's, not the K-4's: the glass, the cradle and the ring stand where the game's own painted
-// sight has them in the frame (game:src/ui/interior.js), so that its reticle and its card need not move.
-part('turret-interior/reflector', ({ radius, wall, composition: { windowRing, glass } }) => {
+// The sight of a combat view, where the K-4's case and head are not drawn: a small reflector sight on an arm from
+// the foot of the round window's ring. From the top down: the glass in a frame, a rail under it, a ring, the arm.
+// The ring is invented: the game draws its azimuth card there and gives it a ring to live in; the real K-4 has none.
+// The glass and the ring stand where the game's own painted sight has them in the frame (game:src/ui/interior.js),
+// so that its reticle and its card need not move.
+part('turret-interior/combat sight', ({ radius, wall, composition: { windowRing, windowGlass, glass } }) => {
   const dark = { colour: colour('#1b1d1c'), material: 'painted aluminium' }, x = GLASS_AT[0] + glass.right, y = GLASS_AT[1] + glass.up, z = GLASS_AT[2] + glass.ahead
   // the plate's edges: beside the sight line, and how far above and behind its middle its top edge is
-  const half = GLASS_WIDE / 2 + 0.0012, up = glass.long / 2 * Math.cos(glass.lean * DEG), back = glass.long / 2 * Math.sin(glass.lean * DEG)
-  const edge = s => rod({ path: [[x + s * half, y - up, z - back], [x + s * half, y + up, z + back]], radius: 0.0008, sides: 5, ...dark })
-  const cradle = box({ size: [GLASS_WIDE + 0.004, 0.0025, 0.004], at: [x, y - up - 0.002, z - back], ...dark })
+  const half = GLASS_WIDE / 2 + 0.002, up = glass.long / 2 * Math.cos(glass.lean * DEG), back = glass.long / 2 * Math.sin(glass.lean * DEG)
+  const side = s => rod({ path: [[x + s * half, y - up - 0.003, z - back], [x + s * half, y + up, z + back]], radius: 0.0011, sides: 6, ...dark })
+  const top = rod({ path: [[x - half, y + up, z + back], [x + half, y + up, z + back]], radius: 0.0011, sides: 6, ...dark })
+  const rail = box({ size: [GLASS_WIDE + 0.008, 0.0035, 0.009], at: [x, y - up - 0.004, z - back], bevel: 0.001, ...dark })
   // the ring for the azimuth card: its middle 0.58 of the frame's half height below the sight line, 0.2 of it in radius, as the game has it
-  const cardY = y - 0.0925, card = lathe({ profile: [[0.032, -0.004], [0.0352, -0.004], [0.0352, 0.004], [0.032, 0.004], [0.032, -0.004]], sides: 28, open: true, ...dark }).turn({ x: 90 }).move([x, cardY, z])
-  const neck = rod({ path: [[x, y - up - 0.003, z - back], [x, cardY + 0.034, z]], radius: 0.0025, sides: 6, ...dark })
-  // the stem: from under the card's ring down and forward to the foot of the window ring
-  const footZ = Math.sqrt((radius - wall) ** 2 - windowRing ** 2) + 0.004
-  const stem = rod({ path: [[x, cardY - 0.034, z], [x, -0.19, z + 0.03], [x, -(windowRing - 0.006), footZ]], radius: 0.0055, sides: 6, ...dark })
-  return join(edge(-1), edge(1), cradle, card, neck, stem)
+  const cardY = y - 0.0925, ringZ = z - back
+  const card = lathe({ profile: [[0.032, -0.005], [0.036, -0.005], [0.036, 0.005], [0.032, 0.005], [0.032, -0.005]], sides: 32, open: true, ...dark }).turn({ x: 90 }).move([x, cardY, ringZ])
+  // the rail stands on the ring by a short block
+  const railFoot = y - up - 0.0057, ringTop = cardY + 0.034
+  const neck = box({ size: [0.022, railFoot - ringTop + 0.004, 0.007], at: [x, (railFoot + ringTop) / 2, ringZ], ...dark })
+  // the arm: a flat bar from under the ring, forward to the foot of the window's ring
+  const foot = [x, -(windowGlass + 0.002), Math.sqrt((radius - wall) ** 2 - windowRing ** 2) - 0.006]
+  const arm = rod({ path: [[x, cardY - 0.034, ringZ], [x, cardY - 0.05, ringZ + 0.03], foot], section: [0.012, 0.018], across: [1, 0, 0], bends: 1, ...dark })
+  return join(side(-1), side(1), top, rail, card, neck, arm)
 })

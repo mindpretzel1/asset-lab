@@ -26,7 +26,8 @@
 //                  right of the true eye, above it and behind it (minus: ahead); it looks the same way. fov: its
 //                  lens, degrees high (default: the game's). near: its own near plane, metres (default: the
 //                  game's), for a view drawn into a picture or in a pass of its own. set: settings it is built
-//                  with. plays: true: it is one to play from, held to the openness of the game's own view.
+//                  with. plays: true: it is one to play from, held to the openness of the game's own view;
+//                  plays: 0.35: one to play from that may cover this share of the frame instead.
 //                  shares: { part: [least, most] } of the frame. The viewer's view 'eye-<name>' stands there.
 //   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
 //                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.

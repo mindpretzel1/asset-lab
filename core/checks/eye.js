@@ -97,8 +97,10 @@ function checkEye(report, def, views = [], budget = null) {
   for (const { name, eye, report: r } of views) {
     for (const c of r.cut) findings.push({ key: 'cut in ' + name + ': ' + c.part, text: 'from the ' + name + ' eye ' + c.part + ' comes nearer than its camera draws: it is cut open over ' + pc(c.share) + ' of the frame' })
     if (eye.plays && !budget) findings.push({ key: 'open in ' + name + ': budget', text: 'the ' + name + ' eye is one to play from, and no game plugin gives a budget to hold it to' })
-    if (eye.plays && budget && r.solid > budget.solid)
-      findings.push({ key: 'open in ' + name + ': frame', text: 'from the ' + name + ' eye ' + pc(r.solid) + ' of the frame is covered; the game\'s own view covers ' + pc(budget.solid) + ', and a view to play from must be at least as open' })
+    // an eye may be given its own most (plays: 0.35): then it is held to that, not to what the game's own view covers
+    const most = typeof eye.plays === 'number' ? eye.plays : budget ? budget.solid : 0
+    if (eye.plays && budget && r.solid > most)
+      findings.push({ key: 'open in ' + name + ': frame', text: 'from the ' + name + ' eye ' + pc(r.solid) + ' of the frame is covered; ' + (most === budget.solid ? 'the game\'s own view covers ' + pc(most) + ', and a view to play from must be at least as open' : 'it may cover ' + pc(most) + ' at most (the game\'s own view covers ' + pc(budget.solid) + ')') })
     if (eye.plays && budget && r.middle.solid > budget.middle)
       findings.push({ key: 'open in ' + name + ': middle', text: 'from the ' + name + ' eye ' + pc(r.middle.solid) + ' of the middle ' + pc(MIDDLE) + ' of the frame is covered (' + blockers(r) + '); the game\'s own view covers ' + pc(budget.middle) + ' of it' })
     for (const [part, [least, most]] of Object.entries(eye.shares || {})) {
