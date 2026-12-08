@@ -411,3 +411,33 @@ close-up view, where the guns differ over 2%. The phosphate finish also had
 nothing under it, so chips and scrapes showed nothing: it now wears to bare
 steel, as these guns do.
 
+### 2026-12-08: Two eyes: authentic and gameplay
+
+From the gunner's true eye the interior is too crowded to play from: the
+sight's case and head fill the middle of the frame. The interior stays
+true; what moves is the camera. An asset may declare a `gameplayEye`
+beside its `eye`: an offset from the true eye and a lens. The viewer shows
+both (`eye`, the authentic view, and `eye-gameplay`), the sheet starts with
+both, and `node lab.js inplay` sets the game's painting, authentic and
+gameplay side by side.
+
+The gameplay eye looks the same way as the true one, so the guns' aim stays
+where it was in the frame. It is given relative to the true eye, so it
+turns with the ball.
+
+### 2026-12-08: The middle of the frame must be clear in the gameplay view
+
+The eye report now says how much of the frame each part covers and how
+much of its middle: the middle 40% of its width and of its height, a
+starting figure. The check holds the gameplay view to it (a part over 2% of
+the middle is a finding) and only reports it for the true eye, which cannot
+be moved.
+
+The turret interior does not meet it, and no camera place does: its round
+window is 16 degrees from middle to edge, and that middle reaches 21. The
+finding is allowed by a named deviation that says so, and the check prints
+the numbers every time (40% of the middle blocked, the middle 20% clear).
+The 58 degree lens of the game is kept: a wider one makes the window
+smaller in the frame (62 degrees: 46% blocked). What would clear more is in
+`docs/round-2/INTEGRATION.md`; each is a decision for the game.
+

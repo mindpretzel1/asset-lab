@@ -87,14 +87,19 @@ function buildPage(a) {
 // there, and what the near plane cuts.
 async function eye(a) {
   const { labPage } = require('./page')
-  const lab = await labPage(), st = stateOf(a), r = await lab.run((V, st) => V.eyeReport(st), st), pc = v => (v * 100).toFixed(1).padStart(5) + '%'
+  const lab = await labPage(), st = stateOf(a), pc = v => (v * 100).toFixed(1).padStart(5) + '%'
   const where = b => { const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; return (b[2] - b[0] > 0.8 && b[3] - b[1] > 0.8 ? 'all over' : (y < 0.33 ? 'top' : y > 0.67 ? 'bottom' : 'middle') + ' ' + (x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'centre')) }
-  console.log(st.asset + ' from its eye: solid over ' + pc(r.solid).trim() + ' of the frame, looks out over ' + pc(r.out).trim() + ' (' + pc(r.glazed).trim() + ' of that through glass)'
-    + (r.soft === null ? '' : '; ' + pc(1 - r.soft).trim() + ' of what is seen is sharp at 1080 high'))
-  console.log('part'.padEnd(22) + ' frame  nearest  where         screen points to one of the sheet')
-  for (const p of r.parts.slice(0, a.all ? 999 : 16)) console.log(p.part.padEnd(22) + pc(p.share) + '  ' + p.nearest.toFixed(2) + ' m   ' + where(p.box).padEnd(14) + (p.points === null ? '' : p.points.toFixed(1)))
-  if (r.parts.length > 16 && !a.all) console.log('... and ' + (r.parts.length - 16) + ' smaller parts (--all)')
-  for (const c of r.cut) console.log('cut by the near plane: ' + c.part + ' over ' + pc(c.share).trim() + ' of the frame')
+  const views = [['eye', 'its eye (authentic)']].concat(loadLab().REGISTRY.assets[st.asset].gameplayEye ? [['eye-gameplay', 'its gameplay eye']] : [])
+  for (const [view, name] of views) {
+    const r = await lab.run((V, st) => V.eyeReport(st), Object.assign({}, st, { view }))
+    console.log(st.asset + ' from ' + name + ': solid over ' + pc(r.solid).trim() + ' of the frame, looks out over ' + pc(r.out).trim() + ' (' + pc(r.glazed).trim() + ' of that through glass)'
+      + (r.soft === null ? '' : '; ' + pc(1 - r.soft).trim() + ' of what is seen is sharp at 1080 high'))
+    console.log('the middle ' + pc(r.middle.share).trim() + ' of the frame is ' + pc(r.middle.solid).trim() + ' blocked; the middle ' + pc(r.middle.clear).trim() + ' is clear')
+    console.log('part'.padEnd(22) + ' frame  middle  nearest  where         screen points to one of the sheet')
+    for (const p of r.parts.slice(0, a.all ? 999 : 16)) console.log(p.part.padEnd(22) + pc(p.share) + '  ' + pc(p.middle) + '  ' + p.nearest.toFixed(2) + ' m   ' + where(p.box).padEnd(14) + (p.points === null ? '' : p.points.toFixed(1)))
+    if (r.parts.length > 16 && !a.all) console.log('... and ' + (r.parts.length - 16) + ' smaller parts (--all)')
+    for (const c of r.cut) console.log('cut by the near plane: ' + c.part + ' over ' + pc(c.share).trim() + ' of the frame')
+  }
   await lab.close()
   return 0
 }
@@ -113,11 +118,14 @@ async function inplay(a) {
     const play = await require(path.join(ROOT, p.play.module)).playPage(o)
     try {
       const before = await play.shot(), built = await play.put(st.asset, opt), after = await play.shot()
+      // an asset with a gameplay eye is shown from there too: the game's painting, the true eye, the eye to play from
+      const second = loadLab().REGISTRY.assets[st.asset].gameplayEye ? (await play.put(st.asset, Object.assign({ gameplay: true }, opt)), await play.shot()) : null
       if (play.errors.length) throw new Error('the game\'s page reported: ' + play.errors.join('; '))
       const i = play.info
       const head = st.asset + ' in play: ' + built.triangles + ' triangles' + (built.sheet ? ', a ' + built.sheet + ' point sheet' : '') + '   mission ' + (o.mission + 1) + ' at ' + i.time + ' s, turret ' + i.az + ' round, ' + i.el + ' up   lens ' + i.fovY + ' degrees, near ' + i.near + ' m   game ' + p.gameCommit().slice(0, 7)
-      const r = await play.page.evaluate(sideBySide, [['data:image/png;base64,' + before.toString('base64'), 'data:image/png;base64,' + after.toString('base64')],
-        ['the game as it is', 'with ' + st.asset + (opt.painting ? ', under the painted interior' : ' in place of the painted interior') + (opt.guns ? ', the game\'s guns kept' : '')], head])
+      const how = (opt.painting ? ', under the painted interior' : ' in place of the painted interior') + (opt.guns ? ', the game\'s guns kept' : '')
+      const r = await play.page.evaluate(sideBySide, [[before, after].concat(second || []).map(b => 'data:image/png;base64,' + b.toString('base64')),
+        ['the game as it is'].concat(second ? ['authentic: ' + st.asset + ' from the true eye', 'gameplay: the same, the camera moved for a clear middle'] : ['with ' + st.asset + how]), head])
       said = r.changed
       return r.png
     } finally { await play.close() }

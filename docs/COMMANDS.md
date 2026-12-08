@@ -9,8 +9,8 @@ Run from the repo root. Output is one line when something passes and details onl
 | `node lab.js list` | the assets: status, parts, triangles, size |
 | `node lab.js render <asset>[/<part>] [--light L] [--no-film] [--set k=v,k=v] [--seed n] [--small] [--link "#..."]` | a labelled contact sheet in out/sheets/ |
 | `node lab.js compare <asset> [--with <other asset or hangar prop>] [--light L] [--small]` | side by side with the previous version (or another asset) and a difference image, in out/compare/ |
-| `node lab.js eye <asset> [--set k=v] [--all]` | what the asset's eye sees through the game's lens, in numbers: each part's share of the frame, how sharp, what the near plane cuts |
-| `node lab.js inplay <asset> [--mission n] [--seconds s] [--az deg] [--el deg] [--set k=v] [--with-painting] [--with-guns] [--small]` | the game's own frame in play, and the same moment with the asset at the gunner's eye, in out/inplay/ |
+| `node lab.js eye <asset> [--set k=v] [--all]` | what the asset's eye sees through the game's lens, in numbers: each part's share of the frame and of its middle, how sharp, what the near plane cuts; the same from its gameplay eye, if it has one |
+| `node lab.js inplay <asset> [--mission n] [--seconds s] [--az deg] [--el deg] [--set k=v] [--with-painting] [--with-guns] [--small]` | the game's own frame in play, and the same moment with the asset at the gunner's eye (and at its gameplay eye, if it has one), in out/inplay/ |
 | `node lab.js check [<asset> ...] [--geometry]` | the checks: one line per asset, details on failure |
 | `node lab.js build [--check]` | write asset-lab.html, the page (--check: only say whether it is up to date) |
 | `node lab.js docs [--check]` | write the generated docs (--check: only say whether they are up to date) |

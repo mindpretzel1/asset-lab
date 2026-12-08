@@ -26,8 +26,9 @@ checks that need pictures; `--verbose` prints the passing ones too.
   A poke-through finding says where the two pieces are: an asset of a
   hundred pieces has many with the same part name.
 - `eye.js`: for an asset with an eye. `eyeReport()` says how much of the
-  game's frame each part fills, where, how sharp its sheet is there, and
-  what the camera's near plane cuts open. `checkEye()` is the check.
+  game's frame each part fills, where, how much of the frame's middle it
+  blocks, how sharp its sheet is there, and what the camera's near plane
+  cuts open. `checkEye()` is the check.
 - `run.js`: the command, and the two picture checks.
   - brightness: under the two hangar lights the asset is no darker or
     brighter than the hangar's own props, and does not burn out.
@@ -48,6 +49,13 @@ is held to more:
 
 An asset with an eye is judged from its eye. The brightness and seeds checks
 look at it from outside in the hangar's light, so they are left out for it.
+
+An asset with a `gameplayEye` is judged from there too, and harder, because
+that is the view played from: nothing may be cut open by the near plane, and
+the middle of the frame (`MIDDLE`, 40% of its width and of its height) must
+be clear for aiming. A part that covers more than 2% of that middle is a
+finding, `middle: <part>`. From the true eye the middle is only reported:
+the true eye is where it is.
 
 ## Deviations
 

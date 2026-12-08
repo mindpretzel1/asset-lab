@@ -349,6 +349,10 @@ More that an asset may declare:
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
                  coordinates, and which way they look. The viewer's 'eye' view stands the camera there with the
                  game's own lens. May be a function of the settings.
+  gameplayEye: { right, up, back, fov }   a second place to look from, for playing rather than for truth:
+                 metres to the right of the true eye, above it and behind it (minus: ahead), looking the same
+                 way, through a lens `fov` degrees high. The viewer's 'eye-gameplay' view stands there, and the
+                 eye check holds it to a clear middle. May be a function of the settings.
   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
 
@@ -443,6 +447,7 @@ budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
 
 All of the above for one built shape. def: the asset as declared (its reference inside).
 A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
+(What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js.)
 
 ### `checkFar(full, far, def, hero)`
 
@@ -469,22 +474,27 @@ The two checks above for an asset, if they apply to it. build: (settings, { far 
 ## core/checks/eye.js
 
 What the player has in front of him: for an asset with an eye, how much of the game's frame each part fills,
-where in the frame it is, what the camera's near plane cuts open, and whether the painted sheet is fine enough
-for what is seen. Worked out from the shape with a small picture of our own (seenFrom), so it needs no renderer.
+where in the frame it is, how much of the middle of the frame it blocks, what the camera's near plane cuts open,
+and whether the painted sheet is fine enough for what is seen. Worked out from the shape with a small picture of our own (seenFrom), so it needs no renderer.
 
 ### `eyeReport(shape, eye, lens, { sheet = 0, width = 480 } = {})`
 
 shape: a built shape (painted, if sharpness is wanted: its corners then have places on the sheet).
 eye: { at, ahead }. lens: { tanY, aspect, near }, the game's (the plugin has it). sheet: the sheet's size in points.
--> { parts: [{ part, share (of the frame), nearest (m ahead), box: [left, top, right, bottom] as shares of the
-     frame, points: how many screen points one point of the sheet covers, on average }], largest first,
+-> { parts: [{ part, share (of the frame), middle (the share of the frame's middle it covers), nearest (m ahead),
+     box: [left, top, right, bottom] as shares of the frame, points: how many screen points one point of the
+     sheet covers, on average }], largest first,
+     middle: { share: MIDDLE, solid: how much of that middle is blocked, clear: the largest middle (as a share
+     of the frame each way) that is clear but for MIDDLE_PART of it },
      solid: the share of the frame something solid fills, out: the share that looks out, glazed: how much of
      that is through glass, soft: the share of what is solid whose sheet is coarser than SOFT,
      cut: [{ part, share }] what the near plane cuts open }
 
-### `checkEye(report, def)`
+### `checkEye(report, def, play)`
 
 The check: nothing is cut open by the near plane, and (for a hero asset) what is seen is sharp enough.
+play: the same report from the asset's gameplay eye, if it has one. That view is the one played from, so it is
+held to more: nothing cut open there either, and the middle of the frame clear for aiming.
 
 ## plugins/forty-below/budgets.js
 

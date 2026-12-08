@@ -24,7 +24,10 @@ wherever the environment variable FORTY_BELOW_DIR points.
   a moment still. `in-play.js` then runs in that page: it wraps
   `game:src/rendering/collect.js` (`collectScene()`) so that a lab asset is
   drawn at the gunner's eye by the game's `drawMesh` and `drawGlass`.
-  `node lab.js inplay` uses both.
+  `node lab.js inplay` uses both. For an asset with a `gameplayEye` it shows
+  three pictures: the game as it is, the asset from its true eye, and the
+  asset from its gameplay eye (whose lens must be the game's: the game has
+  one lens).
 - `lights.js`: the lighting presets. Three are the game's light at a place
   the lab picks; `neutral` is the lab's.
 - `legacy.js`: the hangar's current props, called from

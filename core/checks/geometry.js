@@ -289,12 +289,13 @@ function checkTriangles(shape, budgets, def, hero) {
 }
 
 /* All of the above for one built shape. def: the asset as declared (its reference inside).
-   A deviation in the reference that allows something no check found is itself a problem: it has gone stale. */
+   A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
+   (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js.) */
 function checkShape(shape, def, budgets, hero) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
   const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
-  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), stale = allows.filter(a => !used.has(a))
+  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
 }

@@ -12,11 +12,14 @@ figure, camera). The same state always gives the identical picture, and
   laid flat.
 - `compare()`: two subjects under one camera, with a difference image.
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
-- Two views are from inside the asset, for one that declares an `eye`:
+- Three views are from inside the asset, for one that declares an `eye`:
   `eye` is the game's own camera in play, standing at that eye (its lens and
-  near plane come from the plugin, as `LAB_HOST.eye`); `eye-close` looks from
-  the eye at the selected part through a longer lens. `eyeCamera()` makes
-  both. Such an asset's sheet starts with the `eye` picture, full width.
+  near plane come from the plugin, as `LAB_HOST.eye`): the authentic view.
+  `eye-gameplay` stands at the asset's `gameplayEye` instead, through that
+  eye's own lens: the view to play from. `eye-close` looks from the eye at
+  the selected part through a longer lens. `eyeCamera()` makes all three.
+  Such an asset's sheet starts with the `eye` picture, full width, then the
+  `eye-gameplay` picture if it has one.
 - `hide` in a state leaves parts out, to see behind a wall. An asset can
   name its own sheet tiles (`sheet`, where it declares itself).
 - `far: true` in a state shows the asset's far version.

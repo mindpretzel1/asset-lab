@@ -6,7 +6,8 @@
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin | 'in-place' (seated where the asset's `sits` says), game: bool,
 //          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out] }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
-// is: 'eye' is the game's own camera in play, at that eye; 'eye-close' looks from the eye at the selected part.
+// is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-gameplay' is the camera moved
+// to the asset's gameplay eye, through that eye's lens; 'eye-close' looks from the eye at the selected part.
 // One more thing is not part of what is seen, only of how finely: quick: true paints a small skin, for a picture
 // that must come at once (a slider being dragged). It is never written into a link.
 const LABVIEW = (() => {
@@ -112,11 +113,17 @@ const LABVIEW = (() => {
   }
 
   // the camera of the two views from the asset's eye
-  const fromEye = state => !state.cam && (state.view === 'eye' || state.view === 'eye-close')
-  function eyeCamera(state, sc, aspect) {
-    const e = sc.s.eye, L = host.eye
+  const fromEye = state => !state.cam && /^eye(-close|-gameplay)?$/.test(state.view)
+  // where a view from the eye looks from, and through what lens: the true eye and the game's lens, or the gameplay eye and its own
+  function eyeOf(state, e) {
     if (!e) throw new Error(state.asset + ' has no eye: the view from the eye needs  eye: { at, ahead }  in its asset.js')
-    if (state.view === 'eye') return { pos: e.at, at: K.v3add(e.at, e.ahead), tanY: L.tanY, near: L.near }
+    if (state.view !== 'eye-gameplay') return { from: e, lens: host.eye }
+    if (!e.gameplay) throw new Error(state.asset + ' has no gameplay eye: that view needs  gameplayEye: { right, up, back, fov }  in its asset.js')
+    return { from: e.gameplay, lens: Object.assign({}, host.eye, { tanY: Math.tan(e.gameplay.fov / 2 * K.DEG) }) }
+  }
+  function eyeCamera(state, sc, aspect) {
+    const { from: e, lens: L } = eyeOf(state, sc.s.eye)
+    if (state.view !== 'eye-close') return { pos: e.at, at: K.v3add(e.at, e.ahead), tanY: L.tanY, near: L.near }
     // toward the selected part (or the middle of the whole), through a lens that just holds it
     const f = sc.focus, d = K.v3dist(f.centre, e.at), R = K.v3len(f.size) / 2
     return { pos: e.at, at: f.centre, tanY: Math.min(L.tanY, R * 1.1 / Math.max(d, 1e-3) / Math.min(1, aspect)), near: L.near }
@@ -190,11 +197,12 @@ const LABVIEW = (() => {
     ]
     const whole = legacy(st.asset) ? null : subject(st), own = whole && !st.part && whole.def.sheet
     const tiles = o.tiles || own || usual, rows = Math.ceil(tiles.length / cols)
-    const wide = !o.tiles && whole && whole.eye && !st.part, WH = wide ? Math.round(cols * T * 9 / 16) : 0, head = 40 + (wide ? WH + 18 : 0)
+    const wide = !o.tiles && whole && whole.eye && !st.part, play = wide && whole.eye.gameplay, WH = wide ? Math.round(cols * T * 9 / 16) : 0, head = 40 + (wide ? WH + 18 : 0) + (play ? WH + 18 : 0)
     const c = canvasOf(cols * T, head + rows * (T + 18)), g = c.getContext('2d')
     g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height)
     let s = whole
-    if (wide) { g.drawImage(tile(Object.assign({}, st, { view: 'eye', cam: null }), cols * T, WH), 0, 40); caption(g, 'from the eye. ' + host.eye.label, 0, 40 + WH, cols * T) }
+    if (wide) { g.drawImage(tile(Object.assign({}, st, { view: 'eye', cam: null }), cols * T, WH), 0, 40); caption(g, 'authentic: from the true eye. ' + host.eye.label, 0, 40 + WH, cols * T) }
+    if (play) { g.drawImage(tile(Object.assign({}, st, { view: 'eye-gameplay', cam: null }), cols * T, WH), 0, 58 + WH); caption(g, 'gameplay: the camera moved for a clear middle, a ' + play.fov + ' degree lens', 0, 58 + 2 * WH, cols * T) }
     tiles.forEach((t, i) => {
       const ts = Object.assign({}, st, t), pic = tile(ts, T, T), x = (i % cols) * T, y = head + Math.floor(i / cols) * (T + 18)
       s = s || pic.info.subject
@@ -290,9 +298,8 @@ const LABVIEW = (() => {
 
   // what the eye of an asset sees, in numbers (eyeReport() in core/checks/eye.js), through the game's lens
   function eyeReport(state) {
-    const s = subject(fill(state))
-    if (!s.eye) throw new Error(state.asset + ' has no eye')
-    return K.eyeReport(s.shape, s.eye, host.eye, { sheet: s.skin ? s.skin.size : 0 })
+    const st = fill(state), s = subject(st), { from, lens } = eyeOf(st, s.eye)
+    return K.eyeReport(s.shape, from, lens, { sheet: s.skin ? s.skin.size : 0 })
   }
 
   // ---- links: a state as text, for the address bar and the command line ----
@@ -321,10 +328,10 @@ const LABVIEW = (() => {
   // what there is to look at: for the tree, the command line and the docs
   function catalogue() {
     return {
-      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
+      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, gameplay: !!(a.eye && a.gameplayEye), settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
       lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
-      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
+      views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-gameplay', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
     }
   }
 

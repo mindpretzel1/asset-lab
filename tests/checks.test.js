@@ -112,6 +112,16 @@ module.exports = async t => {
   const tooNear = K.eyeReport(join(room, box({ size: [0.05, 0.05, 0.3], at: [0.1, -0.1, 0.25] }).named('grip')), eyeAt, lens)
   t.ok('a part nearer than the near plane is reported as cut', tooNear.cut.length === 1 && tooNear.cut[0].part === 'grip')
   t.ok('  and fails the check', keys(K.checkEye(tooNear, {})) === 'cut: grip' && K.checkEye(rep, {}).pass)
+  // the middle of the frame: 40% of its width and of its height
+  t.ok('a wall behind the pane blocks the whole middle', rep.middle.solid === 1 && rep.middle.clear === 0 && rep.parts[0].middle > 0.95, JSON.stringify(rep.middle))
+  t.ok('with the wall gone the middle is clear, and a peg at the side does not block it', open.middle.solid < 0.02 && open.middle.clear >= 0.4 && open.parts[0].middle < 0.02, JSON.stringify(open.middle))
+  const barred = K.eyeReport(join(box({ size: [0.03, 2, 0.02], at: [0.1, 0, 0.9] }).named('bar'), box({ size: [0.1, 0.1, 0.1], at: [0.3, 0, 0.6] }).named('peg')), eyeAt, lens)
+  t.ok('a bar across the middle blocks a share of it', barred.middle.solid > 0.03 && barred.middle.solid < 0.2 && barred.middle.clear < 0.3, JSON.stringify(barred.middle))
+  t.ok('the check holds the gameplay view to a clear middle, and only that view', K.checkEye(barred, {}).pass && keys(K.checkEye(open, {}, barred)) === 'middle: bar' && K.checkEye(barred, {}, open).pass)
+  t.ok('  a deviation that names the part allows it', K.checkEye(open, { reference: { deviations: [{ what: 'a window bar', allows: ['middle: bar'] }] } }, barred).pass)
+  t.ok('  an allowance for a part that is not in the middle has gone stale', keys(K.checkEye(open, { reference: { deviations: [{ what: 'x', allows: ['middle: bar'] }] } }, open)) === 'stale: middle: bar')
+  t.ok('  and the shape checks leave the eye\'s allowances to the eye check', !K.checkShape(room, { rests: false, reference: { deviations: [{ what: 'x', allows: ['middle: bar'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
+  t.ok('  and nothing may be cut open in the gameplay view either', keys(K.checkEye(open, {}, tooNear)).includes('cut in gameplay: grip'))
   const painted = size => { const p = K.paintSkin(room, [], { size }); return K.eyeReport(p.shape, eyeAt, lens, { sheet: size }) }
   t.ok('a coarse sheet is soft, a fine one sharp', painted(128).soft > 0.9 && painted(128).parts[0].points > painted(1024).parts[0].points * 6, painted(128).parts[0].points + ' ' + painted(1024).parts[0].points)
   t.ok('  and softness fails a hero asset only', keys(K.checkEye(painted(128), { tier: 'hero' })) === 'soft' && K.checkEye(painted(128), {}).pass)
