@@ -41,3 +41,67 @@ backticks: a path, `name()` for a function, `node lab.js <command>`, and
 `status: 'draft' | 'approved' | 'rejected'` in `asset.js`. The page can mark
 a status for the reviewer's own use and put it in a shared link, but the
 source is the record. Why: one place, and a status change shows up in a diff.
+
+### The kit: a lab kit, written for the game to adopt
+
+The game already has a modelling kit (`MB` in its `src/models/kit.js`). The
+lab does not build on it and does not copy from it. It has its own kit in
+`core/kit/`, designed so that the game can take it later.
+
+Why not build on `MB`:
+
+- `MB` writes triangles straight into one flat list for the GPU. Nothing
+  remembers which part a triangle belongs to, so there is no selecting a
+  part, no ghosting the rest, no per-part check.
+- It has no bevels, no way to bend or weather a finished assembly, and no
+  measuring. The brief asks for all three as core operations. Adding them
+  to `MB` means changing the game's file, which this round must not do, or
+  keeping a patched copy, which is the silent fork the brief warns against.
+- The checks should run without a browser. The lab kit is plain data in,
+  plain data out, so the geometry checks run in Node in milliseconds.
+
+What "designed for adoption" means here:
+
+- Same world as the hangar's props: metres, y up, floor at y = 0, built at
+  the origin facing +z, the game's left-handed frame.
+- Same style as the game's source: classic scripts, one scope, no packages,
+  seeded randomness only.
+- The kit never writes a vertex in the game's format itself. The plugin
+  packs a Shape through the game's own `MB.vtx`, so a built asset is an
+  `MB`-compatible list and `MB.put` can place it like any hangar prop.
+- Material names in the kit map to the game's material codes in one plugin
+  file.
+
+What adopting it would cost the game: the kit's files (about 700 lines)
+and each asset's source go into its page. Nothing is exported or converted.
+
+Overlap, so nobody is surprised: `lathe`, `box`, `rod`, `ball`, `disc` do
+jobs that `MB.tube`, `box`, `ell`, `disc` also do. The lab ones add bevels,
+soft normals weighted by face area, parts and colours per point.
+
+**Check this decision.** If you would rather the lab extend `MB` in the
+game repo, that is a change to make with the game's developer, not here.
+
+### Building blocks take named settings, not tagged arguments
+
+The brief's example reads `tube(base(0), top(height), radius(...))`. The kit
+uses `lathe({ profile, sides, bevel, colour })` instead. Why: a helper named
+`top` cannot exist in a browser page (`window.top` is taken and cannot be
+replaced), an object of named settings is ordinary JavaScript that every
+reader already knows, and a misspelt or unknown name can be reported with
+the valid ones.
+
+### Parts are files, an asset is a folder
+
+`library/<asset>/asset.js` declares the asset (what it is, its settings, how
+the parts go together and are weathered as one). Every other `.js` file in
+the folder is one part, named after its file. Why: the asset tree comes
+straight from the folders, and the code panel shows a part's real file.
+
+### Wear is of two kinds
+
+Washes (`rust`, `grime`, `mottle`) shift the colour at each point: soft, and
+free. Marks (`marks`) are small crisp shapes cut to fit the surface under
+them, a few triangles each: chips, stains, rust blooms. Why: the game's
+props have no painted texture, so colour per point is all a prop has, and
+that is too coarse for a chip. Marks give crisp detail without a texture.

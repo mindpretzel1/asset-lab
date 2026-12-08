@@ -32,6 +32,7 @@ never changes that repo.
 | --- | --- |
 | `lab.js` | the command line: `node lab.js` lists the commands |
 | `core/` | the lab itself; nothing in it knows about a particular game |
+| `core/kit/` | the modelling kit; `docs/KIT.md` is its generated reference |
 | `plugins/forty-below/` | everything specific to the game; `plugins/forty-below/STYLE.md` is its taste |
 | `docs/` | deeper notes; `docs/DECISIONS.md` is the dated log |
 | `tests/` | `node lab.js test` |
