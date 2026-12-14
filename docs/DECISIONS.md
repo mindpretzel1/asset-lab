@@ -570,3 +570,39 @@ the opening ended at the nearest grid line instead: up to `step` degrees
 too wide. A rib 2 degrees wide beside it lost its shell. Edges are now
 taken round the turn before the grid is made.
 
+### 2026-12-14: The lab draws with the game's round 15 renderer, at its high level
+
+The game's graphics round (its `docs/round-15/README.md`) gave its mesh
+shader relief, roughness and metalness from a surface sheet, clear glass
+and data baked at build time. The lab now follows:
+
+- `paintSkin()` keeps a second sheet in the colour sheet's layout
+  (`skin.surface`): how each point leans, how rough it is, how much of it
+  is metal. Materials say the last two; layers that bare, dull or wet a
+  point change them. `labMesh()` hands the sheet to the game as `srf`.
+  The numbers are laid out as the game's own surface sheets are, so that
+  nothing is converted.
+- A part that is all `glass` becomes a mesh that is glass and nothing
+  else (`glz` 2). The game draws it clear, in the hangar too.
+- The lab's page runs the game's two baked files and draws at the high
+  effects level, fixed in `adapter.js`. One level, so that a picture is
+  one thing; the low level is the old renderer and is the game's own
+  business to keep.
+- A picture is kept by the game as it stands in its checkout
+  (`gameStamp()`), not by its commit alone, so that a change the game's
+  developer has not committed yet draws again.
+
+Two notes that pinned the old shader were rewritten with their proofs in
+`tests/plugin.test.js`: with no sheet a vertex's material code is now
+believed; with a sheet it is not read, the surface sheet is.
+
+Phosphate finish (`parkerized`) is a quarter metal on the surface sheet:
+a guess, set so that the guns are as bright in the hangar as they were.
+
+The twin fifties' two seed findings are allowed by a deviation, not by
+more wear: the turret's four combat views are built on those guns and
+are parked as they are.
+
+The skin's grids of boxes are now sized to the shape, for assets tens of
+metres long. Nothing changes for one under seven metres.
+

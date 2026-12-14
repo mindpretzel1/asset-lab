@@ -212,14 +212,15 @@ Wear is a list of layers an asset declares once, laid over the materials in orde
   wear: s => [chips({ amount: s.wear }), rust({ amount: 0.6 }), streaks({}), dust({}), grime({})]
 Every layer is driven by the shape: see the top of skin.js for what a point knows about where it is.
 
-One rule comes from the game's shader and shapes all of this: only a neutral grey point of the sheet can shine
-(bare steel, tin, pale enamel, glass); anything coloured, very dark or very light is matt. So worn-through
-metal is painted grey and catches the light, and rust, dirt and dust are coloured and dull it.
+How a point takes the light goes with its colour: a material has a roughness and says whether it is metal
+(rough, metal below), and a layer that bares, dulls, wets or dirties a point changes them as it changes the
+colour. Bare metal is still painted grey: a renderer that knows nothing of the second sheet takes grey for metal.
 
 ### `MATERIAL_LOOKS`
 
 The base materials. paint(c) sets c.col. under(c): what shows where the surface is chipped away (none: it does
-not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it.
+not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it. rough: 0 a mirror .. 1 chalk.
+metal: 1 if its surface is bare metal. bare: 1 if there is metal under whatever covers it.
 
 ### `chips({ amount = 0.5, size = 0.004, part } = {})`
 
@@ -324,6 +325,12 @@ Wear is driven by the shape, read here once for every point:
   up      how much the surface faces up (where dust settles), and its height above the floor
   shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
           worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
+A point is more than a colour. A material and a layer also say how it takes the light, and paintSkin() keeps
+that on a second sheet in the same layout (skin.surface):
+  rough   0 a mirror .. 1 chalk
+  metal   0 paint, wood, rubber, dirt .. 1 bare metal
+  high    how far it stands out of the surface, in millimetres (a rivet head +0.6, a joint between sheets -0.3).
+          Kept as slopes: only the way the surface leans shows in the light, not how high it is.
 The materials and the kinds of wear themselves are in materials.js.
 
 ### `SHADE_GRID`
@@ -340,8 +347,11 @@ No direction of light is in it: it says only where light of any kind has trouble
 Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
 seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
 part of which that eye sees is painted at `unseen` of the fineness of the rest.
--> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
+-> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), surface, scale } }
 pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
+surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
+is flat, 127 to a slope of one; a face that rises to the right or downward on the sheet is below 128), how rough
+it is, how much of it is metal.
 
 ### `paintAsset(def, built, { lens = null, size, from = null } = {})`
 
@@ -474,12 +484,16 @@ rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for t
 Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
 budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
 
-### `checkShape(shape, def, budgets, hero)`
+### `PICTURE_KEYS`
 
 All of the above for one built shape. def: the asset as declared (its reference inside).
 A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
 (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js. What is allowed in one
-pose only, '<pose>: <key>', likewise by checkPoses.)
+pose only, '<pose>: <key>', likewise by checkPoses. What the picture checks find, PICTURE_KEYS, by allowPictures.)
+
+### `allowPictures(findings, def, keys)`
+
+findings of a picture check, with those the asset's reference allows marked, and stale allowances added
 
 ### `checkFar(full, far, def, hero)`
 

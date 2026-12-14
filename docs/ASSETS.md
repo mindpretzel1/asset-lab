@@ -276,6 +276,7 @@ Deviations, on purpose:
 - The belt leaves the feedway with its bullets forward all the way. In the turret it hangs in the box bullets down and turns in the chute.
 - Inside the receiver there is nothing: no bolt, no barrel extension, no feed lever. The bolt stud's slot is a dark strip on the side plate.
 - The retracting slide's cable and the solenoid's lead end in the air here: the turret takes them on.
+- Two pairs of guns look nearly alike close up. What a seed changes is where the finish is chipped and rubbed to steel; with the game's surface sheets (its round 15) bare steel mirrors the dim hangar and no longer stands out pale, so less than 1% of the close-up differs between seeds. The wear itself is what it was: the turret's combat views are built on these guns and are not to change.
 
 Not confirmed:
 
