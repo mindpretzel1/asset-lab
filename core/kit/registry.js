@@ -9,9 +9,12 @@
 //   tier: 'hero'   the player sees it close all the time. Its dimensions are held to 5%, it has a triangle budget
 //                  of its own, and it must have a far version: a small shape that fills the same space, drawn
 //                  when it is too far off for its detail to show.
+//                  An asset seen at every distance (an aircraft) may also have a version between the two: the
+//                  `mid` choice of a setting it names `detail`, held to a budget of its own.
 //   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
 //   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
 //                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
+//                  { size, fine: { part: 2 } }: that part is painted twice as finely as the rest
 //   layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
 //                  openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
 //                  beside the settings. They are not settings: nobody turns them, and a setting of the same

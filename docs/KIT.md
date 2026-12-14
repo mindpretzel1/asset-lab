@@ -380,11 +380,13 @@ crevice, a joint, the gap under a part) or further off (under or behind somethin
 No direction of light is in it: it says only where light of any kind has trouble getting to.
 -> (p, n) => 0 (open) .. 1 (shut in)
 
-### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {})`
+### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {})`
 
 Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
 seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
 part of which that eye sees is painted at `unseen` of the fineness of the rest.
+fine: { part: share } spends it by part: a part named here is painted that many times as finely as one that is
+not (2: twice as fine each way; 0.5: half). For an asset too big to be seen whole and close at once.
 -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), surface, scale } }
 pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
 surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
@@ -393,8 +395,8 @@ it is, how much of it is metal.
 
 ### `paintAsset(def, built, { lens = null, size, from = null } = {})`
 
-An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
-or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
+An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen, fine } (see
+paintSkin), or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
 plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
 from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
 -> { shape, skin } (skin: null if the asset has none)
@@ -412,9 +414,12 @@ More that an asset may declare:
   tier: 'hero'   the player sees it close all the time. Its dimensions are held to 5%, it has a triangle budget
                  of its own, and it must have a far version: a small shape that fills the same space, drawn
                  when it is too far off for its detail to show.
+                 An asset seen at every distance (an aircraft) may also have a version between the two: the
+                 `mid` choice of a setting it names `detail`, held to a budget of its own.
   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
+                 { size, fine: { part: 2 } }: that part is painted twice as finely as the rest
   layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
                  openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
                  beside the settings. They are not settings: nobody turns them, and a setting of the same
@@ -520,7 +525,7 @@ rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for t
 ### `checkTriangles(shape, budgets, def, hero)`
 
 Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
-budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
+budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }, and `mid` if it has a middle version.
 
 ### `PICTURE_KEYS`
 
@@ -533,7 +538,7 @@ pose only, '<pose>: <key>', likewise by checkPoses. What the picture checks find
 
 findings of a picture check, with those the asset's reference allows marked, and stale allowances added
 
-### `checkFar(full, far, def, hero)`
+### `checkFar(full, far, def, hero, name = 'far')`
 
 The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
 the same space as the full one, so that swapping one for the other moves nothing.

@@ -272,7 +272,7 @@ function checkDimensions(shape, ref, def) {
 }
 
 // Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
-// budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
+// budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }, and `mid` if it has a middle version.
 function checkTriangles(shape, budgets, def, hero) {
   const b = shape.bounds(), largest = Math.max(...b.size), n = shape.triangles
   if (def && def.tier === 'hero') {
@@ -312,16 +312,17 @@ function checkShape(shape, def, budgets, hero) {
 /* The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
    the same space as the full one, so that swapping one for the other moves nothing.
    A hero asset must have one. full, far: the two shapes (far: null if the asset has none). */
-function checkFar(full, far, def, hero) {
-  const isHero = !!def && def.tier === 'hero', mine = isHero && hero && hero[def.id], findings = []
-  if (!far) return _result('far version', isHero ? [{ key: 'far: none', text: 'a hero asset needs a far version: far(\'' + def.id + '\', settings => Shape)' }] : [], 'none (not needed)', [])
+function checkFar(full, far, def, hero, name = 'far') {
+  const isHero = !!def && def.tier === 'hero', mine = isHero && hero && hero[def.id], findings = [], check = name + ' version'
+  if (!far) return _result(check, isHero ? [{ key: 'far: none', text: 'a hero asset needs a far version: far(\'' + def.id + '\', settings => Shape)' }] : [], 'none (not needed)', [])
   const a = full.bounds(), b = far.bounds(), side = Math.max(...a.size)
   let off = 0
   for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(a.min[k] - b.min[k]), Math.abs(a.max[k] - b.max[k]))
-  if (off > FAR_FIT * side) findings.push({ key: 'far: fit', text: 'its box is ' + _mm(off) + ' off the full version\'s; ' + _mm(FAR_FIT * side) + ' is allowed' })
-  if (mine && far.triangles > mine.far) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles, over the ' + mine.far + ' recorded for it' })
-  if (far.triangles >= full.triangles) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles: no fewer than the full version' })
-  return _result('far version', findings, far.triangles + ' triangles' + (mine ? ' of ' + mine.far : '') + ', its box within ' + _mm(off) + ' of the full version\'s', [])
+  if (off > FAR_FIT * side) findings.push({ key: name + ': fit', text: 'its box is ' + _mm(off) + ' off the full version\'s; ' + _mm(FAR_FIT * side) + ' is allowed' })
+  if (mine && mine[name] === undefined) findings.push({ key: name + ': triangles', text: 'no budget is recorded for its ' + name + ' version' })
+  if (mine && far.triangles > mine[name]) findings.push({ key: name + ': triangles', text: far.triangles + ' triangles, over the ' + mine[name] + ' recorded for it' })
+  if (far.triangles >= full.triangles) findings.push({ key: name + ': triangles', text: far.triangles + ' triangles: no fewer than the full version' })
+  return _result(check, findings, far.triangles + ' triangles' + (mine ? ' of ' + mine[name] : '') + ', its box within ' + _mm(off) + ' of the full version\'s', [])
 }
 
 /* Poses: an asset with moving parts names the positions it must be sound in, as
@@ -381,6 +382,9 @@ function checkSits(shape, pose, def) {
 function checkVersions(build, def, hero) {
   const out = []
   if (def.far || def.tier === 'hero') out.push(checkFar(build({}).shape, def.far ? build({}, { far: true }).shape : null, def, hero))
+  // a version between the two, for an asset seen at every distance: the `mid` choice of a setting named `detail`
+  const detail = def.settings && def.settings.detail
+  if (detail && detail.options && 'mid' in detail.options) out.push(checkFar(build({}).shape, build({ detail: 'mid' }).shape, def, hero, 'mid'))
   if (def.poses) out.push(checkPoses(def.poses.map(p => ({ name: p.name, shape: build(p.set).shape })), def))
   return out
 }

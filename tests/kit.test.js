@@ -247,6 +247,14 @@ module.exports = async t => {
     const line = K.curveThrough([[0, 0], [1, 1], [2, 1], [3, 0]])
     t.ok('a curve through points passes through them, does not overshoot, and is level beyond the ends', line(1) === 1 && line(2) === 1 && line(1.5) <= 1 + 1e-12 && line(-5) === 0 && line(9) === 0 && line(0.5) > 0.4 && line(0.5) < 0.7)
   }
+  // a sheet spent by part: the part named finer gets more of it
+  {
+    const two = K.join(K.box({ size: [0.1, 0.1, 0.1], at: [-0.2, 0.05, 0] }).named('near'), K.box({ size: [0.1, 0.1, 0.1], at: [0.2, 0.05, 0] }).named('far'))
+    const share = (skin, shape, part) => shape.tris.filter(q => q.part === part).reduce((n, q) => n + Math.abs((q.uv[1][0] - q.uv[0][0]) * (q.uv[2][1] - q.uv[0][1]) - (q.uv[2][0] - q.uv[0][0]) * (q.uv[1][1] - q.uv[0][1])) / 2, 0)
+    const even = K.paintSkin(two, [], { size: 128 }), spent = K.paintSkin(two, [], { size: 128, fine: { near: 2 } })
+    const ratio = r => share(r.skin, r.shape, 'near') / share(r.skin, r.shape, 'far')
+    t.ok('two like parts share a sheet evenly; one painted twice as finely gets four times the sheet', Math.abs(ratio(even) - 1) < 0.15 && Math.abs(ratio(spent) - 4) < 0.6, ratio(even).toFixed(2) + ' and ' + ratio(spent).toFixed(2))
+  }
   // the second sheet: how each point leans, how rough it is, how much of it is metal
   {
     const plate = K.box({ size: [0.2, 0.01, 0.2], at: [0, 0.005, 0], material: 'steel' })

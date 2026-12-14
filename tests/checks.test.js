@@ -166,4 +166,13 @@ module.exports = async t => {
     t.ok('an allowance for a seeds finding that was not found is stale', bad.some(f => f.key === 'stale: seeds: 1 2'))
     t.ok('an allowance for another picture check is left to that check', !bad.some(f => f.key.includes('dark')))
   }
+  // a middle version: the `mid` choice of a setting named `detail`, held to its own budget
+  {
+    const full = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 24, rings: 12 }), mid = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 12, rings: 6 }), small = K.box({ size: [1, 1, 1], at: [0, 0.5, 0] })
+    const def = { id: 'thing', tier: 'hero', far: () => small, settings: { detail: { default: 'full', options: { full: 2, mid: 1 } } } }
+    const build = (set, o) => ({ shape: o && o.far ? small : set.detail === 'mid' ? mid : full })
+    const ok = K.checkVersions(build, def, { thing: { triangles: 1000, mid: 200, far: 20, sheet: 1024 } }), over = K.checkVersions(build, def, { thing: { triangles: 1000, mid: 100, far: 20, sheet: 1024 } })
+    t.ok('an asset with a mid choice of `detail` has its middle version checked', ok.some(r => r.check === 'mid version' && r.pass) && ok.some(r => r.check === 'far version' && r.pass), ok.map(r => r.check + ' ' + r.pass).join(', '))
+    t.ok('  and held to its own budget', over.some(r => r.check === 'mid version' && !r.pass && r.findings[0].key === 'mid: triangles'))
+  }
 }

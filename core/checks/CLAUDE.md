@@ -17,7 +17,9 @@ checks that need pictures; `--verbose` prints the passing ones too.
     (10% unless the row says otherwise).
   - triangles: within the plugin's budget for an asset of that size.
   - far version (`checkFar()`): it is small and fills the same space as the
-    full version.
+    full version. An asset with a `mid` choice of a
+    setting named `detail` has that middle version held to the same,
+    against the budget's `mid`.
   - poses (`checkPoses()`): attached and poke-through again, in every
     position the asset names for its moving parts.
   - sits (`checkSits()`): for an asset a man sits in. His limbs in the pose
