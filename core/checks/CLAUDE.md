@@ -73,6 +73,10 @@ the asset's reference can allow it: `allows: ['poke: rope > end board']`. An
 allowance that no longer matches any finding fails the check, so the list of
 deviations cannot go stale.
 
+What the picture checks find (brightness, seeds) is allowed the same way:
+`'seeds: 1 3'`, `'dark: hangar-door'`. `allowPictures()` marks those and
+finds the stale ones.
+
 An allowance may be for one pose only: `'<pose>: <key>'`. An asset whose
 settings include other compositions of itself (the turret interior's
 combat views) names each as a pose, and what is allowed there is

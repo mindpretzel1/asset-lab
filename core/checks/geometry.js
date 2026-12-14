@@ -291,12 +291,20 @@ function checkTriangles(shape, budgets, def, hero) {
 /* All of the above for one built shape. def: the asset as declared (its reference inside).
    A deviation in the reference that allows something no check found is itself a problem: it has gone stale.
    (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js. What is allowed in one
-   pose only, '<pose>: <key>', likewise by checkPoses.) */
+   pose only, '<pose>: <key>', likewise by checkPoses. What the picture checks find, PICTURE_KEYS, by allowPictures.) */
+const PICTURE_KEYS = /^(seeds|dark|bright|clipped): /
+// findings of a picture check, with those the asset's reference allows marked, and stale allowances added
+function allowPictures(findings, def, keys) {
+  const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []).filter(a => keys.test(a))
+  for (const f of findings) f.allowed = allows.includes(f.key)
+  for (const a of allows) if (!findings.some(f => f.key === a)) findings.push({ key: 'stale: ' + a, text: 'allowed but not found: ' + a })
+  return findings.filter(f => !f.allowed)
+}
 function checkShape(shape, def, budgets, hero) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
   const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
-  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !inPose(a))
+  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !PICTURE_KEYS.test(a) && !inPose(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
 }
