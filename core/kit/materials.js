@@ -4,9 +4,9 @@
 //   wear: s => [chips({ amount: s.wear }), rust({ amount: 0.6 }), streaks({}), dust({}), grime({})]
 // Every layer is driven by the shape: see the top of skin.js for what a point knows about where it is.
 //
-// One rule comes from the game's shader and shapes all of this: only a neutral grey point of the sheet can shine
-// (bare steel, tin, pale enamel, glass); anything coloured, very dark or very light is matt. So worn-through
-// metal is painted grey and catches the light, and rust, dirt and dust are coloured and dull it.
+// How a point takes the light goes with its colour: a material has a roughness and says whether it is metal
+// (rough, metal below), and a layer that bares, dulls, wets or dirties a point changes them as it changes the
+// colour. Bare metal is still painted grey: a renderer that knows nothing of the second sheet takes grey for metal.
 
 // smooth noise 0..1 from plain numbers (no lists made: this runs for every point of a sheet)
 function _n(x, y, z, seed) {
@@ -30,6 +30,12 @@ function _toward(c, to, k) { c.col[0] += (to[0] - c.col[0]) * k; c.col[1] += (to
 function _tinted(c, k) { _set(c, c.tint[0] * k, c.tint[1] * k, c.tint[2] * k) }
 const _STEEL = 0.3, _SKIN_RUST = [0.2, 0.075, 0.026], _SKIN_RUST_DARK = [0.055, 0.024, 0.012], _SKIN_DIRT = [0.03, 0.025, 0.02], _SKIN_DUST = [0.33, 0.3, 0.25], _RAW_WOOD = [0.42, 0.29, 0.16]
 
+// how a point takes the light, moved a share k toward: bared (the metal under it, smooth), dulled (dirt, rust, dust:
+// rough and no metal), wet (oil: smooth and dark)
+function _bared(c, k) { if (c.look.bare) c.metal += (1 - c.metal) * k; c.rough += (0.34 - c.rough) * k }
+function _dulled(c, k, rough = 0.95) { c.metal *= 1 - k; c.rough += (rough - c.rough) * k }
+// rubbing: the material's own polish, and what that does to the light
+function _polished(c, k) { c.look.polish(c, k); _bared(c, k * 0.7) }
 // bare steel at a point: grey, brushed, a little cloudy. Grey on purpose: it is what shines.
 function _steelAt(c, level) {
   const v = level * (0.78 + 0.3 * _cloud(c.p, 0.03, c.seed + 3) + 0.12 * _n(c.p[0] * 900, c.p[1] * 60, c.p[2] * 900, c.seed))
@@ -53,19 +59,20 @@ function _woodAt(c, tint) {
 }
 
 // The base materials. paint(c) sets c.col. under(c): what shows where the surface is chipped away (none: it does
-// not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it.
+// not chip). rusts: the metal under it rusts. polish(c, k): what rubbing does to it. rough: 0 a mirror .. 1 chalk.
+// metal: 1 if its surface is bare metal. bare: 1 if there is metal under whatever covers it.
 const MATERIAL_LOOKS = {
-  paint: { note: 'plain matt colour: the default',
+  paint: { note: 'plain matt colour: the default', rough: 0.7,
     paint(c) { _tinted(c, 0.92 + 0.16 * _cloud(c.p, 0.05, c.seed)) } },
-  wood: { note: 'bare sawn wood: grain along each board, every board its own tone',
+  wood: { note: 'bare sawn wood: grain along each board, every board its own tone', rough: 0.85,
     paint(c) { const w = _woodAt(c, c.tint); _set(c, w[0], w[1], w[2]) },
     under(c) { const w = _woodAt(c, c.tint); return [w[0] * 1.2, w[1] * 1.17, w[2] * 1.1] },       // a fresh bruise is paler
     polish(c, k) { const m = _lum(c.col) * 1.15; _toward(c, [m * 1.1, m, m * 0.82], k * 0.4) } },    // rubbed smooth and pale
-  'painted wood': { note: 'paint over wood: the grain ghosts through, chips show the wood',
+  'painted wood': { note: 'paint over wood: the grain ghosts through, chips show the wood', rough: 0.7,
     paint(c) { const w = _woodAt(c, [1, 1, 1]), k = 0.72 + 0.3 * w[1]; _tinted(c, k * (0.94 + 0.12 * _cloud(c.p, 0.04, c.seed))) },
     under(c) { return _woodAt(c, _RAW_WOOD) },
     polish(c, k) { _toward(c, _woodAt(c, _RAW_WOOD), k * 0.5) } },
-  'painted steel': { note: 'paint over sheet steel: chips show bright metal, which then rusts', rusts: true,
+  'painted steel': { note: 'paint over sheet steel: chips show bright metal, which then rusts', rusts: true, rough: 0.55, bare: 1,
     paint(c) {
       // paint is never one colour: faded in broad patches, chalky in small ones, faintly run where rain has dried
       const broad = _cloud(c.p, 0.3, c.seed + 5), mid = _cloud(c.p, 0.06, c.seed), fine = _n(c.p[0] * 350, c.p[1] * 350, c.p[2] * 350, c.seed)
@@ -75,35 +82,35 @@ const MATERIAL_LOOKS = {
     },
     under(c) { return _steelAt(c, _STEEL) },
     polish(c, k) { _toward(c, _steelAt(c, _STEEL * 1.2), k * 0.6) } },
-  'painted aluminium': { note: 'paint over cast or sheet aluminium: chips show pale metal, which does not rust',
+  'painted aluminium': { note: 'paint over cast or sheet aluminium: chips show pale metal, which does not rust', rough: 0.55, bare: 1,
     paint(c) { MATERIAL_LOOKS['painted steel'].paint(c) },
     under(c) { return _steelAt(c, 0.42) },
     polish(c, k) { _toward(c, _steelAt(c, 0.46), k * 0.6) } },
-  aluminium: { note: 'bare aluminium sheet: pale grey, a little cloudy where it has been handled; it does not rust',
+  aluminium: { note: 'bare aluminium sheet: pale grey, a little cloudy where it has been handled; it does not rust', rough: 0.4, metal: 1, bare: 1,
     paint(c) { const s = _steelAt(c, Math.min(0.62, Math.max(0.3, _lum(c.tint)))), dull = 1 - 0.18 * _step(0.4, 0.8, _cloud(c.p, 0.08, c.seed + 7)); _set(c, s[0] * dull, s[1] * dull, s[2] * dull) },
     polish(c, k) { _toward(c, _steelAt(c, 0.6), k * 0.4) } },
-  parkerized: { note: 'steel with a phosphate finish, as on a gun: dull dark grey, wearing to brighter steel where it is handled', rusts: true,
+  parkerized: { note: 'steel with a phosphate finish, as on a gun: dull dark grey, wearing to brighter steel where it is handled', rusts: true, rough: 0.62, metal: 0.25, bare: 1,
     paint(c) { const v = Math.min(0.12, Math.max(0.035, _lum(c.tint))) * (0.85 + 0.3 * _cloud(c.p, 0.04, c.seed + 11) + 0.1 * _n(c.p[0] * 600, c.p[1] * 600, c.p[2] * 600, c.seed)); _set(c, v, v, v * 1.03) },
     under(c) { return _steelAt(c, 0.3) },                                           // the finish is thin: knocked or rubbed, it is steel
     polish(c, k) { _toward(c, _steelAt(c, 0.3), k * 0.7) } },
-  steel: { note: 'bare or tinned steel. Its colour only sets how dark it is: it stays grey so that it shines', rusts: true,
+  steel: { note: 'bare or tinned steel. Its colour only sets how dark it is: it stays grey so that it shines', rusts: true, rough: 0.38, metal: 1, bare: 1,
     paint(c) { const s = _steelAt(c, Math.min(0.6, Math.max(0.17, _lum(c.tint)))); _set(c, s[0], s[1], s[2]) },
     polish(c, k) { const s = _steelAt(c, 0.5); _toward(c, s, k * 0.5) } },
-  enamel: { note: 'vitreous enamel on steel: glassy; chips are dark craters down to the iron. Pale enamel shines, coloured enamel is matt (the game\'s shader)', rusts: true, sealed: true,
+  enamel: { note: 'vitreous enamel on steel: glassy; chips are dark craters down to the iron. Pale enamel shines, coloured enamel is matt (the game\'s shader)', rusts: true, sealed: true, rough: 0.14,
     paint(c) {
       const t = c.tint, chroma = Math.max(t[0], t[1], t[2]) - Math.min(t[0], t[1], t[2]), pool = 0.97 + 0.05 * _cloud(c.p, 0.025, c.seed)
       if (chroma > 0.06) _tinted(c, pool); else { const v = Math.min(0.7, _lum(t)) * pool; _set(c, v, v, v * 0.985) }
     },
     under(c) { const v = 0.022 + 0.02 * _n(c.p[0] * 500, c.p[1] * 500, c.p[2] * 500, c.seed); return [v, v * 0.95, v] } },
-  brass: { note: 'brass. Matt in this game: its shader lets only grey metal shine',
+  brass: { note: 'brass: yellow metal, a little dull',  rough: 0.42, metal: 1, bare: 1,
     paint(c) { _tinted(c, 0.85 + 0.3 * _cloud(c.p, 0.02, c.seed)) } },
-  rubber: { note: 'black rubber: dull, never quite black',
+  rubber: { note: 'black rubber: dull, never quite black', rough: 0.9,
     paint(c) { const v = 0.02 + 0.012 * _cloud(c.p, 0.02, c.seed); _set(c, v, v, v * 1.05) } },
-  glass: { note: 'glass. The sheet marks it see-through (clear), and a part that is all glass is given to the game\'s glazing pass: in the play frame that is a mirror for the sky you can partly see through; the hangar pass has no clear glass, so there it is a dark mirror: grey, to catch the light', clear: true,
+  glass: { note: 'glass. The sheet marks it see-through (clear). What is done with that is the game plugin\'s business: Forty Below draws a part that is all glass with its transparent things', clear: true, rough: 0.06,
     paint(c) { const v = Math.min(0.3, Math.max(0.1, _lum(c.tint))) * (0.96 + 0.08 * _cloud(c.p, 0.04, c.seed)); _set(c, v, v, v) } },
-  cloth: { note: 'canvas, webbing, rope: a fine weave',
+  cloth: { note: 'canvas, webbing, rope: a fine weave', rough: 0.95,
     paint(c) { _tinted(c, 0.8 + 0.25 * _n(c.p[0] * 700, c.p[1] * 700, c.p[2] * 700, c.seed) + 0.1 * _cloud(c.p, 0.05, c.seed)) } },
-  flame: { note: 'gives off its own light',
+  flame: { note: 'gives off its own light', rough: 1,
     paint(c) { _tinted(c, 1) } },
 }
 
@@ -125,7 +132,7 @@ function chips({ amount = 0.5, size = 0.004, part } = {}) {
     if (!c.look.under) return
     const m = _chipMask(c, amount, size, 1)
     if (m <= 0) return
-    _toward(c, c.look.under(c), m); c.chipped = m
+    _toward(c, c.look.under(c), m); c.chipped = m; _bared(c, m); c.high -= 0.08 * m
   } }
 }
 /* Rust: in and round the chips, and creeping out of seams and inward corners. Only where there is steel underneath.
@@ -142,7 +149,7 @@ function rust({ amount = 0.5, part } = {}) {
     const k = clamp01(Math.max(halo * (0.55 + 0.45 * blotch) - c.chipped, inChip, seam) * (0.5 + amount))
     if (k <= 0) return
     const dark = _step(0.3, 0.8, fine * 0.5 + blotch * 0.6)
-    _toward(c, [mix(_SKIN_RUST[0], _SKIN_RUST_DARK[0], dark), mix(_SKIN_RUST[1], _SKIN_RUST_DARK[1], dark), mix(_SKIN_RUST[2], _SKIN_RUST_DARK[2], dark)], k); c.rusted = k
+    _toward(c, [mix(_SKIN_RUST[0], _SKIN_RUST_DARK[0], dark), mix(_SKIN_RUST[1], _SKIN_RUST_DARK[1], dark), mix(_SKIN_RUST[2], _SKIN_RUST_DARK[2], dark)], k); c.rusted = k; _dulled(c, k); c.high += 0.12 * k * fine
   } }
 }
 /* Drips and streaks running down from edges, seams and hoops: rusty where there is steel, dirty elsewhere.
@@ -155,7 +162,7 @@ function streaks({ amount = 0.5, length = 0.18, part } = {}) {
     // most of an edge sheds nothing: streaks come in ones and twos, each fading at its own length
     const run = Math.pow(clamp01(1 - c.above / (length * (0.35 + 0.65 * wide))), 1.4) * _step(0.5, 0.74, lane * 0.6 + wide * 0.25 + where * 0.45)
     if (run <= 0) return
-    _toward(c, c.look.rusts ? [0.1, 0.045, 0.02] : _SKIN_DIRT, clamp01(run * amount * 1.3))
+    _toward(c, c.look.rusts ? [0.1, 0.045, 0.02] : _SKIN_DIRT, clamp01(run * amount * 1.3)); _dulled(c, clamp01(run * amount), 0.85)
   } }
 }
 /* Dust settled on whatever faces up, thicker in the open, thin where things are handled. amount 0..1. */
@@ -163,7 +170,7 @@ function dust({ amount = 0.5, part } = {}) {
   return { kind: 'dust', part, amount, paint(c) {
     if (c.up < 0.3) return
     const k = _step(0.3, 0.9, c.up) * (0.35 + 0.65 * _cloud(c.p, 0.06, c.seed + 71)) * (0.45 + 0.55 * clamp01(c.edge / 0.012)) * amount
-    _toward(c, _SKIN_DUST, clamp01(k * 0.75))
+    _toward(c, _SKIN_DUST, clamp01(k * 0.75)); _dulled(c, clamp01(k * 0.9))
   } }
 }
 /* Grime: packed into inward corners and where pieces meet, splashed up from the floor, and a thin film all over.
@@ -176,7 +183,7 @@ function grime({ amount = 0.5, floor = 0.08, part } = {}) {
     const k = clamp01((corner * 0.95 + low * 0.8 + cloud * cloud * 0.3) * amount * 1.4)
     if (k <= 0) return
     // dirt is thin: it darkens and browns what is under it, and only hides it where it lies thick
-    _toward(c, _SKIN_DIRT, k * k * 0.75); const thin = 1 - 0.45 * k * (1 - k); c.col[0] *= thin; c.col[1] *= thin * 0.97; c.col[2] *= thin * 0.92
+    _toward(c, _SKIN_DIRT, k * k * 0.75); const thin = 1 - 0.45 * k * (1 - k); c.col[0] *= thin; c.col[1] *= thin * 0.97; c.col[2] *= thin * 0.92; _dulled(c, k * 0.8, 0.9)
   } }
 }
 /* Stains: soft-edged patches where something was spilt or stood and dried, darker at the rim (a tide mark).
@@ -189,7 +196,7 @@ function stains({ amount = 0.5, size = 0.07, part } = {}) {
     if (f < level) return
     const inside = _step(level, level + 0.07, f), rim = inside * _step(level + 0.1, level + 0.03, f)
     const k = clamp01((0.19 * inside + 0.08 * rim) * (0.5 + amount)), dark = 1 - k
-    c.col[0] *= dark; c.col[1] *= dark * 0.97; c.col[2] *= dark * 0.93
+    c.col[0] *= dark; c.col[1] *= dark * 0.97; c.col[2] *= dark * 0.93; _dulled(c, k * 2, 0.8)
   } }
 }
 /* Rubbing: edges and corners handled for years. Wood goes pale and smooth, paint wears thin to bright metal.
@@ -198,7 +205,7 @@ function polish({ amount = 0.5, reach = 0.02, part } = {}) {
   return { kind: 'polish', part, amount, paint(c) {
     if (!c.look.polish || c.chipped > 0.5) return
     const k = Math.pow(1 - clamp01(c.edge / reach), 1.5) * (0.4 + 0.6 * _cloud(c.p, 0.03, c.seed + 79)) * amount
-    if (k > 0) c.look.polish(c, clamp01(k))
+    if (k > 0) _polished(c, clamp01(k))
   } }
 }
 /* Scuffs and scrapes: long thin lines where the thing was rolled or dragged, in patches. They run round the shape
@@ -214,14 +221,15 @@ function scuffs({ amount = 0.5, part } = {}) {
     const broken = _step(0.35, 0.6, _n(c.p[0] * 40, c.p[1] * 40, c.p[2] * 40, c.seed + 99))          // a scrape skips
     const line = Math.max(_step(0.022, 0.006, a), 0.6 * _step(0.008, 0.002, b)) * broken * _step(from, from + 0.18, where)
     if (line <= 0) return
-    if (c.look.under) _toward(c, c.look.under(c), line * 0.75); else _toward(c, [c.col[0] * 1.4, c.col[1] * 1.4, c.col[2] * 1.4], line * 0.5)
+    c.high -= 0.05 * line
+    if (c.look.under) { _toward(c, c.look.under(c), line * 0.75); _bared(c, line * 0.75) } else _toward(c, [c.col[0] * 1.4, c.col[1] * 1.4, c.col[2] * 1.4], line * 0.5)
   } }
 }
 /* Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1. */
 function soot({ from = 0, to = 1, amount = 0.5, part } = {}) {
   return { kind: 'soot', part, amount, paint(c) {
     const k = _step(from, to, c.p[1]) * (0.5 + 0.5 * _cloud(c.p, 0.03, c.seed + 83)) * amount
-    if (k > 0) _toward(c, [0.012, 0.011, 0.01], clamp01(k))
+    if (k > 0) { _toward(c, [0.012, 0.011, 0.01], clamp01(k)); _dulled(c, clamp01(k), 1) }
   } }
 }
 
@@ -285,11 +293,11 @@ function lettering({ text, at, across = [1, 0, 0], up = [0, 1, 0], height = 0.00
   return { kind: 'lettering', part, paint(c) {
     const q = _onPlate(c, at, across, up)
     if (!q || Math.abs(q[0]) > halfW + m || Math.abs(q[1]) > halfH + m) return
-    if (plate) _set(c, plate.colour[0], plate.colour[1], plate.colour[2])
+    if (plate) { _set(c, plate.colour[0], plate.colour[1], plate.colour[2]); c.metal = 0; c.rough = 0.6 }
     const row = Math.floor((halfH - q[1]) / pitch), y = Math.floor((halfH - q[1] - row * pitch) / unit)
     if (row < 0 || row >= lines.length || y < 0 || y > 6) return
     const line = lines[row], x = Math.floor((q[0] + (line.length * 6 - 1) * unit / 2) / unit), glyph = _LETTERS[line[Math.floor(x / 6)]]
-    if (x >= 0 && glyph && x % 6 < 5 && (glyph[y] >> (4 - x % 6)) & 1) _set(c, colour[0], colour[1], colour[2])
+    if (x >= 0 && glyph && x % 6 < 5 && (glyph[y] >> (4 - x % 6)) & 1) { _set(c, colour[0], colour[1], colour[2]); c.metal = 0; c.rough = 0.6 }
   } }
 }
 /* The face of a dial or a gauge: a ring of ticks, every fifth one longer, and a hand.
@@ -302,7 +310,7 @@ function dial({ at, across = [1, 0, 0], up = [0, 1, 0], radius = 0.02, face = [0
     if (!q) return
     const r = Math.hypot(q[0], q[1]) / radius
     if (r > 1) return
-    _set(c, face[0], face[1], face[2])
+    _set(c, face[0], face[1], face[2]); c.metal = 0; c.rough = 0.5
     const turn = Math.atan2(q[0], q[1]) / DEG, along = (turn + sweep / 2) / sweep            // 0..1 along the sweep, clockwise
     let on = false
     if (along >= -0.01 && along <= 1.01) {
@@ -326,7 +334,7 @@ function rubbed({ at, reach = 0.04, amount = 0.6, part }) {
     for (const p of places) near = Math.min(near, _d2(c.p, p))
     if (near > reach * reach) return
     const k = Math.pow(1 - Math.sqrt(near) / reach, 0.8) * (0.35 + 0.65 * _cloud(c.p, 0.012, c.seed + 107)) * amount * 1.3
-    c.look.polish(c, clamp01(k))
+    _polished(c, clamp01(k))
   } }
 }
 /* Oil: dark where it has crept out of a mechanism and run down. at: a point or a list of points it comes from.
@@ -338,7 +346,7 @@ function oil({ at, reach = 0.05, amount = 0.6, part }) {
     for (const p of places) { const x = c.p[0] - p[0], y = c.p[1] - p[1], z = c.p[2] - p[2], down = y < 0 ? y / 3 : y * 1.5; near = Math.min(near, x * x + down * down + z * z) }
     if (near > reach * reach) return
     const run = _n(c.p[0] * 160, c.p[1] * 9, c.p[2] * 160, c.seed + 109), k = _step(0.25, 0.8, (1 - Math.sqrt(near) / reach) * (0.5 + 0.9 * run)) * amount
-    if (k > 0) _toward(c, [0.012, 0.01, 0.007], clamp01(k) * 0.85)
+    if (k > 0) { _toward(c, [0.012, 0.01, 0.007], clamp01(k) * 0.85); _dulled(c, clamp01(k) * 0.85, 0.22) }      // wet: dark and smooth
   } }
 }
 /* Rivets and screw heads: small round heads painted on, each a dark ring round a paler middle. Paint, not shape:
@@ -357,8 +365,9 @@ function rivets({ at, radius = 0.0035, part }) {
     let near = Infinity
     for (const p of list) near = Math.min(near, (c.p[0] - p[0]) ** 2 + (c.p[1] - p[1]) ** 2 + (c.p[2] - p[2]) ** 2)
     if (near > radius * radius) return
-    if (near > radius * radius * 0.5) _toward(c, [0.015, 0.014, 0.012], 0.6)                  // the shadowed edge of the head, and the dirt round it
-    else if (c.look.polish) c.look.polish(c, 0.75)                                         // its crown, where paint wears through first
+    c.high += 1000 * radius * 0.35 * (1 - near / (radius * radius))                         // a low dome
+    if (near > radius * radius * 0.5) { _toward(c, [0.015, 0.014, 0.012], 0.6); _dulled(c, 0.6, 0.9) }     // the shadowed edge of the head, and the dirt round it
+    else if (c.look.polish) _polished(c, 0.75)                                             // its crown, where paint wears through first
     else _set(c, Math.min(1, c.col[0] * 1.3 + 0.02), Math.min(1, c.col[1] * 1.3 + 0.02), Math.min(1, c.col[2] * 1.3 + 0.02))
   } }
 }

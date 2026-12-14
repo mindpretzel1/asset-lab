@@ -80,12 +80,18 @@ casts none.
   things (each board, each nail) as separate blocks and the skin gives every
   board its own grain and a dark seam between neighbours.
 - The colour given to a block tints its material. Bare `steel` and pale
-  `enamel` stay grey whatever the tint: see `plugins/forty-below/CLAUDE.md`.
+  `enamel` stay grey whatever the tint.
 - A layer is a small object with a `paint(c)` function; `c` is the point
   being painted (the list of what it holds is at the top of `skin.js`). A new
   kind of wear is a new function in `materials.js`, about ten lines.
 - `glass` is marked see-through on the sheet. What a renderer does with that
   is the game plugin's business: see `plugins/forty-below/CLAUDE.md`.
+- A point is more than its colour. `paintSkin()` also keeps a second sheet
+  in the same layout, `skin.surface`: how the surface leans at each point
+  (from `high`, millimetres a layer raises or sinks it), how rough it is
+  and how much of it is metal. A material gives the last two (`rough`,
+  `metal` in `MATERIAL_LOOKS`); a layer that bares, dulls or wets a point
+  changes them as it changes the colour.
 
 ## Pitfalls
 
