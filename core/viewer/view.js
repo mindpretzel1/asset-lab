@@ -65,9 +65,8 @@ const LABVIEW = (() => {
   }
   function withMeshes(shape, extra = {}) {
     const meshes = {}, sheet = extra.skin ? host.sheet(extra.skin) : null
-    const glass = {}
-    for (const p of shape.parts()) { const part = shape.raw ? shape : shape.only(p); meshes[p] = host.upload(part, sheet); glass[p] = !shape.raw && part.tris.every(t => t.mat === 'glass') }
-    return Object.assign({ shape, meshes, glass, sheet, bounds: shape.bounds(), parts: shape.parts() }, extra)
+    for (const p of shape.parts()) meshes[p] = host.upload(shape.raw ? shape : shape.only(p), sheet)
+    return Object.assign({ shape, meshes, sheet, bounds: shape.bounds(), parts: shape.parts() }, extra)
   }
   function drop(s) { for (const h of Object.values(s.meshes)) host.free(h); if (s.sheet) host.freeSheet(s.sheet) }
   // forget everything built so far (the tests use it after changing what a material means)
@@ -96,7 +95,7 @@ const LABVIEW = (() => {
   function scene(state) {
     const s = subject(state), part = state.part && s.parts.includes(state.part) ? state.part : null
     const hidden = state.hide || []
-    const items = s.parts.filter(p => (!part || p === part || state.show === 'ghost') && !(hidden.includes(p) && p !== part)).map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part, glass: s.glass[p] }))
+    const items = s.parts.filter(p => (!part || p === part || state.show === 'ghost') && !(hidden.includes(p) && p !== part)).map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part }))
     let focus = part ? s.shape.only(part).bounds() : s.bounds
     if (state.man === 'in-place') {
       // the figure sits where the asset says a man sits; an asset that says nothing gets no figure

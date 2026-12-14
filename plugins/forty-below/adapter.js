@@ -6,19 +6,21 @@
 // out the bomber and, on the bare stage, the clutter, and puts the lab's meshes in. A sun or neutral picture is the
 // game's renderFrame() with its play pass. Nothing of the game is restated here: if the game changes, so do these.
 const LAB_HOST = (() => {
-  // start from the game's defaults, whatever this browser has saved for the game itself
-  Object.assign(OPT, OPT_DEF); applyOpt()
+  // start from the game's defaults, whatever this browser has saved for the game itself, at its high effects level:
+  // an asset is judged as the game shows it at its best (relief, roughness and metal from the surface sheet, clear
+  // glass, shade where things meet). facts() names the level.
+  Object.assign(OPT, OPT_DEF); OPT.quality = 'high'; applyOpt(); TIER = VIS.tier
   HG.rec = null; HG.mood = hangarMood(null); HG.dirty = false; HGM.paint = { n: 0 }
 
   const lights = [], NEAR_LAB = 0.25                 // the hangar's own near plane: cameras keep further off than this
   let CUR = null                                     // the request being drawn, read by the wrapped game functions
 
   // ---- meshes: a lab Shape packed by the game's own builder, or a game builder as it is (shape.raw) ----
-  // sheet: the asset's painted skin as a texture (from sheet() below). A corner with a place on it is drawn in the
+  // sheet: the asset's painted skin as textures (from sheet() below). A corner with a place on it is drawn in the
   // sheet's colours; one without (a mark) keeps its own colour and points at the sheet's white corner, as the game's do.
   function upload(shape, sheet) {
     const d = shape.raw || labPack(shape, sheet)
-    const mesh = mkMesh({ d }, sheet || null), buffers = [null, null]
+    const mesh = shape.raw ? mkMesh({ d }, sheet ? sheet.tex : null) : labMesh(shape, sheet, d), buffers = [null, null]
     gl.bindVertexArray(mesh.vao); buffers[0] = gl.getVertexAttrib(0, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING)
     // every triangle's three edges, for the wireframe
     const L = new Float32Array(d.length / VSZ * 6)
@@ -29,8 +31,7 @@ const LAB_HOST = (() => {
     return { mesh, d, lines: { vao, n: L.length / 3 }, buffers, id: ++upload.count }
   }
   upload.count = 0
-  const sheet = labSheet
-  const freeSheet = t => gl.deleteTexture(t)
+  const sheet = labSheet, freeSheet = labFreeSheet
   function free(h) { gl.deleteVertexArray(h.mesh.vao); gl.deleteVertexArray(h.lines.vao); for (const b of h.buffers) gl.deleteBuffer(b) }
   // a game builder's triangles as the lab's own kind of shape, so that the same checks and views work on both
   function shapeOf(mb, part) {
@@ -130,8 +131,8 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     if (L.env) Object.assign(ENV, L.env)
     cineLens(1); FX.time = 0; CAM.tanY = c.cam.tanY; CAM.near = c.cam.near || NEAR_LAB; setCamPos(c.cam.p); setCamera(lookB(c.cam.p, c.cam.at, 0))
     if (c.req.mode === 'lit') {
-      // a part that is all glass goes to the game's own glazing pass, as an aircraft's canopy does
-      for (const it of c.req.items) if (!it.ghost) it.glass ? drawGlass(it.mesh.mesh, c.M) : drawMesh(it.mesh.mesh, c.M, null, null, c.req.glow)
+      // a part that is all glass (labMesh marks it) goes to the game's own glazing pass, as an aircraft's canopy does
+      for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, c.M) : drawMesh(it.mesh.mesh, c.M, null, null, c.req.glow)
       sceneDraw = function (sun) { sd(sun); ghosts(c) }
       if (L.backdrop) backDrop = () => { gl.clearColor(L.backdrop[0], L.backdrop[1], L.backdrop[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) }
       lastPass = c.req.film ? null : plainPass
@@ -167,5 +168,5 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
     eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },
-    facts: () => ({ clutterTriangles: LAB_CLUTTER.length / VSZ / 3, lamps: HG_LMAX }) }
+    facts: () => ({ clutterTriangles: LAB_CLUTTER.length / VSZ / 3, lamps: HG_LMAX, level: ['low', 'medium', 'high'][TIER] }) }
 })()

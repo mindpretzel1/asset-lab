@@ -37,19 +37,26 @@ module.exports = async t => {
   for (const light of ['hangar-lamp', 'altitude-sun']) t.ok(light + ': film look off is another picture', await pic({ asset: 'fixture', light, film: false }) !== first[light])
   t.ok('a part alone is not the part with the rest ghosted', await pic({ asset: 'fixture', part: 'handle', show: 'alone' }) !== await pic({ asset: 'fixture', part: 'handle', show: 'ghost' }))
 
-  // plugins/forty-below/materials.js says how the game's shader treats material codes. Three proofs. If one fails
-  // the game's shader has changed: correct that note and look again at what each material's code should be.
+  // plugins/forty-below/materials.js says how the game's shader takes a material, at the high effects level the lab
+  // draws at. Four proofs. If one fails the game's shader has changed: correct that note and look again at what
+  // each material's code and each look's rough and metal should be.
   const forget = () => lab.run(V => V.forget()), code = (name, v) => lab.page.evaluate(([name, v]) => { const was = LAB.MATERIALS[name].code; LAB.MATERIALS[name].code = v; return was }, [name, v])
+  const metal = (name, v) => lab.page.evaluate(([name, v]) => { const was = LAB.MATERIAL_LOOKS[name].metal; LAB.MATERIAL_LOOKS[name].metal = v; return was }, [name, v])
+  t.ok('the lab draws at the game\'s high effects level', cat.facts.level === 'high', cat.facts.level)
   for (const light of ['hangar-lamp', 'altitude-sun']) {
-    // 1. with no painted sheet (as the hangar's own props are) the code changes nothing
-    const bare = await pic({ asset: 'fixture-bare', light }), differ = []
-    for (const finish of ['steel', 'enamel']) if (await pic({ asset: 'fixture-bare', light, set: { finish } }) !== bare) differ.push(finish)
-    t.ok(light + ': with no sheet, steel and enamel look exactly like paint', differ.length === 0, 'now different: ' + differ.join(', '))
-    // 2. with a sheet, a grey point shines as much as its code says
+    // 1. with no painted sheet (as the hangar's own props are) the code is believed: steel and enamel are not paint
+    const bare = await pic({ asset: 'fixture-bare', light }), same = []
+    for (const finish of ['steel', 'enamel']) if (await pic({ asset: 'fixture-bare', light, set: { finish } }) === bare) same.push(finish)
+    t.ok(light + ': with no sheet, the code is believed: steel and enamel do not look like paint', same.length === 0, 'the same as paint: ' + same.join(', '))
+    // 2. with a sheet, the code is not asked how a point shines
     const steel = await pic({ asset: 'fixture', light, set: { finish: 'steel' } }), was = await code('steel', 0)
     await forget(); const dull = await pic({ asset: 'fixture', light, set: { finish: 'steel' } }); await code('steel', was); await forget()
-    t.ok(light + ': with a sheet, the code changes how grey steel looks', steel !== dull)
-    // 3. a coloured point stays matt whatever its code
+    t.ok(light + ': with a sheet, the code changes nothing', steel === dull)
+    // 3. the surface sheet is: steel that the sheet says is no metal is another picture
+    const had = await metal('steel', 0)
+    await forget(); const plain = await pic({ asset: 'fixture', light, set: { finish: 'steel' } }); await metal('steel', had); await forget()
+    t.ok(light + ': with a sheet, what the surface sheet says of metal changes the picture', steel !== plain)
+    // 4. a coloured point stays as it is whatever its code
     const paint = await pic({ asset: 'fixture-red', light }), old = await code('paint', 0.5)
     await forget(); const coded = await pic({ asset: 'fixture-red', light }); await code('paint', old); await forget()
     t.ok(light + ': a coloured point looks the same whatever its code', paint === coded)

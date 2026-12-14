@@ -7,7 +7,9 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `STYLE.md`: the taste an asset is judged against. Read it before making or
   reviewing an asset.
 - `plugin.js`: which of the game's files the lab runs (its renderer, shaders,
-  film look, kit and hangar), in the game's own order.
+  film look, kit, hangar and the data it bakes at build time), in the
+  game's own order. `gameStamp()` is the game as it stands in its checkout,
+  uncommitted changes included: pictures are kept by it.
 - `seam-no-aircraft.js`, `seam-no-missions.js`, `seam-keep-clutter.js`: each
   runs just before one game file and stubs what the lab leaves out, or keeps
   hold of something the game builds and drops.
@@ -15,9 +17,10 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `adapter.js`: `LAB_HOST`, the only code in the lab's page that touches the
   game's names. It wraps `game:src/hangar/scene.js` (`hangarCollect`,
   `hangarPass`) to put the lab's meshes in the game's own frame.
-- `pack.js`: `labPack()` turns a lab shape into the game's mesh data and
-  `labSheet()` a painted skin into one of its textures. Used by the adapter
-  and by `in-play.js`.
+- `pack.js`: `labPack()` turns a lab shape into the game's mesh data,
+  `labSheet()` a painted skin into its two textures (colours, and the
+  surface sheet) and `labMesh()` makes the game's mesh of both. Used by
+  the adapter and by `in-play.js`.
 - `play.js` and `in-play.js`: the game itself in play, for before and after.
   `playPage()` opens the game's own built page headless through the game's
   own test helper (`game:tools/lib/browser.js`), starts a mission and holds
@@ -78,19 +81,25 @@ Fix the adapter; never paste the game's code here to get going again.
   set a nearer one for a named eye and put it back. In the game itself that
   would cut the gunner's own guns and knees differently: a nearer plane for
   the interior alone needs a pass of its own.
-- What shines is decided by the game's shader from the sheet's colour, not by
-  the material: only a neutral grey point (neither dark, nor near white, nor
-  coloured) reflects, as much as its material's code says. So bare steel is
-  painted grey and shines; brass, a blue enamel rim and anything dark are
-  matt. With no sheet at all (the hangar's own props) the codes do nothing.
-  The plugin test proves all three each run.
-- The hangar pass has no clear glass. Lamp glass is a dark mirror; a lit
-  globe is drawn as something that gives off light.
-- The play pass has glazing (`drawGlass`): a mirror for the sky that hides
-  at least three tenths of what is behind it. A part that is all `glass`
-  goes there. It is never clear.
-- `adapter.js` gives the skin to the game as an ordinary texture of a mesh,
-  the way the game's aircraft have theirs.
+- The lab draws at the game's high effects level (`TIER` 2), set once in
+  `adapter.js`. The low level is the game's renderer before its round 15.
+- How a point takes the light comes from the asset's surface sheet: the
+  kit's second sheet, handed to `mkMesh` as `srf` by `labMesh()`. It says
+  how each point leans (relief), how rough it is and how much of it is
+  metal. With that sheet the vertex's material code is not read, except
+  that a code above 0.9 is self-lit. A mesh with no sheet at all (the
+  hangar's own props) is what its code says. The plugin test proves both
+  each run.
+- Glass: a part that is all `glass` is made a mesh that is glass and
+  nothing else (`glz` 2 in `mkMesh`). The game draws it with its
+  transparent things, in the hangar and in play: clear looked at squarely,
+  a mirror at a shallow angle. What is built behind it shows.
+- The game's own aircraft paint their glazing on the skin in one colour,
+  `GLASSC`, on a mesh made with `glz` 1. The lab does not: nothing it
+  paints may be exactly that colour on such a mesh, and none of its
+  meshes is one.
+- The game bakes corner shade (`SHADE`) for its own meshes by name. A lab
+  mesh has none; the high level's screen pass shades where things meet.
 - The hangar's near plane is 0.25 m. For a small asset the viewer uses a
   longer lens rather than a nearer camera.
 - Film look off means exposure and screen gamma only: no bloom, film curve,
