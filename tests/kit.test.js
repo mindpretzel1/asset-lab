@@ -229,6 +229,24 @@ module.exports = async t => {
     t.near('one that does not rest is left where it was built', b.shape.bounds().min[1], -0.5, 1e-9)
     t.ok('an asset without an eye has none', K.buildAsset('oil-drum').eye === null)
   }
+  // loft: a skin through rings
+  {
+    const rings = [0, 1, 2].map(z => K.ovalRing({ at: [0, 1, z], width: 2, up: 1, sides: 12 })), hull = K.loft({ rings })
+    const outward = shape => { const N = K.shapeNormals(shape); let wrong = 0; shape.tris.forEach((t, i) => { const c = [0, 1, 2].map(k => (t.p[0][k] + t.p[1][k] + t.p[2][k]) / 3); if (Math.abs(c[2] - 1) < 0.99 && N[i][0][0] * c[0] + N[i][0][1] * (c[1] - 1) < 0) wrong++ }); return wrong }
+    t.ok('a loft through three rings of twelve is 48 faces and two flat ends', hull.triangles === 72 && hull.bounds().size.every(v => Math.abs(v - 2) < 1e-9), hull.triangles + '')
+    t.ok('its faces look outward; a lining looks inward', outward(hull) === 0 && outward(K.loft({ rings, inside: true })) === 48)
+    const holed = K.loft({ rings, ends: 'open', faces: (i, j) => i === 0 && j === 3 ? false : i === 1 && j === 3 ? { material: 'glass' } : true })
+    t.ok('a face can be left out or made of glass', holed.triangles === 46 && holed.tris.filter(q => q.mat === 'glass').length === 2)
+    t.ok('rings of different lengths are refused', (() => { try { K.loft({ rings: [rings[0], rings[1].slice(1)] }); return false } catch (e) { return /same number/.test(e.message) } })())
+    const egg = K.ovalRing({ width: 2, up: 1, down: 0.5, power: 2, angles: [0, 90, 180, 270] })
+    t.ok('an oval ring starts at the top and goes round toward +x', egg.map(p => p.map(v => +v.toFixed(6)).join()).join(' ') === '0,1,0 1,0,0 0,-0.5,0 -1,0,0')
+    const rib = K.aerofoilRing({ chord: 2, thick: 0.18, points: 8 }), thickest = Math.max(...rib.map(p => p[1])) * 2
+    t.ok('an aerofoil ring is as thick as it says, closes at the trailing edge and runs round the leading edge', Math.abs(thickest / 2 - 0.18) < 0.004 && rib.length === 17 && rib[0][0] === 2 && Math.abs(rib[0][1]) < 1e-3 && rib[8][0] === 0, thickest.toFixed(3))
+    const flap = K.aerofoilRing({ chord: 2, thick: 0.18, from: 0.75, points: 3 })
+    t.ok('a slice of one from 75% back has a round nose about its hinge line', flap.length === 11 && Math.min(...flap.map(p => p[0])) < 1.5 && Math.min(...flap.map(p => p[0])) > 1.4)
+    const line = K.curveThrough([[0, 0], [1, 1], [2, 1], [3, 0]])
+    t.ok('a curve through points passes through them, does not overshoot, and is level beyond the ends', line(1) === 1 && line(2) === 1 && line(1.5) <= 1 + 1e-12 && line(-5) === 0 && line(9) === 0 && line(0.5) > 0.4 && line(0.5) < 0.7)
+  }
   // the second sheet: how each point leans, how rough it is, how much of it is metal
   {
     const plate = K.box({ size: [0.2, 0.01, 0.2], at: [0, 0.005, 0], material: 'steel' })

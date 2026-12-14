@@ -12,7 +12,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `join()`, and `shapeNormals()`, which makes the soft normals.
 - `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, `dome()`, `pierced()`
   (part of a hollow ball, with openings), and `rounded()` for paths. Bevels
-  are built into `lathe()` and `box()`.
+  are built into `lathe()` and `box()`. For hulls and wings: `loft()` (a
+  skin through rings of points, with faces left out or glazed), its rings
+  `ovalRing()` and `aerofoilRing()`, `aerofoil()` and `curveThrough()`.
 - `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.
 - `surface.js`: `grime()`, `rust()`, `mottle()` (soft washes of colour) and
   `marks()` (small crisp patches laid on the surface).

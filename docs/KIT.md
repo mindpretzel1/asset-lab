@@ -113,6 +113,44 @@ A rod or strap along a path of points (handles, wire, pipes, rope, hoops).
 radius: a number, or [start, end]. section: [width, thickness] makes a flat strap instead of a round rod, lying
 with its width along `across`. bends: how many times to round the path's corners. closed: the path is a loop.
 
+### `loft({ rings, closed = true, ends = 'flat', faces, sharp = [], sharpRings = [], inside = false, facing, colour = _PLAIN, material = 'paint' })`
+
+A skin through rings of points: a hull through its frames, a wing through its ribs, a cowling, a fairing.
+rings: [[p, p, ...], ...], every ring the same number of points in the same order round. Each ring is joined to
+the next by faces. closed: a ring is a loop (default); false for a strip (a door, a flat panel), which then
+faces the way `facing` says.
+ends: 'flat' closes the first and the last ring with a flat face (default), 'open' leaves them; or one for each
+end: ['open', 'flat'].
+faces: (i, j, middle) => what the face from ring i to ring i + 1, between points j and j + 1, is to be:
+false leaves it out (a window opening, a wheel well), { colour, material } makes it of something else (a pane).
+sharp: points round the ring where the skin has a crease (a wing's trailing edge, the corner of a flat-sided
+cabin); sharpRings: rings at which it has one. Elsewhere it is smooth. inside: true turns the faces inward (a lining).
+
+### `ovalRing({ at = [0, 0, 0], width, up, down = up, power = 2, sides = 24, angles })`
+
+A ring for loft(): an oval in the plane square to z (a hull's frame), standing at `at`.
+width: side to side. up, down: how far it reaches above and below `at` (an egg if they differ).
+power: 2 is an ellipse; more makes it squarer (a slab-sided cabin is about 5).
+angles: where its points are, in degrees from the top, going round toward +x; or sides: that many, evenly.
+
+### `aerofoil(thick, x)`
+
+Half the thickness of a symmetric aerofoil (the NACA four-figure family: 0018 is thick 0.18) at a place along
+its chord, both as shares of the chord. x: 0 at the leading edge, 1 at the trailing edge, where it closes.
+
+### `aerofoilRing({ chord, thick, from = 0, to = 1, points = 12 })`
+
+The outline of a slice of such an aerofoil, for a wing's rib or for a control surface cut out of it:
+[[back, up], ...] in metres, `back` measured from the leading edge. It runs from the back of the slice forward
+over the top, round the front and back underneath: 2 * points + 1 of them if it starts at the leading edge.
+chord: of the whole aerofoil. from, to: the slice, as shares of the chord. A slice that does not start at the
+leading edge (an aileron, a rudder) gets a round nose there, about its hinge line.
+
+### `curveThrough(points)`
+
+A smooth line through points: [[x, y], ...] with x rising -> a function of x. It passes through every point,
+never overshoots between two of them, and is level beyond the ends. For a hull's width along its length.
+
 ### `ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour = _PLAIN, material = 'paint' })`
 
 A ball, or with radii [x, y, z] an egg.
