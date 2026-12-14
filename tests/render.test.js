@@ -41,10 +41,18 @@ module.exports = async t => {
     t.ok('from the eye, the sky shows through the window ahead', ahead[2] > 90 && ahead[2] > ahead[0], ahead.join())
     t.ok('  the red post stands to the right', post[0] > post[2] * 2, post.join())
     t.ok('  and the wall is at the edge of the frame', wall[1] > wall[2] && wall[0] < 120, wall.join())
+    // Glass, with the game's round 15 renderer: looked at squarely it takes almost nothing away, in play and in the
+    // hangar alike. So the middle of the picture is nearly what it is with no pane, and the pane is still drawn:
+    // somewhere in the picture it mirrors something.
+    const whole = st => lab.run((V, st) => { const c = V.tile(st, 160, 90); return [...c.getContext('2d').getImageData(0, 0, 160, 90).data] }, st)
+    const differs = (a, b) => { let n = 0; for (let k = 0; k < a.length; k++) if (a[k] !== b[k]) n++; return n }
+    const near = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]))
     const noPane = await at(Object.assign({ hide: ['pane'] }, eye))
-    t.ok('glass in the play frame is seen through, and is not nothing', ahead.join() !== noPane.join() && Math.abs(ahead[2] - noPane[2]) < 60, ahead.join() + ' with, ' + noPane.join() + ' without')
-    const dark = await at(Object.assign({}, eye, { light: 'hangar-lamp' })), darkNo = await at(Object.assign({ hide: ['pane'] }, eye, { light: 'hangar-lamp' }))
-    t.ok('glass in the hangar is not seen through', dark.join() !== darkNo.join(), dark.join() + ' with, ' + darkNo.join() + ' without')
+    t.ok('glass in the play frame is clear looked at squarely', near(ahead, noPane) < 12, ahead.join() + ' with, ' + noPane.join() + ' without')
+    t.ok('  and is not nothing: the picture with it is another picture', differs(await whole(eye), await whole(Object.assign({ hide: ['pane'] }, eye))) > 0)
+    const lamp = Object.assign({}, eye, { light: 'hangar-lamp' }), dark = await at(lamp), darkNo = await at(Object.assign({ hide: ['pane'] }, lamp))
+    t.ok('glass in the hangar is clear too', near(dark, darkNo) < 12, dark.join() + ' with, ' + darkNo.join() + ' without')
+    t.ok('  and is not nothing there either', differs(await whole(lamp), await whole(Object.assign({ hide: ['pane'] }, lamp))) > 0)
     const lens = await lab.run(V => { const f = V.frame({ asset: 'fixture-cabin', view: 'eye' }, 160, 90); return [f.camera.tanY, f.camera.near, V.catalogue().eye.tanY, V.catalogue().eye.near] })
     t.ok('the eye view uses the game\'s lens and near plane', lens[0] === lens[2] && lens[1] === lens[3] && lens[1] > 0.1, lens.join())
     const play = await lab.run(V => { const f = V.frame({ asset: 'fixture-cabin', view: 'eye-back' }, 160, 90); return [f.camera.pos, f.camera.at, f.camera.tanY, f.camera.near, V.catalogue().eye.near, V.catalogue().assets.find(a => a.id === 'fixture-cabin').eyes] })

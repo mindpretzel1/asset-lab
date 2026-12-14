@@ -93,11 +93,16 @@ Fix the adapter; never paste the game's code here to get going again.
 - Glass: a part that is all `glass` is made a mesh that is glass and
   nothing else (`glz` 2 in `mkMesh`). The game draws it with its
   transparent things, in the hangar and in play: clear looked at squarely,
-  a mirror at a shallow angle. What is built behind it shows.
-- The game's own aircraft paint their glazing on the skin in one colour,
-  `GLASSC`, on a mesh made with `glz` 1. The lab does not: nothing it
-  paints may be exactly that colour on such a mesh, and none of its
-  meshes is one.
+  a mirror at a shallow angle, darker with distance. What is built behind
+  it shows.
+- The game knows glass by its colour: one colour, `GLASSC`, wherever glass
+  is painted. So `labSheet()` paints every see-through point of a sheet
+  that colour. Glass with no place on a sheet (an asset with no skin)
+  carries the colour on its corners, and the game then draws it dark, as
+  it does a lamp's lens.
+- The game's own aircraft paint their glazing on the skin of the hull
+  itself (a mesh made with `glz` 1). The lab's glass is always a part of
+  its own.
 - The game bakes corner shade (`SHADE`) for its own meshes by name. A lab
   mesh has none; the high level's screen pass shades where things meet.
 - The hangar's near plane is 0.25 m. For a small asset the viewer uses a
