@@ -53,7 +53,9 @@ async function pictures(lab, K, id, scene) {
     if (!glows && k.mean > hi * BRIGHTER) findings.push({ key: 'bright: ' + light, text: light + ': it averages ' + k.mean.toFixed(0) + ' of 255, brighter than anything in the hangar (its brightest prop is ' + hi.toFixed(0) + ')' })
     if (!glows && k.clipped > CLIPPED) findings.push({ key: 'clipped: ' + light, text: light + ': ' + (k.clipped * 100).toFixed(1) + '% of it burns out to white' })
   }
-  out.push({ check: 'brightness', pass: !findings.length, summary: findings.length ? findings.length + ' problems' : said.join('; ') + (glows ? '; gives off light, so not held to the range' : ''), findings })
+  // a finding the asset's reference allows by name is not a problem (allowPictures in geometry.js)
+  const bad = K.allowPictures(findings, def, /^(dark|bright|clipped): /)
+  out.push({ check: 'brightness', pass: !bad.length, summary: bad.length ? bad.length + ' problems' : said.join('; ') + (glows ? '; gives off light, so not held to the range' : '') + (findings.length ? ' (' + findings.length + ' allowed as deviations)' : ''), findings })
   // a hero is seen close, and its wear is fine: its seeds are compared close up
   const pairs = [[SEEDS[0], SEEDS[1]], [SEEDS[0], SEEDS[2]]], seedFindings = [], shares = [], view = def.tier === 'hero' ? 'close-up' : 'three-quarter'
   for (const [a, b] of pairs) {
@@ -61,7 +63,8 @@ async function pictures(lab, K, id, scene) {
     shares.push((d.changed * 100).toFixed(1) + '%')
     if (d.changed < SEEDS_DIFFER) seedFindings.push({ key: 'seeds: ' + a + ' ' + b, text: 'seeds ' + a + ' and ' + b + ' look the same: only ' + (d.changed * 100).toFixed(2) + '% of the picture differs' })
   }
-  out.push({ check: 'seeds', pass: !seedFindings.length, summary: seedFindings.length ? seedFindings.length + ' problems' : 'seeds differ over ' + shares.join(' and ') + ' of the picture', findings: seedFindings })
+  const same = K.allowPictures(seedFindings, def, /^seeds: /)
+  out.push({ check: 'seeds', pass: !same.length, summary: same.length ? same.length + ' problems' : 'seeds differ over ' + shares.join(' and ') + ' of the picture' + (seedFindings.length ? ' (' + seedFindings.length + ' allowed as deviations)' : ''), findings: seedFindings })
   return out
 }
 

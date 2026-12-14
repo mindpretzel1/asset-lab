@@ -8,6 +8,12 @@
 //   up      how much the surface faces up (where dust settles), and its height above the floor
 //   shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
 //           worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
+// A point is more than a colour. A material and a layer also say how it takes the light, and paintSkin() keeps
+// that on a second sheet in the same layout (skin.surface):
+//   rough   0 a mirror .. 1 chalk
+//   metal   0 paint, wood, rubber, dirt .. 1 bare metal
+//   high    how far it stands out of the surface, in millimetres (a rivet head +0.6, a joint between sheets -0.3).
+//           Kept as slopes: only the way the surface leans shows in the light, not how high it is.
 // The materials and the kinds of wear themselves are in materials.js.
 
 const SKIN_SIZE = 1024       // the sheet is this many points square
@@ -162,8 +168,11 @@ function _shadeField(tris) {
 /* Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
    seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
    part of which that eye sees is painted at `unseen` of the fineness of the rest.
-   -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), scale } }
-   pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner. */
+   -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), surface, scale } }
+   pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
+   surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
+   is flat, 127 to a slope of one; a face that rises to the right or downward on the sheet is below 128), how rough
+   it is, how much of it is metal. */
 function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {}) {
   const index = [], tris = []
   shape.tris.forEach((t, i) => { if (!t.mark) { index.push(i); tris.push(t) } })
@@ -199,7 +208,10 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     tri.set(grown)
   }
   // ---- what the shape says about wear ----
-  const feat = _features(tris), convex = _grid(EDGE_REACH), concave = _grid(CREASE_REACH), near = _grid(CREASE_REACH), over = _grid(0.02)
+  // the boxes things are filed in: as small as the reach for an asset a few metres long; for a bigger one (an
+  // aircraft) no smaller than 1/256 of its length, or one long triangle would be filed in thousands of them
+  const bounds = shape.bounds(), coarse = Math.max(bounds.size[0], bounds.size[1], bounds.size[2]) / 256
+  const feat = _features(tris), convex = _grid(Math.max(EDGE_REACH, coarse)), concave = _grid(Math.max(CREASE_REACH, coarse)), near = _grid(Math.max(CREASE_REACH, coarse)), over = _grid(Math.max(0.02, coarse))
   const boxes = new Float64Array(tris.length * 6)
   tris.forEach((t, i) => { boxes.set(_box(t.p, 0), i * 6); const b = _box(t.p, CREASE_REACH); near.add([b[0], b[1], b[2]], [b[3], b[4], b[5]], i) })
   // an outward edge that lies against another piece (two boards side by side) is a seam, not an edge
@@ -255,7 +267,7 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     if (len < 1e-6 || Math.abs(d[1]) / len > 0.5) return
     over.add([Math.min(e[0][0], e[1][0]) - 0.008, 0, Math.min(e[0][2], e[1][2]) - 0.008], [Math.max(e[0][0], e[1][0]) + 0.008, 0, Math.max(e[0][2], e[1][2]) + 0.008], n)
   })
-  const bounds = shape.bounds(), floor = bounds.min[1]
+  const floor = bounds.min[1]
   // each piece: its box and its long axis (the way the grain of a plank runs)
   const pieceInfo = []
   tris.forEach((t, i) => { const q = pieceInfo[piece[i]] || (pieceInfo[piece[i]] = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], id: piece[i] }); for (const p of t.p) for (let k = 0; k < 3; k++) { if (p[k] < q.lo[k]) q.lo[k] = p[k]; if (p[k] > q.hi[k]) q.hi[k] = p[k] } })
@@ -264,7 +276,8 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
   const shadeAt = layers.some(l => l.needs === 'shade') ? _shadeField(tris) : null
 
   // ---- paint ----
-  const pixels = new Uint8ClampedArray(N * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0 }
+  const pixels = new Uint8ClampedArray(N * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0, rough: 0, metal: 0, high: 0 }
+  const surface = new Uint8Array(N * 4), high = new Float32Array(N)
   const toScreen = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)
   let sum = [0, 0, 0], count = 0, was = false, inward = 0, shadeTri = -1
   const last = [0, 0, 0], here = { convex: null, concave: null, near: null }
@@ -306,20 +319,36 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     if (shadeAt && (i !== shadeTri || (x & 3) === 0)) { c.shade = shadeAt(p, c.n); shadeTri = i }
     c.look = MATERIAL_LOOKS[c.mat] || MATERIAL_LOOKS.paint
     c.chipped = c.rusted = c.bare = 0
+    c.rough = c.look.rough === undefined ? 0.7 : c.look.rough; c.metal = c.look.metal || 0; c.high = 0
     c.look.paint(c)
     for (const layer of layers) if (!layer.part || layer.part === c.part) layer.paint(c)
     // where two pieces meet no light gets in. The game's renderer does not know that, so the sheet says it.
     if (c.gap < CONTACT) { const dark = mix(CONTACT_SHADE, 1, _step(CONTACT * 0.3, CONTACT, c.gap)); c.col[0] *= dark; c.col[1] *= dark; c.col[2] *= dark }
     for (let a = 0; a < 3; a++) { const v = toScreen(Math.max(0, Math.min(1, c.col[a]))); pixels[k * 4 + a] = v; sum[a] += v }
     pixels[k * 4 + 3] = c.look.clear ? 0 : 255; count++            // see-through: the game's glazing pass reads it
+    high[k] = c.high; surface[k * 4 + 2] = 255 * clamp01(c.rough); surface[k * 4 + 3] = 255 * clamp01(c.metal)
+  }
+  // ---- the second sheet: how each point leans, from the heights either side of it ----
+  // A step of one point across the sheet is this far along the surface: a patch is the surface seen along one axis,
+  // so a face that leans away from that axis is stretched on the sheet.
+  const chartOf = new Int32Array(tris.length)
+  charts.forEach((ch, n) => { for (const i of ch.tris) chartOf[i] = n })
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const k = y * size + x, i = tri[k]
+    surface[k * 4] = surface[k * 4 + 1] = 128
+    if (i < 0) { surface[k * 4 + 2] = 153; continue }
+    const ch = charts[chartOf[i]], n = normals[i], axis = 3 - ch.u - ch.v, mm = 1000 / (scale * ch.fine)
+    const l = x > 0 && tri[k - 1] >= 0 ? k - 1 : k, r = x < size - 1 && tri[k + 1] >= 0 ? k + 1 : k, u = y > 0 && tri[k - size] >= 0 ? k - size : k, d = y < size - 1 && tri[k + size] >= 0 ? k + size : k
+    const sx = r > l ? (high[r] - high[l]) / ((r - l) * mm * Math.hypot(1, n[ch.u] / n[axis])) : 0, sy = d > u ? (high[d] - high[u]) / ((d - u) / size * mm * Math.hypot(1, n[ch.v] / n[axis])) : 0
+    surface[k * 4] = Math.max(0, Math.min(255, Math.round(128 - sx * 127))); surface[k * 4 + 1] = Math.max(0, Math.min(255, Math.round(128 - sy * 127)))
   }
   // the rest of the sheet takes the average colour, so that nothing dark or bright bleeds in when it is shrunk
   const mean = sum.map(v => v / (count || 1)), keep = size / 64
   for (let k = 0; k < N; k++) if (tri[k] < 0) { pixels[k * 4] = mean[0]; pixels[k * 4 + 1] = mean[1]; pixels[k * 4 + 2] = mean[2]; pixels[k * 4 + 3] = 255 }
-  for (let y = 0; y < keep; y++) for (let x = 0; x < keep; x++) { const k = (y * size + x) * 4; pixels[k] = pixels[k + 1] = pixels[k + 2] = 255 }
+  for (let y = 0; y < keep; y++) for (let x = 0; x < keep; x++) { const k = (y * size + x) * 4; pixels[k] = pixels[k + 1] = pixels[k + 2] = 255; surface[k] = surface[k + 1] = 128; surface[k + 2] = 153; surface[k + 3] = 0 }
   const out = shape.tris.map(t => t.mark ? t : Object.assign({}, t))
   index.forEach((at, i) => { out[at].uv = [0, 1, 2].map(k => [PX[i * 6 + k * 2] / size, PX[i * 6 + k * 2 + 1] / size]) })
-  return { shape: new Shape(out), skin: { size, pixels, scale, charts: charts.length, pieces: pieceInfo.length, covered: count / N } }
+  return { shape: new Shape(out), skin: { size, pixels, surface, scale, charts: charts.length, pieces: pieceInfo.length, covered: count / N } }
 }
 
 /* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),

@@ -1,12 +1,15 @@
 // The game's material code for each of the kit's materials (core/kit/materials.js has their looks). The code is the
 // fourth colour channel of a vertex: how readily the surface shines, 0 never, 0.5 like bare metal, above 0.9 self-lit.
 //
-// How the game's mesh shader uses it (src/shaders/mesh.js in the game), and what follows for the lab:
-//   - it shines only where the painted sheet is neutral grey, neither very dark nor very light. Colour, black and
-//     white are taken for paint, rubber or dirt and stay matt. So the code says how much a grey point may shine.
-//   - a mesh with no sheet of its own gets a white one, and white never shines: on the hangar's own props, which
-//     have no sheet, these codes change nothing. The lab's assets carry a painted sheet, so theirs do.
-// tests/plugin.test.js proves both, so this note fails loudly if the game changes.
+// How the game's mesh shader uses it (src/shaders/mesh.js in the game), at the high effects level the lab draws at:
+//   - a mesh with a surface sheet (every lab asset with a skin, see pack.js) is not asked for its code: how rough
+//     a point is and how much of it is metal come from that sheet, point by point. Only "above 0.9 is self-lit"
+//     is still read from the code.
+//   - a mesh with no sheet at all (the hangar's own props, an asset with skin: false) is what its code says:
+//     0.5 on a brass colour is brass.
+// At the game's low level (its renderer before round 15) there is no surface sheet, and a point shines only where
+// the painted sheet is neutral grey, as much as the code says. That is why bare metal is still painted grey.
+// tests/plugin.test.js proves the first two, so this note fails loudly if the game changes.
 const MATERIALS = {
   paint:           { code: 0 },
   wood:            { code: 0 },

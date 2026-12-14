@@ -158,4 +158,12 @@ module.exports = async t => {
     const through = K.checkShape(K.join(K.box({ size: [1, 0.05, 0.05], at: [0, 0.5, 0] }).named('rail'), K.box({ size: [0.1, 1, 0.1], base: [0, 0, 0] }).named('post')), { rests: true }, K.BUDGETS).find(r => r.check === 'poke-through')
     t.ok('a poke-through finding says where the two pieces are', /the piece at \[0\.00, 0\.50, 0\.00\] through the one at \[0\.00, 0\.50, 0\.00\]/.test(through.findings[0].text), through.findings.map(f => f.text).join())
   }
+  // what a picture check finds can be allowed by name, and an allowance that finds nothing has gone stale
+  {
+    const def = { reference: { deviations: [{ what: 'kept clean', allows: ['seeds: 1 3', 'seeds: 1 2', 'dark: hangar-door'] }] } }
+    const found = [{ key: 'seeds: 1 3', text: 'seeds 1 and 3 look the same' }, { key: 'seeds: 2 3', text: 'seeds 2 and 3 look the same' }], bad = K.allowPictures(found, def, /^seeds: /)
+    t.ok('a seeds finding the reference allows is not a problem; one it does not allow is', found[0].allowed === true && bad.some(f => f.key === 'seeds: 2 3') && !bad.some(f => f.key === 'seeds: 1 3'))
+    t.ok('an allowance for a seeds finding that was not found is stale', bad.some(f => f.key === 'stale: seeds: 1 2'))
+    t.ok('an allowance for another picture check is left to that check', !bad.some(f => f.key.includes('dark')))
+  }
 }

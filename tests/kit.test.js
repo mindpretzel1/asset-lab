@@ -229,6 +229,22 @@ module.exports = async t => {
     t.near('one that does not rest is left where it was built', b.shape.bounds().min[1], -0.5, 1e-9)
     t.ok('an asset without an eye has none', K.buildAsset('oil-drum').eye === null)
   }
+  // the second sheet: how each point leans, how rough it is, how much of it is metal
+  {
+    const plate = K.box({ size: [0.2, 0.01, 0.2], at: [0, 0.005, 0], material: 'steel' })
+    const mean = (skin, ch, pick) => { let sum = 0, n = 0; for (let k = 0; k < skin.size * skin.size; k++) if (pick(k)) { sum += skin.surface[k * 4 + ch]; n++ } return sum / (n || 1) }
+    const steel = K.paintSkin(plate, [], { size: 128 }).skin, paint = K.paintSkin(K.box({ size: [0.2, 0.01, 0.2], at: [0, 0.005, 0] }), [], { size: 128 }).skin
+    const on = skin => k => skin.surface[k * 4 + 2] !== 153
+    t.ok('the surface sheet says bare steel is metal and paint is not', mean(steel, 3, on(steel)) > 200 && mean(paint, 3, on(paint)) < 5, mean(steel, 3, on(steel)).toFixed(0) + ' and ' + mean(paint, 3, on(paint)).toFixed(0))
+    t.ok('and that paint is rougher than steel', mean(paint, 2, on(paint)) > mean(steel, 2, on(steel)) + 40)
+    t.ok('a plain surface is flat on it', mean(steel, 0, () => true) === 128 && mean(steel, 1, () => true) === 128)
+    // one rivet head in the middle of the plate: the sheet leans one way on one side of it and the other way on the other
+    const head = K.paintSkin(plate, [K.rivets({ at: [[0, 0.01, 0]], radius: 0.02 })], { size: 256 }).skin
+    let lo = 255, hi = 0; for (let k = 0; k < head.size * head.size; k++) { lo = Math.min(lo, head.surface[k * 4]); hi = Math.max(hi, head.surface[k * 4]) }
+    // a dome 7 mm high and 20 mm in radius is steepest at its rim: 0.7 there, which is 89 of the 127 steps
+    t.ok('a rivet head leans the surface both ways, as steep as its dome', lo < 128 - 60 && hi > 128 + 60 && lo > 128 - 100 && hi < 128 + 100, lo + ' .. ' + hi)
+    t.ok('dust takes the shine off steel', (() => { const d = K.paintSkin(plate, [K.dust({ amount: 1 })], { size: 128 }).skin; return mean(d, 3, on(d)) < mean(steel, 3, on(steel)) - 20 })())
+  }
   t.ok('glass is marked see-through on the sheet', (() => { const g = K.paintSkin(K.box({ size: [0.1, 0.1, 0.1], material: 'glass' }), [], { size: 64 }).skin, p = K.paintSkin(K.box({ size: [0.1, 0.1, 0.1] }), [], { size: 64 }).skin; let clear = 0, solid = 0; for (let k = 3; k < g.pixels.length; k += 4) { if (g.pixels[k] === 0) clear++; if (p.pixels[k] === 0) solid++ } return clear > 500 && solid === 0 })())
   t.throws('an unknown material is named', () => K.MATERIAL_LOOKS[block.tris[0].mat + 'x'].paint)
   t.ok('every material has a note', Object.values(K.MATERIAL_LOOKS).every(l => l.note && l.paint))

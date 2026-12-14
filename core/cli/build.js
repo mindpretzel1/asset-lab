@@ -60,7 +60,7 @@ function build() {
 // a fingerprint of everything a picture of one asset depends on, for skipping renders that would come out the same
 function fingerprint(extra) {
   const h = crypto.createHash('sha1')
-  h.update(scopeSource()); h.update(plugin.gameCommit())
+  h.update(scopeSource()); h.update(plugin.gameStamp())
   for (const f of [...plugin.page, ...Object.values(plugin.seams).map(s => plugin.dir + '/' + s), 'core/viewer/view.js']) h.update(read(f))
   h.update(JSON.stringify(extra))
   return h.digest('hex').slice(0, 16)

@@ -2,7 +2,7 @@
 // The lab never copies the game's code: the build reads these files from the game's own checkout, in the game's own
 // order, and the page runs them unchanged. What the lab leaves out (the aircraft, the audio, play) is stubbed by the
 // seams, each a few lines run just before one of the game's files.
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process')
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process')
 const HERE = __dirname, ROOT = path.resolve(HERE, '..', '..')
 
 // FORTY_BELOW_DIR, or a checkout beside this repo
@@ -14,11 +14,17 @@ module.exports = {
   gameDir,
   hasGame: () => fs.existsSync(path.join(gameDir(), 'src', 'build-order.txt')),
   gameCommit: () => execFileSync('git', ['-C', gameDir(), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+  // the game as it stands in its checkout: its commit and whatever is changed and not yet committed there. A picture
+  // is kept by this, so that one made before the game's developer changed a file is made again.
+  gameStamp: () => {
+    const git = a => execFileSync('git', ['-C', gameDir()].concat(a), { encoding: 'utf8', maxBuffer: 1 << 28 })
+    return crypto.createHash('sha1').update(git(['rev-parse', 'HEAD'])).update(git(['status', '--porcelain'])).update(git(['diff', 'HEAD'])).digest('hex')
+  },
 
   // the game's files the lab runs: its renderer, shaders, film look, modelling kit and hangar. Order is the game's own
   // (src/build-order.txt); a name here that the game no longer lists stops the build.
   gameFiles: [
-    'core/math.js', 'settings/store.js',
+    'core/math.js', 'baked/sheets.js', 'baked/shade.js', 'settings/store.js',
     'rendering/gl.js', 'shaders/background.js', 'shaders/bloom.js', 'shaders/post.js',
     'rendering/targets.js', 'rendering/state.js', 'rendering/cracks.js', 'rendering/frame.js',
     'models/kit.js', 'models/skin.js', 'models/b17.js', 'models/plane.js',
