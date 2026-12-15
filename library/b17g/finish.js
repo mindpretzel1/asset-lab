@@ -213,6 +213,18 @@ finish('b17g', settings => {
     }
   } }
 
+  // The main wheels' wells, under the inboard nacelles: not cut, painted. A dark opening the shape of the tyre and
+  // the leg folded forward of its pin, with a bright edge round it, so that the folded tyre sits in a hole and
+  // the leg of a ship on the ground comes out of one.
+  const main = landing.main, WELL = { tyre: [4.02, 5.66, 0.3], leg: [5.6, main.trunnion[0] + 0.14, 0.15] }        // [from station, to station, half its width]
+  const wells = { kind: 'wheel wells', paint(c) {
+    if (c.part !== 'nacelles' || c.m[1] > -0.35) return
+    const side = Math.abs(c.q[0]), deep = (from, to, mid, half) => Math.min(c.station - from, to - c.station, half - Math.abs(side - mid))
+    // how far inside the opening's edge this point is: the tyre's part, or the leg's
+    const d = Math.max(deep(WELL.tyre[0], WELL.tyre[1], landing.track / 2, WELL.tyre[2]), deep(WELL.leg[0], WELL.leg[1], main.leg, WELL.leg[2]))
+    if (d > 0) { coat(c, BLACK, 0.95); c.high -= 2 } else if (d > -0.02) { c.high += 0.6; c.col[0] *= 0.75; c.col[1] *= 0.75; c.col[2] *= 0.75 }
+  } }
+
   // ---- inside, and the chin turret ----
   // What is inside the hull is in the shade of it. Nothing in the picture casts that shade, so it is painted: the
   // nose compartment, under its Plexiglas, less than the rest.
@@ -301,5 +313,5 @@ finish('b17g', settings => {
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, fittings, dials, inside, turret, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, wells, insignia, markings, blades, fittings, dials, inside, turret, stained]
 })
