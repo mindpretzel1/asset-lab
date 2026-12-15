@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 30942 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 42454 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -18,11 +18,12 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, main gear, nacelles, nose, propeller blur, propellers, rudder, tail guns, tail wheel, tailplane, top turret, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propeller blur, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
 | detail | hero | hero, mid, far | how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off |
+| ship | ours | ours, formation | whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed |
 | parked | true | on, off | standing on its wheels, tail down; off: level, as it flies |
 | gear | 1 | 0 to 1 | landing gear: 1 down, 0 up in its nacelles |
 | flaps | 0 degrees | 0 to 45 | wing flaps: 0 up, 45 full |

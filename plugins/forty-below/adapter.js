@@ -132,7 +132,9 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     cineLens(1); FX.time = 0; CAM.tanY = c.cam.tanY; CAM.near = c.cam.near || NEAR_LAB; setCamPos(c.cam.p); setCamera(lookB(c.cam.p, c.cam.at, 0))
     if (c.req.mode === 'lit') {
       // a part that is all glass (labMesh marks it) goes to the game's own glazing pass, as an aircraft's canopy does
-      for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, c.M) : drawMesh(it.mesh.mesh, c.M, null, null, c.req.glow)
+      // the subject where it stands, and again at each of its copies (a formation)
+      for (const M of [c.M, ...(c.req.copies || []).map(by => m4basis(hgYaw(c.place.yaw), world(c.place, by)))])
+        for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, M) : drawMesh(it.mesh.mesh, M, null, null, c.req.glow)
       sceneDraw = function (sun) { sd(sun); ghosts(c) }
       if (L.backdrop) backDrop = () => { gl.clearColor(L.backdrop[0], L.backdrop[1], L.backdrop[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) }
       lastPass = c.req.film ? null : plainPass
@@ -146,6 +148,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
             the asset; the play frame only), or 'game' for the hangar menu's own camera,
             lift: metres to raise the asset by (one that does not stand on the floor is hung clear of it),
             span: how far the asset reaches across the floor, metres (a light may stand an aircraft elsewhere),
+            copies: [[x, y, z]] the items drawn again at these offsets (the play frame only),
             inSitu: among the hangar's clutter, glow: how bright self-lit parts are, lamp: { at, colour, reach } } */
   function draw(req) {
     const light = lights.find(l => l.id === req.light)

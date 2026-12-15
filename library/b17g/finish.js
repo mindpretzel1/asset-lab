@@ -3,7 +3,8 @@
 // the markings the game's docs/MARKINGS.md gives our ship. The places for nose art, both sides of the nose
 // between the cockpit and the chin turret, are left bare: a human artist paints those.
 // Every layer works in the aircraft's own frame (level, nose tip at zero), whatever her stance.
-finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, wear }) => {
+finish('b17g', settings => {
+  const { hull, wing, tailplane, fin, engines, landing, parked, gear, wear, guns, heading } = settings
   const DEG = Math.PI / 180, tailDown = parked && gear === 1, pivot = [0, landing.ground, -landing.main.station]
   // the game's own marking colours (game:src/models/b17.js, USC)
   const BLUE = colour('#1b2b50'), WHITE = colour('#dfdfd8'), OLIVE = colour('#4c4e36'), RED = colour('#a3231a'), RUBBER = colour('#0f0f10'), BLACK = colour('#101011'), YELLOW = colour('#d9a514')
@@ -15,6 +16,15 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   // a number 0..1 that is the same all over one sheet of metal and differs from the next
   const sheetTone = (a, b, d, e) => { const v = Math.sin(a * 127.1 + b * 311.7 + d * 74.7 + e * 19.3) * 43758.5453; return v - Math.floor(v) }
   const bump = t => 4 * t * (1 - t)                                             // 0 at a sheet's edges, 1 in its middle
+  // ---- whose ship ----
+  // Ours is as the game's docs/MARKINGS.md has her, whatever her seed. A ship of the formation is another of the
+  // 91st: her squadron (322nd LG, 323rd OR, 324th DF, 401st LL), her letter and her tail number go by her seed, and
+  // one in four is an older ship still in olive drab over grey.
+  const formation = settings.ship === 1, chance = salt => sheetTone(settings.seed, salt, 0, 9), pick = (list, salt) => list[Math.floor(chance(salt) * list.length)]
+  const ship = formation
+    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '297' + String(58 + Math.floor(chance(3) * 350)).padStart(3, '0'), group: 'A' }
+    : { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
+  const drab = formation && chance(4) < 0.25, GREY = colour('#74777a'), PALE = colour('#b9b9b0')
 
   // ---- where a point is, in the terms each layer needs ----
   const own = { kind: 'her own frame', paint(c) {
@@ -46,6 +56,8 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.14, lit = METAL * (0.8 + 0.34 * tone) * (odd ? 0.8 : 1)
     c.col[0] = lit * (1 + 0.03 * (warm - 0.5)); c.col[1] = lit; c.col[2] = lit * (1.015 - 0.03 * (warm - 0.5))
     c.metal = 1; c.rough = 0.26 + 0.24 * polish + (odd ? 0.2 : 0)
+    // camouflage: olive drab above, grey below, each sheet faded a little differently
+    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 0.85 + 0.4 * tone; c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
     c.high -= 0.7 * bump(fu) * bump(fv)                                         // dished between its supports
     const d = Math.min(across, along)
     if (d < JOINT) { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5; c.high -= 0.4; c.rough = 0.75 }          // the joint
@@ -76,6 +88,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     if (!is(c, 'aileron', 'elevator', 'rudder')) return
     const w = where(c), t = w.out / 0.28, f = t - Math.floor(t)
     c.rough = 0.62; c.metal = 0.35
+    if (drab) coat(c, c.m[1] < -0.35 ? GREY : OLIVE, 0.85)
     if (Math.min(f, 1 - f) * 0.28 < 0.012) { c.high += 0.6; c.col[0] *= 1.06; c.col[1] *= 1.06; c.col[2] *= 1.06 }   // the tape over a rib
     else c.high -= 0.5 * bump(f)                                                // the fabric sags between ribs
   } }
@@ -140,7 +153,6 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   // 91st Bomb Group: a black triangle with a white A on the fin and the upper right wing; 1st Combat Wing red on the
   // fin's top, the wing tips and the tailplane's tips. 324th Squadron: DF ahead of the star, the ship's letter aft
   // of the waist window. Her tail number under the triangle, her letter under that.
-  const ship = { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
   const CODE = 1.0, NUMBER = 0.381, CALL = 0.61                                 // heights of the letters, m: codes, 15 in figures, a 24 in call letter
   const widthOf = (text, h) => (text.length * 5 - 1) / 6 * h
   // a line of block capitals on the hull's or the fin's side, read from outside: on the left side it runs aft
@@ -153,7 +165,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     if (c.mat === 'glass') return
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) {
       const foot = hull.middle(starOnHull.station) + 0.08 - CODE / 2
-      if (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12)) coat(c, BLACK, 0.8)
+      if (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12)) coat(c, drab ? PALE : BLACK, 0.8)
     } else if (c.part === 'fin' || c.part === 'rudder') {
       if (c.q[1] > fin.top - 1.15) return coat(c, RED, 0.75)
       if (Math.abs(c.m[0]) < 0.3) return
@@ -163,7 +175,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
         return coat(c, lit ? WHITE : BLACK, 0.8)
       }
       const start = finMark.station - widthOf(ship.tail, NUMBER) / 2
-      if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, BLACK, 0.8)
+      if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, drab ? YELLOW : BLACK, 0.8)
     } else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       if (w.out > wing.span - 2.0) return coat(c, RED, 0.75)
@@ -177,9 +189,79 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   } }
 
   // ---- propellers: black, the last four inches of each blade yellow ----
-  const blades = { kind: 'propeller tips', part: 'propellers', paint(c) {
+  const blades = { kind: 'propeller tips', paint(c) {
+    if (!is(c, 'propeller')) return
     const e = engineAt(c)
     if (Math.hypot(c.q[0] - e.x, c.q[1] - e.y) > 3.531 / 2 - 0.102) coat(c, YELLOW, 0.6)
+  } }
+  // ---- the engines, and the air they breathe ----
+  // A cylinder's cooling fins, as bands across it; and the intakes in the wing's leading edge between the
+  // nacelles and outboard of them (oil cooler, intercooler, carburettor): dark mouths.
+  const INTAKES = [4.2, 4.78, 5.36, 7.75]                                       // metres out along the wing
+  const breathing = { kind: 'fins and intakes', paint(c) {
+    if (c.part === 'engines') {
+      const e = engineAt(c), r = Math.hypot(c.q[0] - e.x, c.q[1] - e.y)
+      if (r > 0.31 && r < 0.72 && c.station > e.disc + 0.5 && c.station < e.disc + 0.75) { const f = r / 0.035 - Math.floor(r / 0.035); c.high += f < 0.5 ? 0.5 : -0.5; if (f >= 0.5) { c.col[0] *= 0.7; c.col[1] *= 0.7; c.col[2] *= 0.7 } }
+    } else if (c.part === 'wings') {
+      const w = where(c), out = INTAKES.find(u => Math.abs(w.out - u) < 0.2)
+      if (out && w.f < 0.035 && Math.abs(c.m[2]) > 0.55 && Math.pow((w.out - out) / 0.2, 2) + Math.pow(w.f / 0.035, 2) < 1) { coat(c, BLACK, 0.9); c.high -= 1.5 }
+    }
+  } }
+
+  // ---- inside, and the chin turret ----
+  // What is inside the hull is in the shade of it. Nothing in the picture casts that shade, so it is painted: the
+  // nose compartment, under its Plexiglas, less than the rest.
+  const inside = { kind: 'the shade inside', paint(c) {
+    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'bombs')) return
+    // a bulkhead faces along the hull, into whatever light comes in at the nose: it is darkest
+    const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
+    c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
+  } }
+  // ---- small fittings, as paint ----
+  // Trim tabs (a joint round each), fuel filler caps on top of the wing, the coloured lamps at the wing tips, and
+  // the ball turret's round window and the door in its back, which turn with the ball.
+  const ballGuns = guns.find(g => g.name === 'ball turret'), LENS = [0.02, 0.03, 0.04]
+  const TABS = { elevator: [0.7, 2.3, 0.86], rudder: [1.35, 2.75, 0.88], aileron: [9.2, 10.9, 0.9] }       // from, to along the span; from this share of the chord back
+  const CAPS = [[2.6, 0.3], [4.85, 0.3], [8.3, 0.28], [10.6, 0.3]]                                        // [metres out, share of the chord]
+  const edgeOf = (v, a, b, w) => Math.abs(v - a) < w || Math.abs(v - b) < w
+  const fittings = { kind: 'small fittings', paint(c) {
+    if (c.part === 'ball turret' && c.mat === 'aluminium') {
+      const [turn, aim] = heading(ballGuns, settings), q = v3turn(v3turn(c.q, { y: -turn }, ballGuns.pivot), { x: aim }, ballGuns.pivot)
+      const d = v3scale(v3sub(q, ballGuns.pivot), 1 / 0.559)
+      if (d[2] > 0.93) { coat(c, LENS, 0.12); c.high -= 0.3 }                                             // the gunner's window, between the guns
+      else if (d[2] > 0.9) { c.high += 0.8; c.rough = 0.6 }                                               // its frame
+      else if (d[2] < -0.35 && Math.abs(d[0]) < 0.5 && d[1] > -0.35 && d[1] < 0.8 && (edgeOf(Math.abs(d[0]), 0.5, 9, 0.03) || edgeOf(d[1], -0.35, 0.8, 0.03))) { c.col[0] *= 0.45; c.col[1] *= 0.45; c.col[2] *= 0.45; c.high -= 0.5 }   // the door
+      return
+    }
+    const kind = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = kind && TABS[kind]
+    if (tab && (kind !== 'aileron' || c.part === 'left aileron')) {
+      const w = where(c)
+      if (w.out > tab[0] - 0.012 && w.out < tab[1] + 0.012 && w.f > tab[2] - 0.006 && (edgeOf(w.out, tab[0], tab[1], 0.012) || Math.abs(w.f - tab[2]) < 0.006)) { c.col[0] *= 0.4; c.col[1] *= 0.4; c.col[2] *= 0.4; c.high -= 0.5 }
+    }
+    if (c.part === 'wings') {
+      const w = where(c)
+      if (w.top) for (const [out, f] of CAPS) { const r = Math.hypot(w.out - out, (w.f - f) * w.chord); if (r < 0.075) { if (r < 0.05) coat(c, RED, 0.5); else { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 } c.high += r < 0.05 ? 0.6 : -0.4 } }
+      // the tip lamps: red on the left, green on the right, in the leading edge of the tip
+      if (w.out > wing.span - 0.2 && w.f < 0.3) coat(c, c.q[0] < 0 ? colour('#c0180f') : colour('#0f9a3c'), 0.15)
+    }
+  } }
+
+  // The instrument panel faces the pilots: rows of dials, pale rims and needles on black.
+  const dials = { kind: 'the instrument panel', paint(c) {
+    if (c.part !== 'cabin' || c.m[2] > -0.8 || Math.abs(c.station - 3.245) > 0.01 || c.q[1] < 0.72 || c.q[1] > 1.04) return
+    const u = (c.q[0] + 0.605) / 0.11, v = (c.q[1] - 0.72) / 0.105, r = Math.hypot(u - Math.floor(u) - 0.5, v - Math.floor(v) - 0.5)
+    if (r < 0.4 && r > 0.31) { coat(c, WHITE, 0.6); c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 }
+    else if (r < 0.31) c.high -= 0.4
+  } }
+  // The chin turret's housing is moulded phenolic painted aluminium, duller than the Alclad round it; the two slots
+  // its guns rise and fall in are closed by dark canvas. The slots turn with the housing.
+  const chin = guns.find(g => g.name === 'chin turret guns'), CANVAS = colour('#2b2a26')
+  const turret = { kind: 'the chin turret', paint(c) {
+    if (c.part !== 'chin turret') return
+    c.metal = 0.5; c.rough = 0.55
+    const q = v3turn(c.q, { y: -heading(chin, settings)[0] }, chin.pivot), x = Math.abs(q[0] - chin.pivot[0]) - chin.across[1], ahead = q[2] - chin.pivot[2], up = q[1] - chin.pivot[1]
+    if (ahead > 0.1 && Math.abs(x) < 0.045 && up < 0.2) { coat(c, CANVAS, 0.9); c.high -= 0.6 }
+    else if (ahead > 0.1 && Math.abs(x) < 0.055 && up < 0.21) c.high += 0.5      // the slot's raised edge
   } }
 
   // ---- what flying has done to her ----
@@ -207,5 +289,5 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, insignia, markings, blades, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, fittings, dials, inside, turret, stained]
 })
