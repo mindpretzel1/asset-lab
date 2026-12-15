@@ -13,9 +13,11 @@ the code for each is here.
   in git.
 - `page.js`: `labPage()` opens the built page in headless Chromium, once,
   and runs viewer calls in it. Needs Playwright; nothing else here does.
-- `commands.js`: `list`, `render`, `compare`, `overlay`, `eye`, `inplay`, `build`. The `check`
+- `commands.js`: `list`, `render`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
   command is in `core/checks/run.js`. `inplay` does not use the lab's page:
   it asks the game plugin to open the game itself (`play` in the plugin).
+  `bake` is the game plugin's too (`bake` in the plugin): the format is
+  the game's.
 - `docs.js`: the generated docs and the docs check (`checkDocs()`). To add a
   generated file, add a line to a `GENERATED` list.
 - `docs-more.js`: the generated docs that describe the kit (`kitDoc()`) and the sizes

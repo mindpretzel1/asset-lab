@@ -1,7 +1,7 @@
 // Runs the tests: node lab.js test [<name> ...]. A test is tests/<name>.test.js exporting async t => { ... }.
 // One line per test when it passes; every failed check is printed.
 const fs = require('fs'), path = require('path')
-const ORDER = ['docs', 'kit', 'checks', 'plugin', 'render', 'assets', 'page']
+const ORDER = ['docs', 'kit', 'checks', 'plugin', 'bake', 'render', 'assets', 'page']
 
 async function run(a) {
   const have = ORDER.filter(n => fs.existsSync(path.join(__dirname, n + '.test.js'))), names = a._.length ? a._ : have

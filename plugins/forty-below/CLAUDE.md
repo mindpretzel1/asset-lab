@@ -23,7 +23,25 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `pack.js`: `labPack()` turns a lab shape into the game's mesh data,
   `labSheet()` a painted skin into its two textures (colours, and the
   surface sheet) and `labMesh()` makes the game's mesh of both. Used by
-  the adapter and by `in-play.js`.
+  the adapter, by `in-play.js` and by the bake. `labSheetBytes()` is the
+  colours as the game wants them, which the bake writes.
+- `bake.js`: `node lab.js bake <asset>`. Writes an asset as data in the
+  format of the game's own baked files (`game:src/baked/sheets.js`): a
+  tables file (hooks, moves, the settings each version is built with) and
+  one file a version (its mesh in the game's vertex layout, its parts, and
+  the two sheets of each coat). `RECIPES` says which versions and coats;
+  only the B-17G has one. Plain Node: `gameScope()` runs the game's own
+  vertex builder and `pack.js` in a `vm`, so the bytes baked are the bytes
+  the lab draws with, and every packed block is read back by the game's own
+  `bakedBytes` before it is written. Each version's moves are proven from
+  the settings it is baked with (`checkMoves`). Output goes to a folder
+  named bake under out, which is not committed; the command refuses a
+  folder inside the game.
+- `baked-model.js`: `bakedModel()` and `bakedSkin()`, the few lines that
+  make the game's meshes and textures of a baked version. Written with the
+  game's names only, for the game's developer to take as it is; the lab's
+  page runs it too (`labSheet()` uses `bakedSkin()`), and the bake test
+  draws through it.
 - `play.js` and `in-play.js`: the game itself in play, for before and after.
   `playPage()` opens the game's own built page headless through the game's
   own test helper (`game:tools/lib/browser.js`), starts a mission and holds
@@ -116,3 +134,9 @@ Fix the adapter; never paste the game's code here to get going again.
   longer lens rather than a nearer camera.
 - Film look off means exposure and screen gamma only: no bloom, film curve,
   grade, vignette or grain.
+- Node and the browser lay the same paint out on the sheet differently:
+  their arithmetic differs in the last place, and that decides which of
+  two equal patches (a left and a right flap) is placed first. A bake is
+  whole in itself (its mesh and its sheets come from one painting), but
+  it is not byte for byte what the lab's page paints. The bake test
+  measures the difference in the picture: 0.02%.

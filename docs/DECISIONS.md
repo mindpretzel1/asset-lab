@@ -1022,3 +1022,69 @@ since the sheets' tones were most of what her seed chose. That is
 allowed by a named deviation, not by loosening the check: our ship is
 one aircraft, and the ships of the formation still differ by seed in
 finish, code, letter and number.
+
+### 2026-12-15: The bake: the B-17G as data in the game's own baked format
+
+Asked to build the command that writes the B-17G as files the game can
+load. `node lab.js bake b17g` (`plugins/forty-below/bake.js`). What was
+decided, and why:
+
+- **The game's own format, and the game's own vertex layout.** A file
+  is a generated script that declares one constant, its bytes deflated
+  and in base64, as `game:src/baked/sheets.js` is, so the game's own
+  `bakedBytes` reads it. The mesh is stored as `mkMesh` takes it, with
+  no index: the hero is 0.85 MB of 8.5 that way, and a smaller packing
+  would have needed a reader the game does not have. The pictures are
+  nine tenths of the weight.
+- **A tables file and one file a version**, not one file: the tables
+  and the far version are small enough for the page, the hero and the
+  middle version want fetching when needed, and a script that declares
+  a constant can be loaded by a script element at any time.
+- **Never into the game.** Output goes to `out/bake/`; a folder inside
+  the game's checkout is refused. The files are generated and are not
+  kept in git here.
+- **The bytes baked are the bytes the lab draws with.** The game's
+  vertex builder and the lab's `pack.js` run under plain Node in a
+  `vm`, as the game's own `tools/lib/shade.js` runs its models. Every
+  block is read back by the game's reader before it is written.
+- **Coats.** A version is a mesh; a coat is a pair of sheets on it.
+  Our ship has one. A formation ship has two, bare metal and olive
+  drab, with no code, letter or number: the game letters each ship by
+  her seed, which is cheaper than a sheet a ship. A coat that moved a
+  corner would stop the bake.
+- **What a version is built with.** The hero: wheels down, engines
+  stopped, blades as parts (so the hangar needs nothing set apart). The
+  middle and far versions: wheels up, hubs without blades. The middle
+  version is therefore 8,076 triangles as baked, not the 8,940 it has
+  with blades.
+- **2048 by default, `--sheet 4096` for a Steam build**, as asked. The
+  option scales all three versions' sheets and writes to a folder of
+  its own.
+- **Tables are proven where they are baked.** The moves check ran only
+  from the asset's usual settings. Tried from wheels up and from far
+  off, two moves did not hold (the tail wheel's castor, the far ball
+  turret); both are fixed in the asset, `checkMoves()` takes `coarser`
+  for a version with fewer parts, and the bake proves each version's
+  moves and writes no table that fails.
+- **The loader is a file of the lab's**, `baked-model.js`, written with
+  the game's names only so that it can be taken as it is, and run by
+  the lab's own page so that it is tested: `labSheet()` makes its
+  texture through it.
+
+Found on the way: Node and the browser lay the same paint out on the
+sheet differently, because their arithmetic differs in the last place
+and that decides which of two equal patches is placed first. A bake is
+whole in itself, so nothing is wrong in the game; but a bake is not byte
+for byte what the lab's page shows (0.02% of the picture differs). A
+tie-break in the kit's packing would make the two agree. Not done: it
+would move every asset's sheet.
+
+### 2026-12-15: The lab follows the game at its round 18
+
+The game's checkout beside the lab was three rounds behind (`b022e66`).
+It was brought up to `98efb59` (fast-forward, nothing written to the
+game) before the bake was built, because the bake reads the game's
+vertex layout and reader and should be proven against the game as it
+is. Since `b022e66` the game sends a skin to the graphics card when it
+is first drawn (`meshTex`, `skinUp`); nothing the lab uses was renamed.
+

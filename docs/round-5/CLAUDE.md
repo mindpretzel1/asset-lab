@@ -8,10 +8,12 @@ the formation's, in the hangar, in formation and in the cinematics.
   measurement of the aircraft.
 - `docs/round-5/REPORT.md`: the round's report. Its pictures lie beside
   it: the whole plane, close-ups, moving parts, the three versions,
-  formation ships, before and after, the model over the drawing, and
-  the second pass.
-- `docs/round-5/INTEGRATION.md`: how the game would take her. Nothing in
-  it has been done to the game.
+  formation ships, before and after, the model over the drawing, the
+  second pass, and the sheets' tones before and after.
+- `docs/round-5/INTEGRATION.md`: how the game takes her: what the bake
+  writes, the steps for the game's developer (hangar first, then the
+  formation) and what to measure. Nothing in it has been done to the
+  game.
 - `docs/round-5/research/`: the two research files behind it, as they
   were written.
 - `library/b17g/`: the aircraft itself. Its `library/b17g/asset.js` holds
