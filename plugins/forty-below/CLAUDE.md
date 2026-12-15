@@ -34,8 +34,9 @@ wherever the environment variable FORTY_BELOW_DIR points.
   vertex builder and `pack.js` in a `vm`, so the bytes baked are the bytes
   the lab draws with, and every packed block is read back by the game's own
   `bakedBytes` before it is written. Each version's moves are proven from
-  the settings it is baked with (`checkMoves`). Output goes to `out/bake/`;
-  the command refuses a folder inside the game.
+  the settings it is baked with (`checkMoves`). Output goes to a folder
+  named bake under out, which is not committed; the command refuses a
+  folder inside the game.
 - `baked-model.js`: `bakedModel()` and `bakedSkin()`, the few lines that
   make the game's meshes and textures of a baked version. Written with the
   game's names only, for the game's developer to take as it is; the lab's

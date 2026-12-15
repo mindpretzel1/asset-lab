@@ -1,6 +1,7 @@
 # Round 5: the B-17G
 
-15 December 2026. The game was read at commit `b022e66` and not changed.
+15 December 2026. The game was read at commit `b022e66`, and at `98efb59`
+for the bake, and not changed.
 
 ## Key points
 
@@ -21,8 +22,11 @@
 - **Our ship's serial belongs to another aircraft.** 42-97163 was "Snow
   White" of the 379th Bomb Group. The model follows the game's
   `MARKINGS.md` anyway; see "Decisions to check".
-- **Nothing is in the game.** `docs/round-5/INTEGRATION.md` says how it
-  would go in. The command that writes the baked file is not built.
+- **The bake is built; nothing is in the game.** `node lab.js bake b17g`
+  writes the three versions and the hooks and moves tables as data in the
+  game's own baked format (added after the second pass: see "The bake").
+  `docs/round-5/INTEGRATION.md` gives the game's developer the steps:
+  hangar first, then the formation, and what to measure.
 
 ## The whole plane
 
@@ -52,6 +56,8 @@ What each shows, and what it does not:
   the panel with painted dials, frames round every pane.
 - **Skin**: bare aluminium in sheets that differ, each dished a little,
   with a joint and a row of rivets; olive anti-glare panels; black boots.
+  The sheets now differ half as much as in these close-ups: see "The
+  sheets' tones".
 - **Wings and tail**: flaps, ailerons, elevators and rudder turn on their
   hinges in hollows; trim tabs, fuel caps and lamps are paint.
 - **Top turret, waist, radio room, ball turret**: there from outside, with
@@ -64,8 +70,8 @@ What each shows, and what it does not:
   no bracing struts.
 
 Close up, painted edges (the star, the letters, the anti-glare panel) show
-steps. The sheet is 2048 while the ship is worked on; the final bake is
-4096, which halves them.
+steps. The web build's sheet is 2048; the 4096 sheet kept as an option
+for a Steam build halves them.
 
 ### The second pass
 
@@ -76,6 +82,18 @@ wings, wing tips and the fin's top also became parts that can be shot
 away (see "Moving parts").
 
 ![second pass](second-pass.jpg)
+
+### The sheets' tones
+
+Asked for one look at the aluminium's panel tones, which read as a quilt
+in the close-ups. I agreed: a sheet could be anywhere from 0.64 to 1.14
+times the metal's tone, and from polished to dull. One number now scales
+all of it (`VARIETY` in `library/b17g/finish.js`), set to half. Left:
+before. Right: after.
+
+![tones](tones.jpg)
+
+The whole-plane and close-up pictures above were made before this change.
 
 ## Before and after
 
@@ -133,8 +151,8 @@ wing in every pose.
 
 | Version | For | Budget | Used | Sheet | The game's today |
 | --- | --- | --- | --- | --- | --- |
-| hero | hangar, cinematics, our ship | 150,000 | 44,014 | 2048 (4096 final) | 10,042 |
-| mid | each formation ship | 9,000 | 8,940 | 1024 | 4,866 |
+| hero | hangar, cinematics, our ship | 150,000 | 44,014 | 2048 (4096 as an option) | 10,042 |
+| mid | each formation ship | 9,000 | 8,940 (8,076 as baked: wheels up, no blades) | 1024 | 4,866 |
 | far | a ship a long way off | 1,500 | 906 flying, 1,038 parked | 256 | 1,404 |
 
 A formation ship is the same asset with `ship: formation` and a seed: her
@@ -144,6 +162,46 @@ in olive drab.
 ![formation ships](formation-ships.jpg)
 
 ![a formation](formation.jpg)
+
+## The bake
+
+Added after the second pass. `node lab.js bake b17g` writes four files to
+`out/bake/b17g/`, in the format of the game's own `src/baked` files, and
+never into the game:
+
+| File | What | Size | Sent compressed |
+| --- | --- | --- | --- |
+| `b17g.js` | hooks, moves and `parked`, for each version | 24 kB | 3 kB |
+| `b17g-hero.js` | our ship: 44,014 triangles, 2048 sheets | 8.5 MB | 6.3 MB |
+| `b17g-mid.js` | a formation ship: 8,076 triangles, 1024 sheets, in bare metal and in olive drab | 3.5 MB | 2.6 MB |
+| `b17g-far.js` | a distant ship: 906 triangles, 256 sheets, both coats | 0.24 MB | 0.18 MB |
+
+It takes 48 seconds. With `--sheet 4096` (the Steam option) the hero is
+24.2 MB and the middle version 11.5 MB, in 155 seconds.
+
+How it is kept honest:
+
+- **The bytes baked are the bytes the lab draws with.** The game's own
+  vertex builder runs under plain Node, and every block written is read
+  back by the game's own reader first.
+- **A baked ship is the lab's picture.** In the lab's page, the lab's own
+  bytes put through the baked format and the game's readers give the
+  identical picture; the file Node baked differs in 0.02% of it.
+- **The tables are proven where they are baked.** Tried from a formation
+  ship's settings (wheels up) and from far off, two moves did not hold:
+  the tail wheel's castor and the far version's ball turret. Both are
+  fixed, and the bake now proves each version's moves before it writes
+  them.
+- **Each propeller's blades are a part of their own**, so the game can
+  leave them off under its whirling disc.
+
+The loader the game needs is one small file,
+`plugins/forty-below/baked-model.js`, written with the game's names only.
+The lab's own page draws through it.
+
+Found on the way, and left: Node and the browser lay the same paint out
+on the sheet differently (their arithmetic differs in the last place).
+A bake is whole in itself, so the game is not touched by it.
 
 ## The spec sheet and the references
 
@@ -170,7 +228,7 @@ research behind it is in `docs/round-5/research/`.
 | 3. Detail | one pass each on nose, engines, cockpit, skin, wings, tail; turrets and bay from the block-out; gear plain |
 | 4. Moving parts and hooks | done and checked; outer wings, wing tips and fin top can be shot away, the stabilisers' tips not yet |
 | 5. Materials and finish | one pass: metal by sheet, anti-glare, boots, glass, wear, oil and exhaust stains |
-| 6. Levels and formation | three versions, seeded ships, budgets; integration written, not built |
+| 6. Levels and formation | three versions, seeded ships, budgets; the bake built and tested; the game's side written, not done |
 
 ## What could not be verified
 
@@ -208,14 +266,14 @@ research behind it is in `docs/round-5/research/`.
    from the centre line. Look forward from the turret before building on
    it.
 3. **The middle version is nearly twice the game's formation ship**
-   (8,940 against 4,866). I set 9,000 before measuring the game. Keep it,
-   or bring it to about 5,000.
+   (8,940 against 4,866). Accepted on 15 December. As baked for the
+   formation, with wheels up and no blades, it is 8,076.
 4. **The hull's frame**: I propose keeping the ball turret where the game
    has it and letting the nose and tail move (the hull is shorter).
-5. **Formation markings**: painted into each ship's sheet by her seed.
-   Cheaper for the game is two plain sheets (bare metal, olive drab) and
-   the game drawing code, letter and number on top. The asset can paint
-   both ways (`finish`, `lettered`); which the game takes is open.
+5. **Formation markings**: in the lab, painted into each ship's sheet by
+   her seed. The bake takes the cheaper way: two plain coats (bare metal,
+   olive drab), and the game draws code, letter and number on top. If
+   whole ships are wanted instead, it is a change to the bake's recipe.
 6. **Where the nose art goes** on the new hull: the game's present place
    falls across the nose windows.
 7. **The inside is painted darker than its paint**, so that it reads dark
@@ -227,19 +285,37 @@ research behind it is in `docs/round-5/research/`.
     rib. The new clip check found it. Nothing was moved; it is recorded
     as a deviation there until one view is picked.
 
+11. **Our own ship now looks the same on every seed.** With the sheets'
+    tones halved, a seed changes under 1% of her picture, which the
+    seeds check does not allow. I allowed it by a named deviation rather
+    than loosen the check or put the quilt back: our ship is one
+    aircraft, and formation ships still differ by seed.
+12. **The lab's copy of the game was brought up to `98efb59`** (three
+    rounds on), so that the bake is proven against the game as it is.
+    Nothing was written to the game.
+13. **A formation ship has no bomb bay behind her doors.** Open, the
+    middle version's doors hang under a closed belly. From 26 m it reads;
+    the dark opening and bombs are on the hero only.
+
+14. **One file or three.** The game is a single 1.5 MB page. The hero is
+    8.5 MB and the middle version 3.5 MB. I would load those two as
+    files beside the page when they are wanted; keeping the game one
+    file makes it 13.8 MB (10 MB sent compressed). Yours and the game's
+    developer's to choose; the bake serves both.
+
 The reasons are in `docs/DECISIONS.md` and `docs/round-5/INTEGRATION.md`.
 
 ## Next step
 
-Put the middle version into the game's formation in place of its own
-ship, as one mesh and two pictures, and look at it from the turret. That
-one trial answers the three questions that matter most: whether the frame
-fits, what the engines' real places do to the view, and whether the cost
-is bearable. It needs the bake command, which is the first thing to build
-here.
+In the game, by its developer, from `docs/round-5/INTEGRATION.md`: the
+hero in the hangar first (two meshes in place of nine draws, and the
+tour's paint on the new hull), then the middle and far versions in the
+formation. Each step lists what to measure with the game's own tools.
+Before either is built on: look forward from the turret with the engines
+where they really are.
 
-After that, in the lab: the markings left off for the game to draw, the
-stabilisers' tips as parts, the main legs' bracing struts and a second
-pass on the compartments. The 4096 sheet was painted once to try it: it
-works unchanged, takes 44 seconds, and its two pictures pack to 8.9 and
-11.3 MB; it was not looked at close up.
+In the lab, when detail is wanted again: the places for a formation
+ship's code, letter and number as data, an opening behind the middle
+version's bomb doors, the stabilisers' tips as parts, the main legs'
+bracing struts and a second pass on the compartments. New whole-plane and
+close-up pictures with the quieter sheets.
