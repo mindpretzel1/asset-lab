@@ -12,6 +12,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   fault it is for, the rules for hero assets, far versions and poses
   included; the report from the eye; the everyday table is complete. No
   browser.
+- `review.test.js`: a review as data and as text: the eight questions,
+  how far a review has got, a damaged file read back sound, and the
+  block of text a session is handed, line by line. No browser.
 - `plugin.test.js`: the game's files are in the page unchanged, every light
   draws, the same state gives the identical picture, the hangar's props
   build, and the plugin's notes about the game are still true. It also opens
