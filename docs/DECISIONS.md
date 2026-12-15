@@ -606,3 +606,25 @@ are parked as they are.
 The skin's grids of boxes are now sized to the shape, for assets tens of
 metres long. Nothing changes for one under seven metres.
 
+
+### 2026-12-15: The B-17G is built to one spec sheet, and its station zero is the nose tip
+
+`docs/round-5/SPEC.md` holds every number `library/b17g/` is built from,
+with how each was got. Two research files lie beside it as written.
+
+Our ship is the block its serial says, B-17G-40-BO: natural metal, waist
+windows opposite each other, the "stinger" tail. The research found that
+the real 42-97163 flew with the 379th Bomb Group, not the 91st. The model
+follows the game's `MARKINGS.md` all the same; changing the serial or the
+unit is the game's call, and is listed in the round's report.
+
+Stations are metres aft of the nose tip, taken from the three-view. The
+manuals' own datum would put the wing 0.84 m further aft; the three-view
+is believed because the one clearance that was read (70 in from propeller
+to leading edge) fits it and not the other. No station diagram was found
+to settle it.
+
+The three-view (Kaboldy, Wikimedia Commons) is at two scales, 109.6
+points to the metre along the aircraft and 101.8 across, and its landing
+gear is drawn short. It is used for shape and for stations, never for a
+height on the ground.

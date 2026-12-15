@@ -19,6 +19,8 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
   integration notes for the game's developer.
 - `round-4/`: one combat view in place of those two views, built four ways
   to choose from.
+- `round-5/`: the B-17G: the spec sheet it is built to, and the research
+  behind it.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.
