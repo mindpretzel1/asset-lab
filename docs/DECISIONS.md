@@ -1138,3 +1138,75 @@ with buttons that run the lab's commands. Decided, with nobody watching:
 
 Not tested, because it cannot be here: Windows itself. `docs/SETUP.md`
 ends with the checklist to try and what to send back.
+
+### 2026-12-15: The page is redesigned for a person who reviews
+
+The page was a developer's inspector: a flat tree of thirty internal part
+names, five tabs, drop-downs, and a first picture of the B-17 small and
+dark under the hangar's rafters. It is now laid out for someone who looks
+at an asset and says what is wrong with it. Viewing only: nothing edits.
+
+Where the ideas come from. The usual review tools could not be opened
+from here (the network allows a short list of hosts), so this is from
+memory of them, not from a fresh look: the Sketchfab viewer (the model
+fills the window, next to no chrome, numbered notes pinned to the model),
+Blender's asset browser (a grid of pictures, a few catalogues down the
+side), Unity's Look Dev (two versions under one camera with a line
+dragged between them, lights as presets), Frame.io and Figma comments
+(a numbered pin, the exact frame it was made on, a status).
+
+- **It opens on the asset, whole, well lit, filling the picture.** A new
+  key in the state, `fit`, stands the camera where every corner of the
+  subject is just inside the picture. The old framing cleared the
+  subject's bounding sphere, which leaves an aircraft 32 m wide and 6 m
+  high small in a wide window. `fit` is a key of its own and the
+  viewer's defaults are untouched, so every old link and every sheet a
+  session renders means what it always meant.
+- **The plain light first.** The window opens under the plugin's neutral
+  light (`opens` in `lights.js`): all of it seen, nothing coloured by a
+  mood. The hangar's lights are one click away.
+- **The hangar camera stays below the roof.** It kept to the line of
+  sight and was brought in until it was under the roof sheets, which
+  left the rafters hanging between it and the aircraft, and its lens
+  was widened without limit. Now it keeps its bearing, comes in to
+  within the columns, stands under the rafters' lower chord (0.95 m
+  under the roof line, read from `game:src/hangar/models.js` and checked
+  by the plugin test), and its lens is never wider than the game's own
+  in play. From some sides a B-17 does not all fit in that hangar; the
+  picture is then cut off and a line under it says so, rather than
+  bending the lens until it does. This changes what the command line
+  draws of her under a hangar light too; `node lab.js check b17g` still
+  passes.
+- **Remembering.** With no link in the address the page opens where it
+  was left. A link always wins.
+- **Neutral greys.** Every colour of the interface has red, green and
+  blue equal, so nothing round the picture tints how the asset is seen.
+  Status and pass or fail are told by words and weight, not by green
+  and red. The page test fails on any colour that is not a grey.
+- **Parts in the asset's own few groups**, declared once in its own file
+  (`groups`) and read by `layoutFor()`. The same for its settings
+  (`panels`: Look, Pose, Guns), their short names (`labels`) and its
+  poses (`presets`: Parked, In flight, Landing, Bombs away). Only this
+  was added to the B-17G's file; nothing that changes what is built.
+  The assets test fails if a group, panel, label or pose names
+  something the asset does not have.
+- **A part made of several pieces is one part.** Both flaps are "Flaps":
+  the state names the declared part, and the viewer knows which pieces
+  came from it (`from`). A link that names one piece still works.
+- **Selecting never moves the camera.** A click on the model that made
+  the view jump to a close-up lost the person's place. The camera is
+  written as the same place measured from the new selection
+  (`camFor()`); "Zoom to it" is a button.
+- **Lights and views are buttons**, the settings' long notes are behind
+  an "i", sliders that pose her are folded under "Fine-tune".
+- **Three ways to compare**, each where a person would look for it: the
+  older version left of a line across the picture; a photo or drawing of
+  the real thing beside the model (a drawing poses the model and stands
+  the camera where it was drawn from; a photo's angle is found by hand
+  and kept); and the game's own camera.
+- **The source tab is gone as a tab.** The code is still one fold away
+  under Info: the code is the asset, but a reviewer rarely reads it.
+- **Fixed on the way:** a slider being dragged painted a skin too small
+  for an asset that gives its sheet's size as a bare number (the twin
+  fifties): white blots. `quickSkin` in the viewer read only the long
+  form.
