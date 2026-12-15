@@ -11,6 +11,10 @@ figure, camera). The same state always gives the identical picture, and
   close-ups (an upper edge, and by the floor) and one is the painted skin
   laid flat.
 - `compare()`: two subjects under one camera, with a difference image.
+- `overlay()`: the asset's flat outline, in red, over each drawing of the
+  real thing that its reference registers (`drawings`): no perspective,
+  as a drawing has none. It shows at once what is too long, too high or
+  in the wrong place.
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
 - Some views are from inside the asset, for one that declares an `eye`:
   `eye` is the game's own camera in play, standing at that eye (its lens and

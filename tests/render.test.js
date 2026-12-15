@@ -127,5 +127,15 @@ module.exports = async t => {
   const make = l => l.run(V => V.png(V.tile({ asset: 'fixture' }, 32, 32)))
   const a = await cached('test/cache', ['x', 1], make), b = await cached('test/cache', ['x', 1], make), c = await cached('test/cache', ['x', 2], make)
   t.ok('an unchanged picture is not rendered again, a changed one is', a[1] === true && b[1] === false && c[1] === true, [a[1], b[1], c[1]].join())
+  // ---- the outline over a drawing ----
+  // red where only the model is, a darker red where the drawing's lines lie under it, black where only the drawing is
+  const over = await lab.run(async V => {
+    const c = await V.overlay({ asset: 'b17g' }, { width: 400 }), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    let model = 0, drawing = 0
+    for (let k = 0; k < d.length; k += 4) { if (d[k] > d[k + 1] + 40) model++; else if (d[k] < 80 && d[k + 1] < 80 && d[k + 3] > 0) drawing++ }
+    return { model: model / (c.width * c.height), drawing: drawing / (c.width * c.height), size: [c.width, c.height] }
+  })
+  t.ok('the overlay shows the model and the drawing under it', over.model > 0.15 && over.model < 0.6 && over.drawing > 0.005, JSON.stringify(over))
+  t.ok('an asset with no drawing is refused', await lab.run(V => V.overlay({ asset: 'fixture' }).then(() => false, () => true)))
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
 }

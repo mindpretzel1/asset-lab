@@ -359,7 +359,46 @@ const LABVIEW = (() => {
     }
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, look, differ, pick, eyeReport, link, unlink, catalogue, legacy,
+  /* The asset's outline over a drawing of the real thing: one picture for each view of each of the reference's
+     `drawings`. A drawing: { file, set: settings to build the asset with (flying attitude), views: [...] }.
+     A view: { name, right, up: the asset's directions that run right and up in the drawing,
+               origin: where the asset's own origin falls in the drawing, in its points,
+               scale: [across, up] points to the metre, crop: [x, y, width, height] of the drawing to show }.
+     Nothing is projected with perspective: a drawing has none. o.width: how wide each picture is, in points. */
+  async function overlay(state, o = {}) {
+    const st = fill(state), ref = K.REGISTRY.assets[st.asset].reference, dir = DATA.assets.find(a => a.id === st.asset).dir + '/reference/'
+    if (!ref || !(ref.drawings || []).length) throw new Error(st.asset + ' has no drawing in its reference')
+    const tiles = []
+    for (const d of ref.drawings) {
+      const img = new Image()
+      img.src = DATA.images[dir + d.file]
+      await img.decode()
+      const tris = K.buildAsset(st.asset, Object.assign({}, st.set, d.set)).shape.tris
+      for (const v of d.views) {
+        const [cx, cy, cw, ch] = v.crop, k = (o.width || 1400) / cw, c = canvasOf(Math.round(cw * k), Math.round(ch * k) + 18), g = c.getContext('2d')
+        g.fillStyle = '#fff'; g.fillRect(0, 18, c.width, c.height)
+        g.drawImage(img, cx, cy, cw, ch, 0, 18, c.width, c.height - 18)
+        // the asset as one flat shape, then laid over the drawing so that both show
+        const flat = canvasOf(c.width, c.height), f = flat.getContext('2d'), at = p => [(v.origin[0] + K.v3dot(p, v.right) * v.scale[0] - cx) * k, (v.origin[1] - K.v3dot(p, v.up) * v.scale[1] - cy) * k + 18]
+        f.fillStyle = '#d8281e'; f.beginPath()
+        for (const t of tris) {
+          // every triangle wound the same way round, or a face and the one behind it would cancel
+          const a = at(t.p[0]), b = at(t.p[1]), e = at(t.p[2]), turn = (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0])
+          f.moveTo(a[0], a[1]); f.lineTo(...(turn > 0 ? b : e)); f.lineTo(...(turn > 0 ? e : b)); f.closePath()
+        }
+        f.fill('nonzero')
+        g.globalAlpha = 0.38; g.drawImage(flat, 0, 0); g.globalAlpha = 1
+        caption(g, st.asset + ' over ' + d.file + ', ' + v.name + '   red: the model; black: the drawing', 0, 0, c.width)
+        tiles.push(c)
+      }
+    }
+    const sheet = canvasOf(Math.max(...tiles.map(t => t.width)), tiles.reduce((h, t) => h + t.height, 0)), g = sheet.getContext('2d')
+    let y = 0
+    for (const t of tiles) { g.drawImage(t, 0, y); y += t.height }
+    return sheet
+  }
+
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, overlay, look, differ, pick, eyeReport, link, unlink, catalogue, legacy,
     // for the command line: pictures as PNG data
     png: canvas => canvas.toDataURL('image/png'), canvas: host.canvas }
 })()

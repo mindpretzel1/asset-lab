@@ -130,7 +130,7 @@ Where things are along it (drawing unless said):
 | Radio room | 7.84 to 10.2; its gun hatch 9.6 to 10.2 |
 | Ball turret, its axis | 10.8; the middle of the ball 1.19 m below the datum |
 | Dorsal fin starts | 10.8 |
-| Waist windows, opposite each other | 11.7 to 12.7; 0.18 to 0.76 m above the datum |
+| Waist windows, opposite each other | 12.8 to 13.8; from 0.24 m below the datum to 0.50 above: where the drawing has the left one, which the later staggered ships kept (it was the right one that moved forward) |
 | Entry door, right side | 15.0 to 15.7 (guess) |
 | Tail wheel | 16.3 |
 | End of the fuselage; muzzles of the tail guns | 22.1; 22.781 |
@@ -143,7 +143,7 @@ All read in Aviation 1945 unless said.
 | --- | --- |
 | Section | NACA 0018 at the root, NACA 0010 at the tip |
 | Root chord, on the centre line | 228 in (5.791 m), 41.06 in thick |
-| Tip chord | 107 in (2.718 m) |
+| Tip chord | 107 in (2.718 m). The three-view draws the tip narrower, about 2.1 m. The read figure stands: with it the wing's area comes to 1,449 sq ft against the 1,420 stated, and the aileron to 54 sq ft against 60; with the drawing's they come to 1,305 and 48 |
 | Leading edge swept back | 8.25 degrees; the trailing edge then sweeps forward about 2.9 (derived) |
 | Dihedral; incidence | 4.5 degrees; 3.5 degrees |
 | Root chord's leading edge | station 4.365 (drawing: 4.53 at the fuselage side) and 0.47 m below the datum (guess) |
@@ -167,7 +167,7 @@ All read in Aviation 1945 unless said.
 | What | Value | Got |
 | --- | --- | --- |
 | Tailplane chord, greatest | 125 in (3.175 m) | read: Aviation 1945 |
-| Tailplane tip chord | about 1.52 m | derived from its area, 331.1 sq ft |
+| Tailplane tip chord | about 1.52 m | derived from its area, 331.1 sq ft; the three-view draws about 1.3 m, and a span 4% short |
 | Tailplane leading edge on the centre line | station 16.25; 0.46 m above the datum; no dihedral | drawing |
 | Elevators | hinge line at station 18.4; 23 degrees up, 14 down; a tab on each, next to the fuselage, 60 in by 11 in | drawing; read: Aviation 1945 |
 | Fin and rudder | top 4.70 m above the datum | derived: 7.491 m tail up, less the height of the datum with the wheels down; the three-view gives 4.63 |

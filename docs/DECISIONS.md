@@ -659,6 +659,16 @@ decided on the way:
 - **Waist windows are glazed**, in a three-pane frame, as two photographed
   aircraft of the block have them; the spec sheet said open, and is
   corrected.
+- **Waist windows stand at stations 12.8 to 13.8**, where the drawing has
+  the left one. The first block-out had them a metre forward, at the
+  drawing's right one, which is where the later staggered ships moved it
+  to. The overlay showed it.
+- **Where the manual and the three-view disagree on the wing, the manual
+  stands.** The drawing gives a tip chord of about 2.1 m, the manual 2.718.
+  The stated wing area, the aileron's area and the aileron's chord all fit
+  the manual's figure and not the drawing's. The same goes for the
+  tailplane. `node lab.js overlay b17g` shows both, so the difference is in
+  plain sight.
 - **The seeds check is allowed by a named deviation** until the finish is
   painted. It cannot be forgotten: the allowance itself fails the check as
   soon as two seeds differ.

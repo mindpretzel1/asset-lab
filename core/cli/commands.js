@@ -54,6 +54,16 @@ async function render(a) {
   return 0
 }
 
+// the asset's outline over each drawing in its reference
+async function overlay(a) {
+  const { labPage } = require('./page')
+  const st = stateOf(a), name = 'overlay/' + st.asset
+  const [file, made] = await cached(name, ['overlay', st, sourcesOf(st.asset)], lab => lab.run(async (V, st) => V.png(await V.overlay(st)), st))
+  console.log(file + (made ? '' : '  (unchanged, not rendered again)'))
+  await (await labPage()).close()
+  return 0
+}
+
 async function compare(a) {
   const { labPage } = require('./page')
   const st = stateOf(a), other = typeof a.with === 'string' ? a.with : null, tile = a.small ? 192 : 320
@@ -184,4 +194,4 @@ async function sideBySide([urls, captions, head, columns]) {
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
 }
 
-module.exports = { list, render, compare, inplay, eye, budget, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+module.exports = { list, render, compare, overlay, inplay, eye, budget, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }

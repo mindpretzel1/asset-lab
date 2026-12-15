@@ -26,6 +26,14 @@ reference('b17g', {
     { file: 'three-view-kaboldy.png', by: 'Kaboldy (Wikimedia Commons)', date: '1 October 2011', rights: 'CC BY-SA 3.0', source: 'https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg',
       shows: 'A late B-17G from the left, from above and from the front. Its tail turret and its right waist window are later than our block. It is at two scales: 109.6 points to the metre along the aircraft, 101.8 across.' },
   ],
+  // the three-view, registered: the nose tip and the height datum are the model's origin (docs/round-5/SPEC.md)
+  drawings: [
+    { file: 'three-view-kaboldy.png', set: { parked: false },
+      views: [
+        { name: 'from the left', right: [0, 0, -1], up: [0, 1, 0], origin: [60, 596.7], scale: [109.6, 109.6], crop: [0, 40, 2620, 880] },
+        { name: 'from above', right: [0, 0, -1], up: [1, 0, 0], origin: [60, 2531], scale: [109.6, 101.8], crop: [0, 900, 2620, 3260] },
+      ] },
+  ],
   checklist: [
     { ask: 'Is every part of the aircraft there, at its place and size?', answer: 'Blocked out: hull, nose, wings, four nacelles with engines and propellers, tail, five gun positions with thirteen guns, bomb bay, landing gear, aerials.' },
   ],

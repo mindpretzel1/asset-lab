@@ -46,7 +46,7 @@ const _hull = {
     { name: 'right cheek window', from: 1.9, to: 2.5, angles: [54, 81], glass: true },
     { name: 'radio room windows', from: 8.7, to: 9.3, angles: [36, 63], both: true, glass: true },
     { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18], glass: true },
-    { name: 'waist windows', from: 11.7, to: 12.7, angles: [36, 72], both: true, glass: true },
+    { name: 'waist windows', from: 12.8, to: 13.8, angles: [54, 99], both: true, glass: true },
     { name: 'tail gunner\'s windows', from: 21.2, to: 21.75, angles: [18, 90], both: true, glass: true },
     { name: 'bomb doors', from: 5.3, to: 7.8, angles: [144, 216] },
   ],

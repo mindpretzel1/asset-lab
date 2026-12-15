@@ -21,7 +21,11 @@ The oil drum is the example to copy.
   asset is held to:
   dimensions with sources, period photos, a checklist answered from the
   contact sheet, deviations made on purpose, and what was not confirmed.
-- The photos, beside it. They stay in the lab and never ship.
+- The photos, beside it. They stay in the lab and never ship. A drawing
+  of the real thing to scale can be registered there too (`drawings`:
+  which way each view looks, where the asset's origin falls in it, its
+  points to the metre); `node lab.js overlay <asset>` lays the model over
+  it. The B-17G has one.
 
 An asset folder has no notes file of its own: its asset file and reference
 describe it.

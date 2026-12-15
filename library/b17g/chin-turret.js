@@ -44,7 +44,7 @@ part('b17g/hand guns', ({ hull, fifty, detail }) => {
   if (!detail) return join()
   const sides = [0, 4, 8][detail], gun = (station, degrees, aim, out) => fifty({ at: hull.skin(station, degrees, -0.25), aim, out: out + 0.25, sides })
   return join(
-    gun(12.2, 54, [1, -0.1, -0.3], 0.9), gun(12.2, -54, [-1, -0.1, -0.3], 0.9),          // waist, right and left
+    gun(13.3, 76, [1, -0.1, -0.3], 0.9), gun(13.3, -76, [-1, -0.1, -0.3], 0.9),          // waist, right and left
     gun(2.2, 67, [0.75, -0.05, 0.66], 0.7), gun(1.6, -67, [-0.75, -0.05, 0.66], 0.7),     // cheek, right and left
     gun(9.9, 0, [0, 0.6, -0.8], 0.9),                                                     // radio room
   )
