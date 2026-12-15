@@ -123,9 +123,13 @@ part('b17g/propellers', ({ engines, propeller, detail, pitch, feathered, propTur
     }),
     colour: black, material: 'painted aluminium',
   })
-  const one = angle => join(hub, [0, 120, 240].map(a => blade(angle).turn({ z: a }))).turn({ z: propTurn })
-  // Running, the blades are not built: the game draws a whirling propeller itself, as a disc of its own, where
-  // this asset's hook for that propeller says (`_hooks` in asset.js). The hub is all that is left to see.
-  // one part to each engine: each turns on its own, and one may be stopped while the others run
-  return Object.fromEntries(engines.map(e => ['propeller ' + e.number, (running && feathered !== e.number ? hub.turn({ z: propTurn }) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])]))
+  const three = angle => join([0, 120, 240].map(a => blade(angle).turn({ z: a }))).turn({ z: propTurn })
+  // Two parts to each engine, the hub and its three blades: each propeller turns on its own, and a game leaves
+  // the blades off one that is running. Running, they are not built here either: the game draws a whirling
+  // propeller itself, as a disc of its own, where this asset's hook for that propeller says (`_hooks` in
+  // asset.js). The hub is all that is left to see. A feathered one stands still, and keeps its blades.
+  return Object.fromEntries(engines.flatMap(e => {
+    const at = [e.x, e.y, -e.disc], stopped = !running || feathered === e.number
+    return [['propeller ' + e.number, hub.turn({ z: propTurn }).move(at)]].concat(stopped ? [['propeller blades ' + e.number, three(feathered === e.number ? 88 : pitch).move(at)]] : [])
+  }))
 })

@@ -324,7 +324,7 @@ function _moves(settings) {
     list.push({ name: swing, setting: g.turn, parts: g.with ? [g.with] : [], pivot: g.pivot, axis: [0, 1, 0], per: g.way })
     list.push({ name: g.name.replace(/ guns?$/, '') + ': rise', setting: g.aim, parts: [g.name], pivot: g.pivot, axis: v3turn([-1, 0, 0], { y: turn }, [0, 0, 0]), per: 1, after: swing })
   }
-  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
+  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number, 'propeller blades ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
   return list
 }
 

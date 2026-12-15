@@ -198,7 +198,7 @@ finish('b17g', settings => {
 
   // ---- propellers: black, the last four inches of each blade yellow ----
   const blades = { kind: 'propeller tips', paint(c) {
-    if (!is(c, 'propeller')) return
+    if (!is(c, 'propeller blades')) return
     const e = engineAt(c)
     if (Math.hypot(c.q[0] - e.x, c.q[1] - e.y) > 3.531 / 2 - 0.102) coat(c, YELLOW, 0.6)
   } }
