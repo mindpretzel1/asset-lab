@@ -8,12 +8,26 @@ part('b17g/fuselage', ({ hull, detail }) => {
   return loft({ rings: stations.map(s => hull.frame(s, sides)), ends: [detail ? 'open' : 'flat', 'flat'], faces: (i, j) => !open(i, j), colour: colour(hull.metal), material: 'aluminium' })
 })
 
-// Every pane that is part of the hull's own shape: the same frames, and only the faces that are glass.
+// Every pane that is part of the hull's own shape: the same frames, and only the faces that are glass. They
+// stand half a millimetre inside the skin, so that each is a piece of its own: what goes through a pane does
+// not go through the skin.
 part('b17g/glazing', ({ hull, detail }) => {
   if (!detail) return join()
   const sides = [10, 20, 40][detail], step = 360 / sides, stations = hull.stations([0, 0.8, 0.25][detail])
   const pane = (i, j) => { const o = hull.opening(stations[i], stations[i + 1], j * step, (j + 1) * step); return o && o.glass }
-  return loft({ rings: stations.map(s => hull.frame(s, sides)), ends: 'open', faces: (i, j) => pane(i, j) ? true : false, material: 'glass' })
+  return loft({ rings: stations.map(s => hull.frame(s, sides, 0.0005)), ends: 'open', faces: (i, j) => pane(i, j) ? true : false, material: 'glass' })
+})
+
+// The main entry door, right rear, just ahead of the tailplane. It is hinged at its forward edge, on an upright
+// line at the widest point of that edge, so that every point of the door swings out and away from the skin.
+part('b17g/entry door', ({ hull, detail, entryDoor }) => {
+  if (!detail) return join()
+  const way = hull.openings.find(o => o.name === 'entry door'), step = [0, 18, 9][detail]
+  const stations = hull.stations([0, 0.8, 0.25][detail]).filter(s => s >= way.from && s <= way.to)
+  // the faces of the skin this version leaves out for it
+  const angles = Array.from({ length: 360 / step + 1 }, (v, k) => k * step).filter(a => a + step / 2 > way.angles[0] && a - step / 2 < way.angles[1])
+  const shut = loft({ rings: stations.map(s => angles.map(a => hull.skin(s, a, -0.0005))), closed: false, facing: [1, 0, 0], colour: colour(hull.metal), material: 'aluminium' })
+  return shut.turn({ y: -entryDoor }, hull.skin(way.from, 90, -0.0005))
 })
 
 // The Plexiglas nose: one moulding, bolted to the first frame.

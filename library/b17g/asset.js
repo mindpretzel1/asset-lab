@@ -45,18 +45,22 @@ const _hull = {
     { name: 'left cheek window', from: 1.3, to: 1.9, angles: [-81, -54], glass: true },
     { name: 'right cheek window', from: 1.9, to: 2.5, angles: [54, 81], glass: true },
     { name: 'radio room windows', from: 8.7, to: 9.3, angles: [36, 63], both: true, glass: true },
-    { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18], glass: true },
+    { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18] },                  // open on this block: the gun fires through it
     { name: 'waist windows', from: 12.8, to: 13.8, angles: [54, 99], both: true, glass: true },
     { name: 'tail gunner\'s windows', from: 21.2, to: 21.75, angles: [18, 90], both: true, glass: true },
-    { name: 'bomb doors', from: 5.3, to: 7.8, angles: [144, 216] },
+    { name: 'bomb doors', from: 5.3, to: 7.8, angles: [153, 207] },                         // from where the wing's underside meets the hull
+    { name: 'entry door', from: 15.2, to: 15.9, angles: [63, 135] },
+    { name: 'tail wheel well', from: 15.9, to: 17.0, angles: [162, 198] },
   ],
+  // the bomb doors' hinge, degrees round from the top: the bay's edge, at a face of the skin as that version has them
+  doorHinge: detail => detail === 1 ? 162 : 153,
   // which opening the face between two stations and two angles lies in, if any
   opening(from, to, a0, a1) {
     const s = (from + to) / 2, a = (a0 + a1) / 2
     return this.openings.find(o => s > o.from && s < o.to && [a, a - 360].some(d => (d > o.angles[0] && d < o.angles[1]) || (o.both && -d > o.angles[0] && -d < o.angles[1])))
   },
   // the stations of the bulkheads: the skin has a frame at each, so that a bulkhead meets it all the way round
-  frames: [2.78, 5.23, 7.84, 10.2, 14.3, 20.9],
+  frames: [2.78, 5.23, 7.84, 10.2, 14.3, 15.9, 20.9],
   // the stations the far version's skin is lofted through
   far: [0.73, 1.9, 3.47, 6, 10.2, 13.2, 16.2, 19.2, 22.1],
   // the stations a skin is lofted through: one every `step`, both ends of every opening, and every bulkhead
@@ -90,19 +94,31 @@ function _surface({ at, back, up }) {
     // The fixed structure's section, as a ring for loft(): from the back over the top, round the leading edge and
     // back underneath. to: where it stops (a share of the chord), for a section that has a control surface behind
     // it. cove: the share of the chord at which a split flap is hinged; behind it the underside is recessed.
-    ring(u, { to = 1, points = 10, cove = null } = {}) {
-      const o = at(u), f = cove === null ? spread(to, points) : [...spread(cove, points - 3), cove + 0.004 / o.chord, (cove + 1) / 2, 1]
+    // hollow: the skin has a hinged surface somewhere along it, so every ring of it carries five more points:
+    // where it stops at a hinge line, the hollow the surface's round nose turns in; elsewhere, its trailing edge.
+    ring(u, { to = 1, points = 10, cove = null, hollow = false } = {}) {
+      const o = at(u), hinge = to * o.chord, room = 1.07 * half(o, to) + 0.002, stop = hollow && to < 1 ? to - room * Math.sin(15 * _DEG) / o.chord : to
+      const f = cove === null ? spread(stop, points) : [...spread(cove, points - 3), cove + 0.004 / o.chord, (cove + 1) / 2, 1]
       const upper = f.map(x => place(o, x * o.chord, half(o, x))).reverse()
       const lower = f.slice(1).map(x => place(o, x * o.chord, cove !== null && x > cove ? roof(o, x) : -half(o, x)))
-      return upper.concat(lower)
+      const ring = upper.concat(lower), first = ring[0], last = ring[ring.length - 1]
+      if (!hollow) return ring
+      return ring.concat([150, 120, 90, 60, 30].map((a, k) => to < 1 ? place(o, hinge - room * Math.sin(a * _DEG), room * Math.cos(a * _DEG)) : v3lerp(last, first, (k + 1) / 6)))
     },
     // A control surface cut from it (aileron, elevator, rudder): from its hinge line at `from` to the trailing
-    // edge, with a round nose about the hinge. turned: degrees, trailing edge toward `-up`.
+    // edge, with a round nose about the hinge that turns in the structure's hollow. turned: degrees, trailing
+    // edge toward `-up`.
     hinged(u, { from, points = 4, turned = 0 }) {
       const o = at(u), hinge = [from * o.chord, 0], r = half(o, from), f = Array.from({ length: points + 1 }, (v, k) => from + (1 - from) * k / points)
       const upper = f.map(x => [x * o.chord, half(o, x)]).reverse(), lower = f.map(x => [x * o.chord, -half(o, x)])
-      const nose = [60, 90, 120].map(a => [hinge[0] - r * Math.sin(a * _DEG) * 0.999, r * Math.cos(a * _DEG)])
+      const nose = [30, 60, 90, 120, 150].map(a => [hinge[0] - r * Math.sin(a * _DEG) * 0.999, r * Math.cos(a * _DEG)])
       return upper.concat(nose, lower).map(p => turn(o, hinge, turned, p))
+    },
+    // A hinge arm: from inside the structure, across the hollow, to just short of the hinge line inside the
+    // surface's nose. It is what carries the surface. -> the two ends, for rod().
+    arm(u, from) {
+      const o = at(u), hinge = from * o.chord, r = half(o, from)
+      return [place(o, hinge - 1.07 * r - 0.06, 0.004), place(o, hinge - 0.35 * r, 0.004)]
     },
     // A split flap: a plate that is the underside of the section behind `from`, hinged at its front edge.
     flap(u, { from, turned = 0 }) {
@@ -127,12 +143,17 @@ const _wing = _surface({
 })
 Object.assign(_wing, {
   span: _HALF_SPAN,
-  root: 0.75,                                   // where the wing's skin starts, inside the hull
+  root: 0.56,                                   // where the wing's skin starts, inside the hull: its end rib is the bomb bay's side wall
   flaps: [1.2, 8.58],                           // split flaps, from the hull's side: 24 ft 5 in each
   flapChord: 0.874,
   ailerons: [8.92, 14.76],                      // 229.87 in each
-  // the aileron's hinge line: 72.7% of the chord at its inboard end, 78.6% at its outboard end
-  aileronHinge: u => 0.727 + (0.786 - 0.727) * (u - 8.92) / (14.76 - 8.92),
+})
+Object.assign(_wing, {
+  // the aileron's hinge line, as a share of the chord: 72.7% at its inboard end, 78.6% at its outboard end, and
+  // straight between them, as a hinge must be
+  aileronHinge: u => v3dot(v3sub(v3lerp(_wing.point(8.92, 0.727), _wing.point(14.76, 0.786), (u - 8.92) / (14.76 - 8.92)), _wing.at(u).le), _wing.back) / _wing.at(u).chord,
+  // the flap's hinge: the front edge of its underside, a flap's chord ahead of the trailing edge
+  flapHinge: u => _wing.flap(u, { from: 1 - _wing.flapChord / _wing.at(u).chord })[5],
 })
 
 const _tailplane = _surface({
@@ -144,8 +165,8 @@ Object.assign(_tailplane, {
   span: 6.553,
   root: 0.25,
   elevators: [0.5, 6.2],
-  // the elevators' hinge line is square to the aircraft, at station 18.4
-  elevatorHinge: u => (18.4 - (16.25 + u * 1.5 / 6.553)) / (3.175 - (3.175 - 1.52) * u / 6.553),
+  // the elevators' hinge line is square to the aircraft, at station 18.4: both turn about one line
+  elevatorHinge: u => (18.4 + _tailplane.at(u).le[2]) / _tailplane.at(u).chord,
 })
 
 // The fin's outline, [height, station]: its leading edge, the rudder's hinge line and the trailing edge.
@@ -173,11 +194,18 @@ const _gear = {
   angle: 7.25,                                  // how far tail down the hull stands on its wheels, degrees
   ground: -2.79,                                // the lowest point of the main tyres, hull level
   track: 6.439,
-  main: { station: 5.75, radius: 0.711, width: 0.48, leg: 2.95, trunnion: [6.34, -0.45], swing: 60 },   // leg: its distance from the centre line; swing: degrees it turns forward to retract
-  tail: { station: 16.3, radius: 0.33, pivot: [15.95, -0.55], swing: 75 },
+  // leg: its distance from the centre line. trunnion: [station, height] of the pin it swings on, at the wing's
+  // lower skin. swing: degrees it turns forward to retract; the tyre then lies just behind the cowl flaps, half of
+  // it below the nacelle
+  main: { station: 5.75, radius: 0.711, width: 0.48, leg: 2.95, trunnion: [6.21, -0.75], swing: 60 },
+  tail: { station: 16.3, radius: 0.33, pivot: [16.0, -0.55], swing: 75 },
 }
 // the tail wheel's axle is where the ground is when the hull is tail down by that angle
 _gear.tail.axle = _gear.ground + (_gear.tail.station - _gear.main.station) * Math.tan(_gear.angle * _DEG) + _gear.tail.radius
+// the strut's foot, where the fork's crown is: just above the tyre, 40% of the way from the pivot to the axle
+_gear.tail.foot = v3lerp([0, _gear.tail.pivot[1], -_gear.tail.pivot[0]], [0, _gear.tail.axle, -_gear.tail.station], 0.4)
+// Tail down, she turns about the point where her main wheels touch the ground. -> what that does to a point.
+const _stance = ({ parked, gear }) => parked && gear === 1 ? { turn: { x: -_gear.angle }, about: [0, _gear.ground, -_gear.main.station] } : null
 
 // One .50 calibre M2 gun as it shows outside: the pierced jacket and the barrel's end. at: where it leaves its
 // mount; aim: the way it points; out: metres of it that show.
@@ -189,12 +217,97 @@ function _fifty({ at, aim, out = 0.6, sides = 8 }) {
   )
 }
 
+// ---- gun positions ----
+// name: the part its guns are. pivot: the point they turn about. across: where each gun is, metres to the right of
+// the pivot. from: how far ahead of the pivot a gun starts; out: how much of it there is. turn, aim: the settings
+// that point it. Its heading is `ahead` degrees to the right of dead ahead when its `turn` is 0, and `way` degrees
+// more for each degree of it. with: a part that swings with it but does not rise (a turret's drum, its dome).
+const _guns = [
+  { name: 'chin turret guns', pivot: [0, _belly(1.2) - 0.17, -1.2], across: [-0.13, 0.13], from: 0.15, out: 0.9, turn: 'chinTurn', aim: 'chinAim', ahead: 0, way: 1, with: 'chin turret' },
+  { name: 'top turret guns', pivot: [0, _hull.top(5.02) + 0.12, -5.02], across: [-0.17, 0.17], from: 0.3, out: 0.9, turn: 'topTurn', aim: 'topAim', ahead: 0, way: 1, with: 'top turret dome' },
+  { name: 'ball turret', pivot: [0, -1.19, -10.8], across: [-0.3555, 0.3555], from: 0.3, out: 0.741, turn: 'ballTurn', aim: 'ballAim', ahead: 0, way: 1 },
+  { name: 'tail guns', pivot: [0, _hull.middle(_hull.end), -_hull.end - 0.07], across: [-0.1, 0.1], from: 0, out: 0.611, turn: 'tailTurn', aim: 'tailAim', ahead: 180, way: -1 },
+  { name: 'right waist gun', pivot: _hull.skin(13.3, 76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: 90, way: -1 },
+  { name: 'left waist gun', pivot: _hull.skin(13.3, -76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: -90, way: 1 },
+  // a cheek gun's middle position is half way between ahead and abeam; the two windows are not opposite each other
+  { name: 'right cheek gun', pivot: _hull.skin(2.2, 67, -0.04), across: [0], from: 0, out: 0.74, turn: 'cheekTurn', aim: 'cheekAim', ahead: 45, way: -1 },
+  { name: 'left cheek gun', pivot: _hull.skin(1.6, -67, -0.04), across: [0], from: 0, out: 0.74, turn: 'cheekTurn', aim: 'cheekAim', ahead: -45, way: 1 },
+  { name: 'radio gun', pivot: _hull.skin(9.85, 0, -0.05), across: [0], from: 0, out: 0.95, turn: 'radioTurn', aim: 'radioAim', ahead: 180, way: -1 },
+]
+// which way a gun position points with these settings: [degrees to the right of dead ahead, degrees above level]
+const _heading = (g, settings) => [g.ahead + g.way * settings[g.turn], settings[g.aim]]
+
+// ---- for the game ----
+// Places the game hangs things from. Each is `on` the part whose surface it is on or `in` the part it is inside,
+// and the check holds it there in every pose.
+function _hooks(settings) {
+  const stance = _stance(settings), list = []
+  for (const g of _guns) {
+    const [turn, aim] = _heading(g, settings), point = p => v3turn(p, { x: -aim, y: turn }, g.pivot)
+    g.across.forEach(x => list.push({
+      // of a pair, left and right are as the gunner sees them, looking along the barrels
+      name: 'muzzle: ' + g.name.replace(/ guns?$/, '') + (g.across.length > 1 ? (x < 0 ? ', left' : ', right') : ''),
+      kind: 'muzzle', at: point([g.pivot[0] + x, g.pivot[1], g.pivot[2] + g.from + g.out]), aim: v3turn([0, 0, 1], { x: -aim, y: turn }, [0, 0, 0]), on: g.name,
+    }))
+  }
+  for (const e of _engines) {
+    // the engine itself, for its sound; where it smokes and burns, at the cowl flaps on top of the nacelle; and its
+    // turbo's exhaust under the nacelle
+    list.push({ name: 'engine ' + e.number, kind: 'engine', at: [e.x, e.y, -(e.disc + 0.6)], aim: [0, 0, 1], in: 'engines' })
+    list.push({ name: 'engine ' + e.number + ' fire', kind: 'fire', at: [e.x, e.y + 0.7, -(e.disc + 1.3)], aim: [0, 0.3, -1], on: 'nacelles' })
+  }
+  // the fuel tanks between the spars: where a wing burns
+  for (const [name, u] of [['left outer tanks', -8.6], ['left inner tanks', -4.9], ['right inner tanks', 4.9], ['right outer tanks', 8.6]]) {
+    const at = _wing.point(Math.abs(u), 0.4, 1)
+    list.push({ name: 'fire: ' + name, kind: 'fire', at: [Math.sign(u) * at[0], at[1], at[2]], aim: [0, 0.3, -1], on: 'wings' })
+  }
+  // lamps: red on the left tip, green on the right, white on the tail
+  const tip = _wing.point(_HALF_SPAN - 0.12, 0.3, 1)
+  list.push({ name: 'lamp: left wing tip', kind: 'lamp', colour: '#ff2a1a', at: [-tip[0], tip[1], tip[2]], aim: [-1, 0, 0], on: 'wings' })
+  list.push({ name: 'lamp: right wing tip', kind: 'lamp', colour: '#1aff5a', at: tip, aim: [1, 0, 0], on: 'wings' })
+  list.push({ name: 'lamp: tail', kind: 'lamp', colour: '#ffffff', at: [0, _hull.top(21.9), -21.9], aim: [0, 0.3, -1], on: 'fuselage' })
+  // where the bombs leave: the middle of the bay, at the belly
+  list.push({ name: 'bombs away', kind: 'drop', at: [0, -1.0, -6.55], aim: [0, -1, 0], in: 'bulkheads' })
+  return stance ? list.map(h => Object.assign({}, h, { at: v3turn(h.at, stance.turn, stance.about), aim: v3turn(h.aim, stance.turn, [0, 0, 0]) })) : list
+}
+// How each moving part moves, for the game to turn the parts itself: see `moves` in core/kit/registry.js. Level, as
+// she flies. A part on the left is the right one's mirror image: its hinge line is mirrored and it turns the
+// other way.
+function _moves(settings) {
+  const { detail } = settings, left = p => [-p[0], p[1], p[2]], along = (a, b) => v3sub(b, a), list = []
+  const m = _gear.main, t = _gear.tail, bay = _hull.openings.find(o => o.name === 'bomb doors'), way = _hull.openings.find(o => o.name === 'entry door')
+  list.push({ name: 'main gear', setting: 'gear', parts: ['main gear'], pivot: [0, m.trunnion[1], -m.trunnion[0]], axis: [1, 0, 0], per: m.swing })
+  list.push({ name: 'tail wheel up', setting: 'gear', parts: ['tail wheel strut'], pivot: [0, t.pivot[1], -t.pivot[0]], axis: [1, 0, 0], per: -t.swing })
+  list.push({ name: 'tail wheel castor', setting: 'tailWheelTurn', parts: ['tail wheel'], pivot: t.foot, axis: along([0, t.axle, -t.station], t.foot), per: -1, after: 'tail wheel up' })
+  const flap = _wing.flaps.map(u => _wing.flapHinge(u)), aileron = _wing.ailerons.map(u => _wing.point(u, _wing.aileronHinge(u)))
+  list.push({ name: 'right flap', setting: 'flaps', parts: ['right flap'], pivot: flap[0], axis: along(flap[0], flap[1]), per: -1 })
+  list.push({ name: 'left flap', setting: 'flaps', parts: ['left flap'], pivot: left(flap[0]), axis: left(along(flap[0], flap[1])), per: 1 })
+  list.push({ name: 'right aileron', setting: 'ailerons', parts: ['right aileron'], pivot: aileron[0], axis: along(aileron[0], aileron[1]), per: 1 })
+  list.push({ name: 'left aileron', setting: 'ailerons', parts: ['left aileron'], pivot: left(aileron[0]), axis: left(along(aileron[0], aileron[1])), per: 1 })
+  list.push({ name: 'elevators', setting: 'elevators', parts: ['left elevator', 'right elevator'], pivot: _tailplane.point(0, _tailplane.elevatorHinge(0)), axis: [1, 0, 0], per: 1 })
+  const rudder = _fin.rudder.map(u => _fin.point(u, _fin.rudderHinge(u)))
+  list.push({ name: 'rudder', setting: 'rudder', parts: ['rudder'], pivot: rudder[0], axis: along(rudder[0], rudder[1]), per: -1 })
+  const hinge = _hull.skin(bay.from, _hull.doorHinge(detail), -0.0005)
+  list.push({ name: 'right bomb door', setting: 'bombDoors', parts: ['right bomb door'], pivot: hinge, axis: [0, 0, 1], per: 1 })
+  list.push({ name: 'left bomb door', setting: 'bombDoors', parts: ['left bomb door'], pivot: left(hinge), axis: [0, 0, 1], per: -1 })
+  list.push({ name: 'entry door', setting: 'entryDoor', parts: ['entry door'], pivot: _hull.skin(way.from, 90, -0.0005), axis: [0, 1, 0], per: -1 })
+  // a gun position swings about an upright line through its pivot, and that carries its guns' rise and fall
+  for (const g of _guns) {
+    const swing = g.name.replace(/ guns?$/, '') + ': swing', [turn] = _heading(g, settings)
+    list.push({ name: swing, setting: g.turn, parts: g.with ? [g.with] : [], pivot: g.pivot, axis: [0, 1, 0], per: g.way })
+    list.push({ name: g.name.replace(/ guns?$/, '') + ': rise', setting: g.aim, parts: [g.name], pivot: g.pivot, axis: v3turn([-1, 0, 0], { y: turn }, [0, 0, 0]), per: 1, after: swing })
+  }
+  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
+  return list
+}
+
 asset('b17g', {
   about: 'the B-17G Flying Fortress: our ship and the formation\'s',
   status: 'draft',
   tier: 'hero',
   rests: false,
-  skin: { size: 2048, mid: 1024, far: 256 },
+  // the inside takes less of the sheet than the skin: it is seen through glass, from metres away
+  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, bombs: 0.4, cabin: 0.5, engines: 0.6, 'main gear': 0.7, 'tail wheel': 0.7 } },
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
     parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },
@@ -203,7 +316,9 @@ asset('b17g', {
     ailerons: { default: 0, min: -12, max: 12, unit: 'degrees', note: 'the wheel turned right: right aileron up, left one down' },
     elevators: { default: 0, min: -14, max: 23, unit: 'degrees', note: 'the column pulled back: elevators up (23); pushed: down (14)' },
     rudder: { default: 0, min: -22, max: 22, unit: 'degrees', note: 'right pedal: the rudder\'s trailing edge to the right' },
-    bombDoors: { default: 0, min: 0, max: 80, unit: 'degrees', note: 'bomb bay doors: 0 shut, 80 hanging open' },
+    bombDoors: { default: 0, min: 0, max: 90, unit: 'degrees', note: 'bomb bay doors: 0 shut, 90 hanging straight down' },
+    cowlFlaps: { default: 0, min: 0, max: 28, unit: 'degrees', note: 'cowl flaps: 0 shut, 28 full open, as for running on the ground' },
+    entryDoor: { default: 0, min: 0, max: 110, unit: 'degrees', note: 'the main entry door, right rear: 0 shut; it swings out and forward' },
     chinTurn: { default: 0, min: -86, max: 86, unit: 'degrees', note: 'chin turret: to the right of dead ahead' },
     chinAim: { default: 0, min: -46, max: 26, unit: 'degrees', note: 'chin turret guns: above level' },
     topTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'top turret: to the right of dead ahead' },
@@ -212,26 +327,48 @@ asset('b17g', {
     ballAim: { default: 0, min: -90, max: 0, unit: 'degrees', note: 'ball turret guns: 0 level, -90 straight down' },
     tailTurn: { default: 0, min: -15, max: 15, unit: 'degrees', note: 'tail guns: to the aircraft\'s right of dead astern' },
     tailAim: { default: 0, min: -15, max: 15, unit: 'degrees', note: 'tail guns: above level' },
+    waistTurn: { default: -17, min: -60, max: 60, unit: 'degrees', note: 'waist guns: forward of straight out to the side' },
+    waistAim: { default: -6, min: -50, max: 30, unit: 'degrees', note: 'waist guns: above level. The window\'s sill stops them at 50 down' },
+    cheekTurn: { default: -4, min: -25, max: 25, unit: 'degrees', note: 'cheek guns: forward of their middle position, which is half way between ahead and abeam' },
+    cheekAim: { default: -4, min: -30, max: 30, unit: 'degrees', note: 'cheek guns: above level' },
+    radioTurn: { default: 0, min: -30, max: 30, unit: 'degrees', note: 'radio room gun: to the right of dead astern' },
+    radioAim: { default: 37, min: 20, max: 85, unit: 'degrees', note: 'radio room gun: above the hull\'s line. It fires up and back' },
     pitch: { default: 24, min: 20, max: 80, unit: 'degrees', note: 'propeller blades, at three quarters of their length: 20 fine, 80 coarse' },
     feathered: { default: 'none', options: { none: 0, 'number 1': 1, 'number 2': 2, 'number 3': 3, 'number 4': 4 }, note: 'an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left' },
     propTurn: { default: 0, min: 0, max: 120, unit: 'degrees', note: 'how far round the propellers stand' },
+    running: { default: false, note: 'engines running: each propeller a blur, but for a feathered one' },
+    tailWheelTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'tail wheel: castored to the right. It is locked at 0 to take off and land' },
+    wear: { default: 0.5, min: 0, max: 1, note: 'how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle' },
   },
-  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty },
+  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
+  hooks: _hooks,
+  // The settings the game does not turn a part for: each needs a shape of its own (a level of detail, a blade's
+  // pitch, a feathered or a running propeller, cowl flaps open) or is paint (wear).
+  moves: { set: { parked: false }, rebuilt: ['detail', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
+  // Every moving part at both ends of its travel, in the company it keeps there. Each pose is checked for what
+  // comes apart, what pokes through, and what clips into its neighbours.
   poses: [
     { name: 'in flight', set: { parked: false, gear: 0 } },
-    { name: 'landing', set: { parked: false, flaps: 45, elevators: 23, ailerons: 12, rudder: 22 } },
-    { name: 'bombs away', set: { parked: false, gear: 0, bombDoors: 80, ballAim: -90, elevators: -14, ailerons: -12, rudder: -22 } },
-    { name: 'guns to the right', set: { parked: false, gear: 0, chinTurn: 86, chinAim: -46, topTurn: 90, topAim: 0, ballTurn: 90, ballAim: -45, tailTurn: 15, tailAim: 15 } },
-    { name: 'guns to the left', set: { parked: false, gear: 0, chinTurn: -86, chinAim: 26, topTurn: -135, topAim: 85, ballTurn: -90, tailTurn: -15, tailAim: -15 } },
+    { name: 'gear half way', set: { parked: false, gear: 0.5 } },
+    { name: 'landing', set: { parked: false, flaps: 45, elevators: 23, ailerons: 12, rudder: 22, cowlFlaps: 28, tailWheelTurn: 90 } },
+    { name: 'bombs away', set: { parked: false, gear: 0, bombDoors: 90, ballAim: -90, elevators: -14, ailerons: -12, rudder: -22 } },
+    { name: 'guns to the right', set: { parked: false, gear: 0, chinTurn: 86, chinAim: -46, topTurn: 90, topAim: 0, ballTurn: 90, ballAim: -45, tailTurn: 15, tailAim: 15, waistTurn: 60, waistAim: 30, cheekTurn: 25, cheekAim: 30, radioTurn: 30, radioAim: 20 } },
+    { name: 'guns to the left', set: { parked: false, gear: 0, chinTurn: -86, chinAim: 26, topTurn: -135, topAim: 85, ballTurn: -90, tailTurn: -15, tailAim: -15, waistTurn: -60, waistAim: -50, cheekTurn: -25, cheekAim: -30, radioTurn: -30, radioAim: 85 } },
+    { name: 'guns ahead, doors open, wheels down', set: { parked: false, bombDoors: 90, flaps: 45, chinAim: 26, topTurn: 0, topAim: 0, ballTurn: 0, ballAim: 0, waistTurn: 60, waistAim: -50, cheekTurn: 25, cheekAim: -30 } },
+    { name: 'guns astern', set: { parked: false, gear: 0, topTurn: 180, topAim: 0, ballTurn: 180, ballAim: -90, waistTurn: -60, waistAim: 30, cheekTurn: -25, cheekAim: 30, radioAim: 20 } },
+    { name: 'opened up on the ground', set: { bombDoors: 90, entryDoor: 110, cowlFlaps: 28, flaps: 45, tailWheelTurn: -90 } },
+    { name: 'number 3 feathered', set: { parked: false, gear: 0, feathered: 'number 3', pitch: 80, propTurn: 60 } },
+    { name: 'engines running', set: { parked: false, gear: 0, running: true, feathered: 'number 2', cowlFlaps: 28 } },
   ],
-  // Tail down, it turns about the point where its main wheels touch the ground.
-  assemble: (parts, { parked, gear, landing }) => {
-    const whole = join(Object.values(parts))
-    return parked && gear === 1 ? whole.turn({ x: -landing.angle }, [0, landing.ground, -landing.main.station]) : whole
+  // Tail down, she turns about the point where her main wheels touch the ground.
+  assemble: (parts, settings) => {
+    const whole = join(Object.values(parts)), stance = _stance(settings)
+    return stance ? whole.turn(stance.turn, stance.about) : whole
   },
-  wear: () => [
-    grime({ amount: 0.25, floor: -99 }),
-    dust({ amount: 0.15 }),
+  // her paint and her stains are in finish.js; over them, the dirt every surface gathers
+  wear: ({ wear }) => [
+    grime({ amount: 0.5 * wear, floor: -99 }),
+    dust({ amount: 0.3 * wear }),
   ],
   // The close view the picture checks use: the nose from off its left bow, from where a man would stand.
   closeup: { at: [0, 0.2, -2.2], yaw: -38, pitch: 3, dist: 8.5 },

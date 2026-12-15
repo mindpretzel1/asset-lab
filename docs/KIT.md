@@ -18,6 +18,11 @@ any unit vector square to n
 
 turn p by degrees about x, then y, then z, about a centre
 
+### `v3about(p, pivot, axis, degrees)`
+
+turn p by degrees about the line through `pivot` along `axis` (a hinge line that is not square to anything).
+Right-handed: about [0, 1, 0], what faces +z comes to face +x.
+
 ## core/kit/random.js
 
 Seeded randomness. The same seed always gives the same numbers, so the same settings give the same asset.
@@ -53,6 +58,10 @@ a darker (factor < 1) or lighter tone of a colour
 ### `shape.turn(deg, about)`
 
 degrees about x, then y, then z; about a point if one is given
+
+### `shape.turnAbout(from, to, degrees)`
+
+degrees about a hinge line, from one point of it to another: a rudder on a raked post, an aileron on a swept wing
 
 ### `shape.mirror(axis)`
 
@@ -305,10 +314,18 @@ amount 0..1.
 
 Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
 
-### `shadowed({ amount = 0.5, part } = {})`
+### `blockInk(text, x, y)`
 
 ---- markings: what is written and drawn on things ----
 Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+Block capitals as painted on aircraft and vehicles: straight strokes a sixth of the letter's height wide, corners
+cut at 45 degrees. For writing on a surface that is not flat (a hull's side, a fin), where the asset itself
+finds the point's place in the line: x across from the line's left end and y up from its foot, both in letter
+heights. A letter is two thirds of its height wide, and the next starts a sixth further on.
+-> whether that point is paint.
+
+### `shadowed({ amount = 0.5, part } = {})`
+
 Baked light: soft shadow where little light of any kind gets in. In crevices and inward corners, at joints, in
 the gap under a part, and under or behind anything bigger. The game's play pass casts no shadows; this is the
 part of them that does not depend on where the light is, so it holds under any of the game's lights.
@@ -427,6 +444,9 @@ More that an asset may declare:
                  openings), and lines they share (a hull's belly as a function of the station). Handed to
                  every part and to `assemble`, `wear`, `eye`, `sits` and the far version, beside the
                  settings. They are not settings: nobody turns them, and a setting of the same name wins.
+  finish(id, settings => [layers]), in a file of its own (finish.js): what is painted on it by rule before any
+                 wear: sheets of metal that differ, panel lines, markings. A big asset's paint is long enough
+                 to want its own file; the layers are laid first, the asset's `wear` over them.
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -442,6 +462,22 @@ More that an asset may declare:
                  shares: { part: [least, most] } of the frame. The viewer's view 'eye-<name>' stands there.
   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
+  hooks: settings => [{ name, kind, at: [x, y, z], aim: [x, y, z], on | in: part }]   places on it that a game
+                 hangs things from: a gun's muzzle, where an engine smokes, a lamp. In the asset's coordinates
+                 as built with those settings. `on`: the part whose surface it is on; `in`: the part it is
+                 inside. `node lab.js check` holds each to its part, as built and in every pose.
+  moves: { set, rebuilt, list: settings => [{ name, setting, parts, pivot, axis, per, after }] }   how each
+                 moving part moves, for a game that turns the parts itself rather than building the asset again:
+                 the parts named turn about the line through `pivot` along `axis` (right-handed), `per` degrees
+                 for each unit of the setting (default 1), counted from the setting's value in `set`. after: the
+                 name of the move that carries this one (a gun's elevation is carried by its turret's turn: turn
+                 the gun by this move first, then by that one). set: the settings the list is given for (an
+                 aircraft level, not parked). rebuilt: the settings that change its shape in some other way (a
+                 blade's pitch): the game needs a shape for each. `node lab.js check` builds the asset at both
+                 ends of each setting and fails if turning the parts does not give the same shape, or if a
+                 number setting is neither a move nor named as rebuilt.
+A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
+a part of its own (two things that are built alike but move apart).
 
 ### `REGISTRY`
 
@@ -504,7 +540,7 @@ deviation in the asset's reference can allow, as  allows: ['poke: handle > cup']
 
 ### `pieces(shape)`
 
-The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b]], box, triangles }]. Marks are left out.
+The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b, uses]], closed, box, triangles }]. Marks are left out.
 
 ### `checkAttached(ps, meet, allows)`
 
@@ -548,19 +584,29 @@ The far version: what is drawn when the asset is too far off for its detail to s
 the same space as the full one, so that swapping one for the other moves nothing.
 A hero asset must have one. full, far: the two shapes (far: null if the asset has none).
 
-### `checkPoses(shapes, def)`
-
-Poses: an asset with moving parts names the positions it must be sound in, as
-  poses: [{ name: 'guns full down', set: { elevation: -90 } }]
-Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }].
-
 ### `SITS_FIT`
 
 Does a man fit? An asset that is sat in gives a pose (`sits`: see `sitter()`); this holds the pose to the figure's
 own proportions and looks for room round every limb. A limb may press SQUEEZE into what it is not meant to
 touch (clothes and flesh give); the trunk may be shorter than standing, because a curled back is.
 
-### `checkVersions(build, def, hero)`
+### `HOOK`
+
+Hooks: the places an asset names for a game to hang things from. Each must be where it says: `on` a part, within
+HOOK of its surface, or `in` a part, within its box. builds: [{ name, shape, hooks }]: the asset as built and
+in every pose, since a muzzle moves with its gun.
+
+### `MOVE`
+
+Moves: how each moving part moves, as a game that turns the parts itself is told (see `moves` in registry.js).
+The asset is built at both ends of each setting (and a quarter of the way, if the ends are a full turn apart); every corner
+of the parts a move names, and of the parts of every move it carries, must then be where turning it from its
+place as built puts it (within MOVE), and no other part may have moved at all. A move that is carried by
+another is tried with both at the end of their travel too: its own turn first, then the one that carries it.
+Every setting but the seed must be accounted for: a move, one of `rebuilt`, or given in `set`.
+build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them.
+
+### `checkVersions(build, def, hero, settings)`
 
 The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.
 

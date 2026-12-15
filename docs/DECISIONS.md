@@ -673,3 +673,116 @@ decided on the way:
   painted. It cannot be forgotten: the allowance itself fails the check as
   soon as two seeds differ.
 
+
+### 2026-12-15: The B-17G's paint is code in a file of its own, in her own frame
+
+`library/b17g/finish.js` paints her before any wear: sheets of Alclad that
+differ, joints and dishing, doped fabric, olive drab against the glare,
+rubber boots, the national insignia, and the group, squadron and tail
+markings the game's `MARKINGS.md` gives. Exhaust and oil stains follow.
+
+- **A file that is not a part.** `finish()` is a new declaration beside
+  `part()` and `far()`. The paint of an aircraft is two hundred lines; in
+  the asset file it would bury the settings.
+- **Everything is placed in the aircraft's own frame**, level, nose tip at
+  zero, so the paint is the same parked or flying, and at any sheet size.
+- **Colours are the game's** (`USC` in its `src/models/b17.js`), so the
+  new ship and the old agree where they are seen together.
+- **Block capitals are strokes, not a bitmap** (`blockInk()`): a 48 in code
+  letter drawn from a five-by-seven grid would be made of 17 cm squares.
+- **Sizes**: fuselage star 48 in and wing star 60 in, 156 in from the tip
+  (Boeing's drawing, in `MARKINGS.md`); codes 1.0 m, not the usual 48 in,
+  so that the ship's letter fits aft of the waist window; tail number
+  15 in; call letter 24 in. The fin's triangle is 1.45 m across, not the
+  80 in the order gives: at 80 in it does not fit a G's fixed fin under
+  the red. The red reaches 1.15 m down the fin, 2.0 m in from each wing
+  tip and 1.4 m in from each tailplane tip, after the game's own extents.
+- **Nose art areas are bare**: nothing is painted on either side of the
+  nose between the cockpit and the chin turret.
+- **A ship's seed** decides which sheets are bright and which dull (one in
+  seven is darker, as a replaced or odd-batch sheet), and where her oil
+  streaks run. The seeds check now passes on its own; the allowance for
+  it is gone.
+- **Gear retraction was turning the wrong way**, the pictures showed: the
+  main wheels now swing up and forward to sit half out of the inboard
+  nacelles, and the tail wheel swings up into the hull.
+
+
+### 2026-12-15: A moving part is clip-checked against the asset as built
+
+The brief asked for every moving part of the B-17G to be clipping-checked.
+The poke-through check could not do it: a wheel folded into a wall, or a
+gun barrel through the frame of its window, ends inside what it enters and
+so reads as a joint.
+
+- **Each pose is compared with the asset as built**, part with part
+  (`checkPoses()`). No part may be more than 10 mm deeper inside another,
+  closed, piece than it is as built; and two parts that do not pass
+  through each other as built may not do so moved. Reason: a joint is as
+  deep moved as it is built, so only what the movement itself pushes in is
+  found. An absolute rule would flag every joint.
+- **Depth is measured only into a closed piece.** A first version measured
+  how far an edge stood either side of the face it crossed. It reported
+  400 mm for a door 50 mm into a wall, because the wall's own diagonal
+  crossed the door. Dropped for the depth of the deepest corner.
+- **What it found on the B-17G at once**, all fixed in the model rather
+  than allowed: the control surfaces shared corners with the wing and tail
+  (one piece, never checked) and turned into them, so they now turn in a
+  hollow on hinge arms; the folded main tyre cut the cowl flaps, so the
+  legs' pin moved to the wing's lower skin (`trunnion`); the open bomb
+  doors swung into the wing root, because the wing's underside passes
+  below where the doors were hinged, so the bay is now narrower (153 to
+  207 degrees round the hull) and the wing's end rib is its side wall;
+  the top turret's guns cut the roof at 0 elevation, so their trunnions
+  are 12 cm above it; the waist guns met their windows' sills at 60 down,
+  so their travel is 50 down and their pivot is 4 cm inside the pane; the
+  cheek guns' travel is 25 either way, not 35; a pilot's seat back stood
+  through the cockpit's side window; the castored tail wheel's fork cut
+  the belly, so it is now a strut with a fork below the belly, in a well.
+- **Three things are allowed, each by name**: the main tyres' tops inside
+  the wing (no wheel well is cut in the solid nacelle), the top turret's
+  guns moving inside their dome, and the hand guns through their panes.
+- **Limits recorded**: it compares parts, so it sees nothing inside one
+  part, and nothing in a pair already deep in each other as built. The
+  poses are single positions, not sweeps: a clip half way through a
+  travel is only found if a pose stops there (`gear half way` does).
+- **Moving parts added so that they could be checked**: cowl flaps, entry
+  door, a blur for a running propeller, travel for the waist, cheek and
+  radio room guns, the tail wheel's castor. Ranges not found in a source
+  are in `docs/round-5/research/details.md` as recalled, and stay marked so.
+
+### 2026-12-15: The game is told how each part moves, and the lab proves it
+
+The game will not build the B-17G again for every frame: it takes the
+parts once and turns them. So the asset now says how.
+
+- **`moves`**: for each moving part, the pivot, the axis and the degrees
+  for each unit of its setting; a gun's rise is carried by its turret's
+  swing. **`hooks`**: places the game hangs things from: thirteen
+  muzzles (with the way each points), the four engines, where each
+  engine and each pair of tanks burns, three lamps, where the bombs
+  leave. Both are in `library/b17g/asset.js`.
+- **Why a check and not a note**: a table of pivots that is only written
+  down goes wrong the first time a part is rebuilt. `node lab.js check`
+  builds the asset at both ends of every setting and fails unless
+  turning the parts gives the same shape to a millimetre, and unless
+  every hook is still on its part in every pose. Every setting must be
+  a move, or be named as one the game needs a shape for (`rebuilt`:
+  level of detail, blade pitch, feathered, running, cowl flaps, wear).
+- **What had to change in the aircraft**: every mover is a part of its
+  own (left and right flap, aileron, elevator, bomb door; each
+  propeller and cowling; each gun position), built once and turned as
+  a whole. Flaps, ailerons and rudder were bent section by section
+  before, which on a swept or raked hinge is a shear, not a turn; the
+  aileron's hinge line is now exactly straight. The gun positions are
+  one table (`guns`) that the parts, the hooks and the moves all read.
+- **The tail wheel's fork** had its crown inside the tyre (one part, so
+  never checked). The crown is now above the tyre, in the well, and the
+  fork castors about the strut's own line.
+- **Not yet parts that can be shot away**: wing tips, outer wing panels,
+  the fin's top, the stabilisers' tips. The control surfaces, doors,
+  cowlings and propellers are.
+- **The turret interior's four combat views** each have a gun in or
+  through a rib of the opened front. The clip check found it; the views
+  are parked, so it is recorded as a deviation there, to be put right
+  when one is picked.

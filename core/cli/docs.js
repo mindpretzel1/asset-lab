@@ -102,7 +102,8 @@ function checkDocs() {
         if (!s.note) problems.push(at + ': setting ' + k + ' has no note')
         if (typeof s.default === 'number' && !(s.min <= s.default && s.default <= s.max)) problems.push(at + ': setting ' + k + ' needs min and max round its default')
       }
-      const parts = fs.readdirSync(path.join(ROOT, at)).filter(f => f.endsWith('.js') && f !== 'asset.js').map(f => f.slice(0, -3))
+      // finish.js holds the asset's paint (finish()), not a part
+      const parts = fs.readdirSync(path.join(ROOT, at)).filter(f => f.endsWith('.js') && f !== 'asset.js' && !(f === 'finish.js' && a.finish)).map(f => f.slice(0, -3))
       // a file is named after a part it declares (a dash for a space); parts that share its measurements may live with it
       for (const p of parts) if (!a.parts[p.replace(/-/g, ' ')] && !a.parts[p]) problems.push(at + '/' + p + '.js does not declare part(\'' + id + '/' + p.replace(/-/g, ' ') + '\')')
       if (!parts.length) problems.push(at + ' has no parts')

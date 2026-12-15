@@ -17,6 +17,11 @@ The oil drum is the example to copy.
   Parts that share measurements may share a file, named after the first of
   them with a dash for a space (`library/turret-interior/hand-control.js`
   holds the hand control and its grips).
+- An asset with paint of its own beyond wear (sheets of metal that differ,
+  panel lines, markings) keeps it in a file of its own that calls
+  `finish()`: layers laid before the wear. `library/b17g/finish.js` is the
+  one to copy, and the name to use. It is the only file in an asset folder
+  that is not a part.
 - `library/oil-drum/reference/reference.js`: `reference()` holds what the
   asset is held to:
   dimensions with sources, period photos, a checklist answered from the
@@ -80,6 +85,26 @@ describe it.
 - A bulkhead in a skin stands half a millimetre inside it, at a station
   the skin has a frame at, with its rim cut back: touching, not crossing,
   and not in the skin's plane.
+- A hinged surface turns in a hollow in what carries it, on arms: built
+  as one section cut in two at the hinge line, the two share corners and
+  are one piece that is never checked (`library/b17g/asset.js`, `ring()`
+  and `hinged()`).
+- A door or a pane is a piece of its own, half a millimetre inside the
+  skin's opening. Sharing the opening's corners it is one piece with the
+  skin, and what goes through it goes unnoticed.
+- A part that is all glass is drawn as glass; one that is glass and
+  metal is drawn as metal. A turret's dome and its guns are two parts.
+- Name a pose for each end of every moving part's travel, in the company
+  it keeps there. Two settings at their limits together may reach where
+  neither does alone (a waist gun full down and full forward).
+- A part the game will turn is built once, in one place, and then turned
+  as a whole about its hinge (`turnAbout()` for a hinge line that leans).
+  Bent section by section, a surface on a swept hinge shears; and a part
+  that moves on its own is a part of its own, by name (the B-17G's
+  `left flap` and `right flap` come from one function).
+- Things several parts and the asset's `hooks` and `moves` must agree on
+  (where a gun turns, which settings point it) go in one table in the
+  asset's `layout`: `library/b17g/asset.js` has its guns there.
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
 

@@ -35,6 +35,8 @@ class Shape {
   move(by) { return this._moved(p => v3add(p, by), n => n) }
   // degrees about x, then y, then z; about a point if one is given
   turn(deg, about) { return this._moved(p => v3turn(p, deg, about || [0, 0, 0]), n => v3turn(n, deg, [0, 0, 0])) }
+  // degrees about a hinge line, from one point of it to another: a rudder on a raked post, an aileron on a swept wing
+  turnAbout(from, to, degrees) { const axis = v3sub(to, from); return this._moved(p => v3about(p, from, axis, degrees), n => v3about(n, [0, 0, 0], axis, degrees)) }
   scale(s, about) {
     const k = typeof s === 'number' ? [s, s, s] : s, o = about || [0, 0, 0]
     return this._moved(p => [o[0] + (p[0] - o[0]) * k[0], o[1] + (p[1] - o[1]) * k[1], o[2] + (p[2] - o[2]) * k[2]], typeof s === 'number' ? n => n : null)

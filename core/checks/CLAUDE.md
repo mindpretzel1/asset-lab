@@ -23,7 +23,21 @@ checks that need pictures; `--verbose` prints the passing ones too.
     setting named `detail` has that middle version held to the same,
     against the budget's `mid`.
   - poses (`checkPoses()`): attached and poke-through again, in every
-    position the asset names for its moving parts.
+    position the asset names for its moving parts. And nothing clips:
+    each pose is held to the asset as built. No part may be more than
+    10 mm (`CLIP`) deeper inside another, closed, piece than it is as
+    built, and two parts that do not pass through each other as built
+    may not do so moved (`clip: <part> + <part>`). The first finds a
+    wheel folded into a wall; the second a door swung through the skin
+    beside it, or a gun barrel through the frame of its window.
+  - hooks (`checkHooks()`): each place the asset gives a game to hang
+    something from is on the part it names (within 30 mm, `HOOK`) or
+    inside it, as built and in every pose: a muzzle goes with its gun.
+  - moves (`checkMoves()`): the asset is built at both ends of every
+    setting, and each part must be where turning it about its move's
+    pivot puts it (within 1 mm, `MOVE`); nothing else may change. A move
+    carried by another is tried with both at the end of their travel.
+    Every setting must be a move, or named as rebuilt, or given.
   - sits (`checkSits()`): for an asset a man sits in. His limbs in the pose
     the asset gives are as long as the scale figure's own, and nothing he
     is not meant to touch is pressed more than 15 mm into him.
@@ -81,6 +95,9 @@ What the picture checks find (brightness, seeds) is allowed the same way:
 `'seeds: 1 3'`, `'dark: hangar-door'`. `allowPictures()` marks those and
 finds the stale ones.
 
+A clip may be allowed in every pose at once: `'clip: main gear + wings'`.
+It goes stale when no pose finds it.
+
 An allowance may be for one pose only: `'<pose>: <key>'`. An asset whose
 settings include other compositions of itself (the turret interior's
 combat views) names each as a pose, and what is allowed there is
@@ -94,6 +111,19 @@ not allowed in the asset as built.
   sit on the surface on purpose.
 - "Inside" is decided by counting how often a ray leaves a piece. It is only
   sure for closed pieces. An open sheet has no inside.
+- The clip check compares part with part, so it sees nothing between
+  two pieces of one part, nothing in a pair that is already deeper than
+  250 mm (`DEEP`) as built, and nothing in a pair that already passes
+  through each other as built (a leg whose top is inside its nacelle
+  hides the wheel folding into the same nacelle). A part that only a
+  pose has (a propeller's blur) is held to nothing.
+- A moving sheet that shares corners with the skin beside it is one
+  piece with the skin, and is checked against nothing. Stand it half a
+  millimetre inside (the B-17G's doors and panes).
+- The moves check compares corner with corner, in the order they are
+  built. A part must be built once and then turned (`turn()`,
+  `turnAbout()`); built again from its angle, a rod's corners fall
+  elsewhere round it and a lathe's are counted from another place.
 - A piece's triangles are kept in grids (`_nearby()`, `_along()`) so that a
   hero asset's tens of thousands of triangles can be checked in seconds.
   They only narrow the search; the answers are the same as without them.

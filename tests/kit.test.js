@@ -314,6 +314,35 @@ module.exports = async t => {
     const far = r.build('a', {}, { far: true })
     return far.shape.triangles === 12 && far.values.detail === 'far' && r.build('a').shape.triangles > 12
   })())
+  // block capitals: the foot of an L is paint, the space over it is not; a space and what is past the end are bare
+  t.ok('block capitals are painted from their strokes', K.blockInk('L', 0.1, 0.5) && K.blockInk('L', 0.4, 0.08) && !K.blockInk('L', 0.4, 0.6) && !K.blockInk('A B', 1.0, 0.5) && K.blockInk('A B', 5 / 3 + 0.1, 0.5) && !K.blockInk('L', 0.9, 0.08) && !K.blockInk('L', 0.1, 1.2))
+  t.ok('  every letter and figure has a shape', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.split('').every(ch => { for (let x = 0.02; x < 0.66; x += 0.04) for (let y = 0.02; y < 1; y += 0.04) if (K.blockInk(ch, x, y)) return true; return false }))
+  t.ok('an asset\'s finish is laid before its wear', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { w: { default: 1, min: 0, max: 2, note: '' } }, wear: () => [{ kind: 'wear' }] }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.finish('a', ({ w }) => [{ kind: 'paint ' + w }])
+    return r.build('a', { w: 2 }).wear.map(l => l.kind).join() === 'paint 2,wear'
+  })())
+  t.ok('a part may return several shapes by name: each is a part of its own', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/doors', () => ({ 'left door': K.box({ size: [1, 1, 1], at: [-1, 0, 0] }), 'right door': K.box({ size: [1, 1, 1], at: [1, 0, 0] }) }))
+    return r.build('a').shape.parts().sort().join() === 'left door,right door'
+  })())
+  t.ok('an asset\'s hooks come with what is built, and go down onto the floor with it', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { h: { default: 1, min: 0, max: 2, note: '' } }, hooks: ({ h }) => [{ name: 'top', kind: 'lamp', at: [0, 5 + h, 0], on: 'b' }] }); r.part('a/b', ({ h }) => K.box({ size: [1, h, 1], at: [0, 5 + h / 2, 0] }))
+    const b = r.build('a', { h: 2 })
+    return b.hooks.length === 1 && Math.abs(b.hooks[0].at[1] - 2) < 1e-9 && r.build('a').hooks[0].at[1] === 1
+  })())
+  t.ok('an asset\'s moves come with what is built, where the shape is', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { h: { default: 1, min: 0, max: 2, note: '' } }, moves: { list: ({ h }) => [{ name: 'lid', setting: 'h', parts: ['b'], pivot: [0, 5 + h, 0], axis: [1, 0, 0] }] } }); r.part('a/b', ({ h }) => K.box({ size: [1, h, 1], at: [0, 5 + h / 2, 0] }))
+    const b = r.build('a', { h: 2 })
+    return b.moves.length === 1 && Math.abs(b.moves[0].pivot[1] - 2) < 1e-9 && Math.abs(b.drop + 5) < 1e-9 && r.build('a').moves[0].pivot[1] === 1
+  })())
+  t.ok('turnAbout turns a shape about a hinge line: about the y axis it is turn({ y })', (() => {
+    const a = K.box({ size: [1, 2, 3], at: [2, 0, 1] }), about = [0.5, 0, 0.25], one = a.turnAbout(about, [0.5, 3, 0.25], 40), two = a.turn({ y: 40 }, about)
+    return one.tris.every((tr, i) => tr.p.every((p, k) => K.v3dist(p, two.tris[i].p[k]) < 1e-9))
+  })())
+  t.ok('  and points on the line stay where they are, whichever way it leans', (() => {
+    const from = [1, 2, 3], to = [2, 4, 1], on = K.v3lerp(from, to, 0.3)
+    return K.v3dist(K.v3about(on, from, K.v3sub(to, from), 77), on) < 1e-9 && Math.abs(K.v3dist(K.v3about([5, 5, 5], from, K.v3sub(to, from), 77), from) - K.v3dist([5, 5, 5], from)) < 1e-9
+  })())
   t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
   }
 

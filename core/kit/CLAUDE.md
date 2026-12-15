@@ -6,7 +6,8 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
 
 ## Files, in load order
 
-- `vec.js`: vectors as `[x, y, z]` arrays, `TAU`, `DEG`.
+- `vec.js`: vectors as `[x, y, z]` arrays, `TAU`, `DEG`; `v3turn()` about
+  the three axes, `v3about()` about any line.
 - `random.js`: `seeded()` and smooth noise (`noise3()`, `cloud3()`).
 - `shape.js`: the `Shape` class (a list of triangles), `colour()`, `tone()`,
   `join()`, and `shapeNormals()`, which makes the soft normals.
@@ -31,7 +32,10 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   of sight, for something composed for one eye).
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
-  `paintAsset()` does it the way an asset asks for it.
+  `paintAsset()` does it the way an asset asks for it. An asset's own
+  paint is a list of layers from its `finish()`; `blockInk()` in
+  `materials.js` says where the strokes of block capitals fall, for
+  markings on a surface that is not flat.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
@@ -39,7 +43,11 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   far version (or a setting named `detail` with a `far` choice, when every
   level of detail comes from the same parts, as the B-17G's do), `tier`, `poses`, `skin`, `layout` (measurements that
   several parts share), `eyes` (other places to look from, by name, each a
-  composition of the same asset for some moment of its use) and `sits` (where a man's joints are when he uses it).
+  composition of the same asset for some moment of its use), `sits` (where a man's joints are when he uses it),
+  and, for a game that moves the parts itself, `hooks` (places it hangs
+  things from: a muzzle, where an engine burns) and `moves` (the pivot,
+  axis and degrees of every moving part). A part's function may return
+  several shapes by name; each is then a part of its own.
 
 ## Conventions
 

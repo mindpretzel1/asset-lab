@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.575 | 29292 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 30942 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -18,7 +18,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, fin, flaps, fuselage, glazing, hand guns, main gear, nacelles, nose, propellers, rudder, tail guns, tail wheel, tailplane, top turret, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, main gear, nacelles, nose, propeller blur, propellers, rudder, tail guns, tail wheel, tailplane, top turret, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
@@ -29,7 +29,9 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | ailerons | 0 degrees | -12 to 12 | the wheel turned right: right aileron up, left one down |
 | elevators | 0 degrees | -14 to 23 | the column pulled back: elevators up (23); pushed: down (14) |
 | rudder | 0 degrees | -22 to 22 | right pedal: the rudder's trailing edge to the right |
-| bombDoors | 0 degrees | 0 to 80 | bomb bay doors: 0 shut, 80 hanging open |
+| bombDoors | 0 degrees | 0 to 90 | bomb bay doors: 0 shut, 90 hanging straight down |
+| cowlFlaps | 0 degrees | 0 to 28 | cowl flaps: 0 shut, 28 full open, as for running on the ground |
+| entryDoor | 0 degrees | 0 to 110 | the main entry door, right rear: 0 shut; it swings out and forward |
 | chinTurn | 0 degrees | -86 to 86 | chin turret: to the right of dead ahead |
 | chinAim | 0 degrees | -46 to 26 | chin turret guns: above level |
 | topTurn | 0 degrees | -180 to 180 | top turret: to the right of dead ahead |
@@ -38,9 +40,18 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | ballAim | 0 degrees | -90 to 0 | ball turret guns: 0 level, -90 straight down |
 | tailTurn | 0 degrees | -15 to 15 | tail guns: to the aircraft's right of dead astern |
 | tailAim | 0 degrees | -15 to 15 | tail guns: above level |
+| waistTurn | -17 degrees | -60 to 60 | waist guns: forward of straight out to the side |
+| waistAim | -6 degrees | -50 to 30 | waist guns: above level. The window's sill stops them at 50 down |
+| cheekTurn | -4 degrees | -25 to 25 | cheek guns: forward of their middle position, which is half way between ahead and abeam |
+| cheekAim | -4 degrees | -30 to 30 | cheek guns: above level |
+| radioTurn | 0 degrees | -30 to 30 | radio room gun: to the right of dead astern |
+| radioAim | 37 degrees | 20 to 85 | radio room gun: above the hull's line. It fires up and back |
 | pitch | 24 degrees | 20 to 80 | propeller blades, at three quarters of their length: 20 fine, 80 coarse |
 | feathered | none | none, number 1, number 2, number 3, number 4 | an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left |
 | propTurn | 0 degrees | 0 to 120 | how far round the propellers stand |
+| running | false | on, off | engines running: each propeller a blur, but for a feathered one |
+| tailWheelTurn | 0 degrees | -180 to 180 | tail wheel: castored to the right. It is locked at 0 to take off and land |
+| wear | 0.5 | 0 to 1 | how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle |
 
 | dimension | reference | model | off by | source |
 | --- | --- | --- | --- | --- |
@@ -66,8 +77,10 @@ Sources:
 
 Deviations, on purpose:
 
-- The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.
 - Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.
+- The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
+- The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
+- The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
 
 Not confirmed:
 
@@ -278,6 +291,7 @@ Deviations, on purpose:
 - In the combat views `near` and `between` the round window is 0.49 m of clear glass, not 0.40 m; in `back` and `framed` it is 0.40 m. Its ring is narrower than the casting's in all four (16 to 40 mm, not 61). Why: the window is the frame of the view. Photographs allow up to 0.50 m; the real size is not published.
 - In a combat view the guns are drawn 15 or 16 cm lower than they are, and up to 5 cm further forward. They are true size and true distance apart. Why: at their true height they are at eye level, a bar across the frame with their covers edge on; lower, one looks down on the covers and the guns run in from the lower corners toward the aim point. Further forward, more of the receivers is in the frame.
 - In a combat view each gun is carried by an arm from the shell to the outboard pin of its recoil adapter, and its belt comes out of a short duct from the shell, over its cover, with six rounds showing. Both are invented. Why: the casting that carries the real guns is the part of the shell left open here, and the real chutes come down from boxes overhead, across the upper corners of the frame.
+- In a combat view the guns, drawn lower, meet the ribs of the opened front: a jacket is 13 to 22 mm into a rib in `near` and `back`, and passes through one in `between` and `framed`. Found by the clip check when it was added (round 5), not chosen; left as it is until one of the four is picked, when the rib or the gun moves.
 - In a combat view nothing else is built: no hand control, grips, pedals, guards, chutes, boxes, switch box, regulator, seat or door; so no placard, stencil or plate either. They stay in the ball as built. Why: a combat view has one thing to look at, the reticle in the sky.
 - In a combat view everything but the guns is painted darker and flatter the further it is from the sight line. Why: so that the sky is the brightest thing in the frame and the edges are quiet. The guns are left as they are: they are meant to read.
 - A combat view covers more of the frame's middle than the game's painting does (3.1%): 7 to 28%. Its sight is sturdier than the painted one (4.5% of the middle); in `near` and `between` the muzzles are seen through the window there; in `between`, `back` and `framed` the window's ring crosses it. Why: a centred window with a gun either side puts them there. How much of it is acceptable is the choice between the four.

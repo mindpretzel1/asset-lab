@@ -235,6 +235,67 @@ function soot({ from = 0, to = 1, amount = 0.5, part } = {}) {
 
 // ---- markings: what is written and drawn on things ----
 // Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+/* Block capitals as painted on aircraft and vehicles: straight strokes a sixth of the letter's height wide, corners
+   cut at 45 degrees. For writing on a surface that is not flat (a hull's side, a fin), where the asset itself
+   finds the point's place in the line: x across from the line's left end and y up from its foot, both in letter
+   heights. A letter is two thirds of its height wide, and the next starts a sixth further on.
+   -> whether that point is paint. */
+function blockInk(text, x, y) {
+  if (y < 0 || y > 1 || x < 0) return false
+  const n = Math.floor(x * 6 / 5), glyph = _BLOCK[String(text)[n]]
+  if (!glyph) return false
+  const px = x * 6 - n * 5, py = y * 6
+  if (px > 4) return false
+  for (const line of glyph) for (let k = 0; k + 1 < line.length; k++) {
+    const a = line[k], b = line[k + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy)
+    const along = ((px - a[0]) * dx + (py - a[1]) * dy) / len, off = Math.abs((px - a[0]) * dy - (py - a[1]) * dx) / len
+    if (off <= 0.5 && along >= -0.5 && along <= len + 0.5) return true            // a stroke with square ends
+  }
+  return false
+}
+// each letter as the middle lines of its strokes, in a box 4 wide and 6 high
+const _BLOCK = (() => {
+  const L = 0.5, R = 3.5, B = 0.5, T = 5.5, M = 3, C = 2, k = 1
+  const round = [[L + k, B], [R - k, B], [R, B + k], [R, T - k], [R - k, T], [L + k, T], [L, T - k], [L, B + k], [L + k, B]]
+  const open = [[R, T - k], [R - k, T], [L + k, T], [L, T - k], [L, B + k], [L + k, B], [R - k, B], [R, B + k]]              // a C
+  const bowl = [[L, T], [R - k, T], [R, T - k], [R, M + k], [R - k, M], [L, M]]                                              // the top of a P
+  return {
+    0: [round], O: [round], Q: [round, [[C, B + 1.5], [R, B]]],
+    1: [[[C, B], [C, T], [C - 1, T - 1]]],
+    2: [[[L, T - k], [L + k, T], [R - k, T], [R, T - k], [R, M + k], [R - k, M], [L + k, M], [L, M - k], [L, B], [R, B]]],
+    3: [[[L, T - k], [L + k, T], [R - k, T], [R, T - k], [R, M + k], [R - k, M], [C, M]], [[R - k, M], [R, M - k], [R, B + k], [R - k, B], [L + k, B], [L, B + k]]],
+    4: [[[R - 0.75, B], [R - 0.75, T], [L, 2], [R, 2]]],
+    5: [[[R, T], [L, T], [L, M], [R - k, M], [R, M - k], [R, B + k], [R - k, B], [L + k, B], [L, B + k]]],
+    6: [[[R, T - k], [R - k, T], [L + k, T], [L, T - k], [L, B + k], [L + k, B], [R - k, B], [R, B + k], [R, M - k], [R - k, M], [L, M]]],
+    7: [[[L, T], [R, T], [C - 0.5, B]]],
+    8: [[[L + k, M], [L, M + k], [L, T - k], [L + k, T], [R - k, T], [R, T - k], [R, M + k], [R - k, M], [L + k, M], [L, M - k], [L, B + k], [L + k, B], [R - k, B], [R, B + k], [R, M - k], [R - k, M]]],
+    9: [[[L, B + k], [L + k, B], [R - k, B], [R, B + k], [R, T - k], [R - k, T], [L + k, T], [L, T - k], [L, M + k], [L + k, M], [R, M]]],
+    A: [[[L, B], [L, T - k], [L + k, T], [R - k, T], [R, T - k], [R, B]], [[L, M - 0.5], [R, M - 0.5]]],
+    B: [[[L, B], ...bowl], [[R - k, M], [R, M - k], [R, B + k], [R - k, B], [L, B]]],
+    C: [open], G: [open, [[R, B + k], [R, M], [C, M]]],
+    D: [[[L, B], [L, T], [R - k, T], [R, T - k], [R, B + k], [R - k, B], [L, B]]],
+    E: [[[R, T], [L, T], [L, B], [R, B]], [[L, M], [R - 1, M]]],
+    F: [[[R, T], [L, T], [L, B]], [[L, M], [R - 1, M]]],
+    H: [[[L, B], [L, T]], [[R, B], [R, T]], [[L, M], [R, M]]],
+    I: [[[C, B], [C, T]]],
+    J: [[[R, T], [R, B + k], [R - k, B], [L + k, B], [L, B + k]]],
+    K: [[[L, B], [L, T]], [[R, T], [L, M], [R, B]]],
+    L: [[[L, T], [L, B], [R, B]]],
+    M: [[[L, B], [L, T], [C, M], [R, T], [R, B]]],
+    N: [[[L, B], [L, T], [R, B], [R, T]]],
+    P: [[[L, B], ...bowl]], R: [[[L, B], ...bowl], [[C, M], [R, B]]],
+    S: [[[R, T - k], [R - k, T], [L + k, T], [L, T - k], [L, M + k], [L + k, M], [R - k, M], [R, M - k], [R, B + k], [R - k, B], [L + k, B], [L, B + k]]],
+    T: [[[L, T], [R, T]], [[C, T], [C, B]]],
+    U: [[[L, T], [L, B + k], [L + k, B], [R - k, B], [R, B + k], [R, T]]],
+    V: [[[L, T], [C, B], [R, T]]],
+    W: [[[L, T], [L + 0.75, B], [C, M], [R - 0.75, B], [R, T]]],
+    X: [[[L, T], [R, B]], [[L, B], [R, T]]],
+    Y: [[[L, T], [C, M], [R, T]], [[C, M], [C, B]]],
+    Z: [[[L, T], [R, T], [L, B], [R, B]]],
+    '-': [[[L + 0.5, M], [R - 0.5, M]]],
+  }
+})()
+
 /* Baked light: soft shadow where little light of any kind gets in. In crevices and inward corners, at joints, in
    the gap under a part, and under or behind anything bigger. The game's play pass casts no shadows; this is the
    part of them that does not depend on where the light is, so it holds under any of the game's lights.

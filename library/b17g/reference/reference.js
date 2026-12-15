@@ -38,8 +38,10 @@ reference('b17g', {
     { ask: 'Is every part of the aircraft there, at its place and size?', answer: 'Blocked out: hull, nose, wings, four nacelles with engines and propellers, tail, five gun positions with thirteen guns, bomb bay, landing gear, aerials.' },
   ],
   deviations: [
-    { what: 'The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.', allows: ['seeds: 1 2', 'seeds: 1 3'] },
     { what: 'Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.' },
+    { what: 'The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.', allows: ['poke: left waist gun > glazing', 'poke: right cheek gun > glazing', 'poke: left cheek gun > glazing'] },
+    { what: 'The top turret\'s guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.', allows: ['clip: top turret dome + top turret guns'] },
+    { what: 'The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing\'s leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing\'s skin, out of sight within the nacelle. Half the tyre shows below, as it should.', allows: ['clip: main gear + wings'] },
   ],
   unconfirmed: [
     'Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing\'s height on the hull, cowling and nacelle sizes, the fin\'s outline, turret and window sizes, where the main legs are hinged.',

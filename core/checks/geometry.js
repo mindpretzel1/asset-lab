@@ -10,6 +10,8 @@
 const TOUCH = 0.001          // pieces nearer than this (1 mm) are attached
 const POKE = 0.0015          // a piece must stand this far clear of another on both sides to count as poking through
 const SKIM = 0.0002          // nearer than this to a surface is on it, not inside it
+const CLIP = 0.010           // a moving part may go this much (10 mm) deeper into another than it is as built
+const DEEP = 0.25            // how deep one piece is inside another is measured up to this
 const REST = 0.003           // points within this of the floor carry the asset
 const TOLERANCE = 0.10       // a real dimension may be this far off (as a share) unless the reference says otherwise
 const TOLERANCE_HERO = 0.05  // the same for a hero asset (tier: 'hero'): one the player sees close all the time
@@ -52,7 +54,7 @@ function _inside(p, t) {
 }
 function _boxesMeet(a, b) { return a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5] }
 
-// The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b]], box, triangles }]. Marks are left out.
+// The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b, uses]], closed, box, triangles }]. Marks are left out.
 function pieces(shape) {
   const tris = shape.tris.filter(t => !t.mark), parent = tris.map((t, i) => i), seen = new Map()
   const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i] } return i }
@@ -64,10 +66,14 @@ function pieces(shape) {
     const at = p => { const k = _key(p); let i = index.get(k); if (i === undefined) { i = verts.length; index.set(k, i); verts.push(p) } return i }
     for (const t of g) {
       count[t.part] = (count[t.part] || 0) + 1
-      for (let k = 0; k < 3; k++) { const a = at(t.p[k]), b = at(t.p[(k + 1) % 3]); edges.set(a < b ? a + '|' + b : b + '|' + a, [a, b]) }
+      const c = t.p.map(at)
+      if (c[0] === c[1] || c[1] === c[2] || c[2] === c[0]) continue          // two corners in one place: it has no area, and no edges of its own
+      for (let k = 0; k < 3; k++) { const a = c[k], b = c[(k + 1) % 3], key = a < b ? a + '|' + b : b + '|' + a, e = edges.get(key); if (e) e[2]++; else edges.set(key, [a, b, 1]) }
     }
-    const ts = g.map(t => t.p)
-    return { part: Object.keys(count).sort((a, b) => count[b] - count[a])[0], tris: ts, boxes: ts.map(t => _box(t)), verts, edges: [...edges.values()], box: _box(verts), triangles: g.length }
+    const ts = g.map(t => t.p), list = [...edges.values()]
+    // closed: its edges each join two triangles, so the piece has an inside. One edge in fifty may not: a skin
+    // lofted through two rings at one station has slivers there, and is no less closed for them.
+    return { part: Object.keys(count).sort((a, b) => count[b] - count[a])[0], tris: ts, boxes: ts.map(t => _box(t)), verts, edges: list, closed: list.filter(e => e[2] !== 2).length * 50 <= list.length, box: _box(verts), triangles: g.length }
   })
 }
 
@@ -111,17 +117,35 @@ function _buried(p, Y) {
   return votes >= 2
 }
 
+// how far a point inside piece Y is from Y's surface, squared: every triangle is tried, but only those whose box is
+// nearer than the best so far are measured. No farther than DEEP: past that, deeper is no different.
+function _depth2(p, Y) {
+  let best = DEEP * DEEP, r = DEEP
+  for (let k = 0; k < Y.tris.length; k++) {
+    const b = Y.boxes[k]
+    if (p[0] < b[0] - r || p[0] > b[3] + r || p[1] < b[1] - r || p[1] > b[4] + r || p[2] < b[2] - r || p[2] > b[5] + r) continue
+    const d = _d2(p, _nearOnTri(p, Y.tris[k]))
+    if (d < best) { best = d; r = Math.sqrt(d) }
+  }
+  return best
+}
+
 /* How each pair of pieces meets.
    touch: they are nearer than TOUCH somewhere.
    through[0]: A goes right through B; through[1]: B through A. X goes through Y when what shows of X outside Y is
    in two or more separate places, each standing clear of Y by more than POKE: a rail out of both sides of a post,
-   a handle through the wall of a cup. X ending inside Y is a joint and is fine. */
+   a handle through the wall of a cup. X ending inside Y is a joint and is fine.
+   cut: how deep one is in the other, in metres: of the corners of each that are inside the other, the one farthest
+   from the other's surface (DEEP at most). at: that corner. Only a closed piece is gone into: a sheet has no
+   inside.
+   cross: how many edges of one pass through a face of the other and stand more than CLIP clear of it on both
+   sides. crossAt: where the first does. */
 function _meetings(ps) {
   const out = []
   for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) {
     const A = ps[i], B = ps[j], grown = A.box.map((v, k) => v + (k < 3 ? -TOUCH : TOUCH))
     if (!_boxesMeet(grown, B.box)) continue
-    const m = { i, j, touch: false, through: [0, 0] }
+    const m = { i, j, touch: false, through: [0, 0], cut: 0, at: null, cross: 0, crossAt: null }
     for (const [X, Y, side] of [[A, B, 0], [B, A, 1]]) {
       const near = _nearby(Y)
       // each corner of X: 0 inside Y or on its surface, 1 outside but close, 2 standing clear of it
@@ -131,7 +155,12 @@ function _meetings(ps) {
         const close = near.at(p[0], p[1], p[2])
         if (close) for (const k of close) d = Math.min(d, _d2(p, _nearOnTri(p, Y.tris[k])))
         if (d <= TOUCH * TOUCH) m.touch = true
-        return d <= SKIM * SKIM || _buried(p, Y) ? 0 : d > POKE * POKE ? 2 : 1
+        if (d <= SKIM * SKIM) return 0
+        if (!_buried(p, Y)) return d > POKE * POKE ? 2 : 1
+        // how deep: only a closed piece has an inside to be deep in
+        const deep = Y.closed ? Math.sqrt(d <= POKE * POKE ? d : _depth2(p, Y)) : 0
+        if (deep > m.cut) { m.cut = deep; m.at = p }
+        return 0
       })
       // join the outside corners along edges that do not cross Y
       const group = X.verts.map((p, k) => k), find = k => { while (group[k] !== k) { group[k] = group[group[k]]; k = group[k] } return k }
@@ -141,7 +170,14 @@ function _meetings(ps) {
         let crosses = false
         if (_boxesMeet(eb, Y.box)) for (const k of near.around(eb, [eb[3], eb[4], eb[5]]).sort((x, y) => x - y)) {
           if (!_boxesMeet(eb, Y.boxes[k])) continue
-          if (_segHitsTri(a, b, Y.tris[k]) >= 0) { crosses = true; m.touch = true; break }
+          const hit = _segHitsTri(a, b, Y.tris[k])
+          if (hit >= 0) {
+            crosses = true; m.touch = true
+            // does it stand clear of that face on both sides? Then the two pass through each other there.
+            const t = Y.tris[k], n = v3norm(v3cross(v3sub(t[1], t[0]), v3sub(t[2], t[0])))
+            if (Math.min(Math.abs(v3dot(v3sub(a, t[0]), n)), Math.abs(v3dot(v3sub(b, t[0]), n))) > CLIP) { m.cross++; m.crossAt = m.crossAt || v3mad(a, v3sub(b, a), hit) }
+            break
+          }
           if (!m.touch && _segTri2(a, b, Y.tris[k]) <= TOUCH * TOUCH) m.touch = true
         }
         if (crosses) cut++; else if (state[ia] && state[ib]) group[find(ia)] = find(ib)
@@ -296,6 +332,7 @@ function checkTriangles(shape, budgets, def, hero) {
    (What the eye check finds is allowed there, and judged stale there: EYE_KEYS in eye.js. What is allowed in one
    pose only, '<pose>: <key>', likewise by checkPoses. What the picture checks find, PICTURE_KEYS, by allowPictures.) */
 const PICTURE_KEYS = /^(seeds|dark|bright|clipped): /
+const CLIP_KEYS = /^clip: /                   // what a moving part cuts into, in any pose: found, and judged stale, by checkPoses
 // findings of a picture check, with those the asset's reference allows marked, and stale allowances added
 function allowPictures(findings, def, keys) {
   const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []).filter(a => keys.test(a))
@@ -307,7 +344,7 @@ function checkShape(shape, def, budgets, hero, build) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
   const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def, build), checkTriangles(shape, budgets, def, hero)]
-  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !PICTURE_KEYS.test(a) && !inPose(a))
+  const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !PICTURE_KEYS.test(a) && !CLIP_KEYS.test(a) && !inPose(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
 }
@@ -330,18 +367,49 @@ function checkFar(full, far, def, hero, name = 'far') {
 
 /* Poses: an asset with moving parts names the positions it must be sound in, as
      poses: [{ name: 'guns full down', set: { elevation: -90 } }]
-   Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }]. */
-function checkPoses(shapes, def) {
-  const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []), findings = []
+   Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }].
+   rest: the asset as built. With it, each pose is also held to how the asset is built, in two ways.
+   No part may be more than CLIP deeper inside another than it is there (a wheel folded into a wall). A joint is
+   as deep moved as it is built; a part that clips is deeper. Depth is that of the deepest corner inside a
+   closed piece: an open sheet has no inside.
+   And two parts that do not pass through each other as built may not do so moved (a door swung through the
+   skin beside it, a gun barrel through the frame of its window). That one holds for sheets too.
+   Both are between parts that are there as built: one that only a pose has is held to nothing.
+   A deviation may allow a finding in one pose, '<pose>: <key>', or a clip in every pose, 'clip: <part> + <part>'. */
+function _cuts(ps, meet) {
+  const cuts = new Map()
+  for (const m of meet) {
+    if ((!m.cut && !m.cross) || ps[m.i].part === ps[m.j].part) continue
+    const key = [ps[m.i].part, ps[m.j].part].sort().join(' + '), c = cuts.get(key) || { cut: 0, at: null, cross: 0, crossAt: null }
+    if (m.cut > c.cut) { c.cut = m.cut; c.at = m.at }
+    if (m.cross && !c.cross) c.crossAt = m.crossAt
+    c.cross += m.cross
+    cuts.set(key, c)
+  }
+  return cuts
+}
+function checkPoses(shapes, def, rest) {
+  const allows = ((def && def.reference && def.reference.deviations) || []).flatMap(d => d.allows || []), findings = [], everywhere = new Set()
+  const restPieces = rest ? pieces(rest) : [], built = rest ? _cuts(restPieces, _meetings(restPieces)) : null, there = new Set(restPieces.map(p => p.part))
   for (const { name, shape } of shapes) {
     // a deviation may allow something in one pose only: '<pose>: <key>'
     const own = allows.filter(a => a.startsWith(name + ': ')).map(a => a.slice(name.length + 2)), here = allows.concat(own), found = new Set()
-    const ps = pieces(shape), meet = _meetings(ps)
-    for (const r of [checkAttached(ps, meet, here), checkPoke(ps, meet, here, shape.bounds().min[1])])
-      for (const f of r.findings) { found.add(f.key); if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text }) }
+    const ps = pieces(shape), meet = _meetings(ps), clips = [], poked = checkPoke(ps, meet, here, shape.bounds().min[1])
+    // what goes right through another is said once, as that
+    const through = new Set(poked.findings.filter(f => f.key.startsWith('poke: ')).map(f => f.key.slice(6).split(' > ').sort().join(' + ')))
+    if (built) for (const [pair, m] of _cuts(ps, meet)) {
+      const was = built.get(pair) || { cut: 0, cross: 0 }, parts = pair.split(' + '), spot = p => 'at [' + p.map(v => v.toFixed(2)).join(', ') + ']'
+      // a part that is only there in the pose (a propeller's blur) has nothing as built to be held to
+      if (through.has(pair) || !parts.every(p => there.has(p))) continue
+      if (m.cut > was.cut + CLIP) clips.push({ key: 'clip: ' + pair, text: parts[0] + ' and ' + parts[1] + ' are ' + _mm(m.cut) + (m.cut >= DEEP ? ' or more' : '') + ' into each other, ' + spot(m.at) + ' (' + _mm(was.cut) + ' as built)' })
+      else if (m.cross && !was.cross) clips.push({ key: 'clip: ' + pair, text: parts[0] + ' and ' + parts[1] + ' pass through each other, ' + spot(m.crossAt) + ': as built they do not' })
+    }
+    for (const r of [checkAttached(ps, meet, here), poked, _result('clip', clips, '', here)])
+      for (const f of r.findings) { found.add(f.key); if (!f.allowed) findings.push({ key: name + ': ' + f.key, text: name + ': ' + f.text }); else if (allows.includes(f.key)) everywhere.add(f.key) }
     for (const a of own) if (!found.has(a)) findings.push({ key: 'stale: ' + name + ': ' + a, text: name + ': allowed but not found: ' + a })
   }
-  return _result('poses', findings, shapes.length + ' poses (' + shapes.map(s => s.name).join(', ') + '): all hold together, nothing pokes through', [])
+  for (const a of allows) if (CLIP_KEYS.test(a) && !everywhere.has(a)) findings.push({ key: 'stale: ' + a, text: 'allowed but not found in any pose: ' + a })
+  return _result('poses', findings, shapes.length + ' poses (' + shapes.map(s => s.name).join(', ') + '): all hold together, nothing pokes through' + (built ? ' or clips' : ''), [])
 }
 
 /* Does a man fit? An asset that is sat in gives a pose (`sits`: see `sitter()`); this holds the pose to the figure's
@@ -381,13 +449,113 @@ function checkSits(shape, pose, def) {
     + (tightest.room < 0.05 ? ', tightest at the ' + tightest.part + ' (' + (tightest.room < 0 ? mm(-tightest.room) + ' into it' : mm(tightest.room) + ' clear') + ', ' + tightest.limb + ')' : ', 50 mm clear everywhere'), allows)
 }
 
+/* Hooks: the places an asset names for a game to hang things from. Each must be where it says: `on` a part, within
+   HOOK of its surface, or `in` a part, within its box. builds: [{ name, shape, hooks }]: the asset as built and
+   in every pose, since a muzzle moves with its gun. */
+const HOOK = 0.03            // a hook `on` a part is within this (30 mm) of its surface
+function checkHooks(builds, def) {
+  const findings = [], seen = new Set(), add = (key, text) => { if (!seen.has(key)) { seen.add(key); findings.push({ key, text }) } }
+  let count = 0
+  for (const { name, shape, hooks } of builds) {
+    const names = new Set(), by = {}
+    for (const t of shape.tris) if (!t.mark) (by[t.part] = by[t.part] || []).push(t.p)
+    count = Math.max(count, (hooks || []).length)
+    for (const h of hooks || []) {
+      const key = 'hook: ' + h.name, where = name + ': ' + h.name + ' (' + h.kind + ') '
+      if (names.has(h.name)) add(key, where + 'is named twice')
+      names.add(h.name)
+      const part = h.on || h.in, tris = by[part]
+      if (!part) { add(key, where + 'says neither what part it is on nor what part it is in'); continue }
+      if (!tris) { add(key, where + 'is ' + (h.on ? 'on' : 'in') + ' "' + part + '", which is not there'); continue }
+      if (h.in) {
+        const b = _box(tris.flat(), HOOK)
+        if (!_boxesMeet([...h.at, ...h.at], b)) add(key, where + 'is outside ' + part)
+        continue
+      }
+      let d = Infinity
+      for (const t of tris) { if (d <= HOOK * HOOK) break; d = Math.min(d, _d2(h.at, _nearOnTri(h.at, t))) }
+      if (d > HOOK * HOOK) add(key, where + 'is ' + _mm(Math.sqrt(d)) + ' off ' + part)
+    }
+  }
+  return _result('hooks', findings, count + ' hooks, each on its part' + (builds.length > 1 ? ' in every pose' : ''), [])
+}
+
+/* Moves: how each moving part moves, as a game that turns the parts itself is told (see `moves` in registry.js).
+   The asset is built at both ends of each setting (and a quarter of the way, if the ends are a full turn apart); every corner
+   of the parts a move names, and of the parts of every move it carries, must then be where turning it from its
+   place as built puts it (within MOVE), and no other part may have moved at all. A move that is carried by
+   another is tried with both at the end of their travel too: its own turn first, then the one that carries it.
+   Every setting but the seed must be accounted for: a move, one of `rebuilt`, or given in `set`.
+   build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them. */
+const MOVE = 0.001           // a turned part's corners are within this (1 mm) of the same part built in place
+function checkMoves(build, def, settings) {
+  const spec = def.moves, set = spec.set || {}, findings = [], add = (key, text) => { if (!findings.some(f => f.key === key)) findings.push({ key, text }) }
+  const first = build(set), moves = first.moves || [], byName = Object.fromEntries(moves.map(m => [m.name, m]))
+  // every build is compared where the first one stands: an asset that rests on the floor is stood on it anew each time
+  const partsOf = b => { const by = {}, rise = (first.drop || 0) - (b.drop || 0); for (const t of b.shape.tris) if (!t.mark) (by[t.part] = by[t.part] || []).push(rise ? t.p.map(p => [p[0], p[1] + rise, p[2]]) : t.p); return by }
+  const rest = partsOf(first), info = name => settings.find(x => x.name === name), from = name => name in set ? set[name] : info(name).default
+  const degrees = (m, value) => (m.per === undefined ? 1 : m.per) * (value - from(m.setting))
+  // the move that carries a move, and the one that carries that
+  const chain = m => { const list = [m]; while (list[list.length - 1].after && byName[list[list.length - 1].after] && list.length < 8) list.push(byName[list[list.length - 1].after]); return list }
+  // a move turns its own parts and the parts of everything it carries
+  const carried = m => [...new Set(moves.filter(o => chain(o).includes(m)).flatMap(o => o.parts))]
+  const off = (a, b, turn) => {
+    if (!a || !b) return 'is not there'
+    if (a.length !== b.length) return 'is built of other triangles'
+    let worst = 0
+    for (let i = 0; i < a.length; i++) for (let k = 0; k < 3; k++) worst = Math.max(worst, _d2(turn(a[i][k]), b[i][k]))
+    return worst > MOVE * MOVE ? 'is ' + _mm(Math.sqrt(worst)) + ' from where the asset builds it' : null
+  }
+  const bySetting = {}
+  for (const m of moves) {
+    if (m.after && !byName[m.after]) add('move: ' + m.name, m.name + ' is carried by "' + m.after + '", which is no move')
+    if (!info(m.setting) || info(m.setting).kind !== 'number') { add('move: ' + m.name, m.name + ': "' + m.setting + '" is not a number setting of the asset'); continue }
+    (bySetting[m.setting] = bySetting[m.setting] || []).push(m)
+  }
+  for (const [setting, list] of Object.entries(bySetting)) {
+    const s = info(setting), values = [s.min, s.max, ...(s.max - s.min >= 360 ? [s.min + (s.max - s.min) / 4] : [])].filter(v => v !== from(setting))
+    for (const value of values) {
+      const now = partsOf(build(Object.assign({}, set, { [setting]: value }))), moved = new Set()
+      for (const m of list) for (const part of carried(m)) {
+        moved.add(part)
+        const wrong = off(rest[part], now[part], p => v3about(p, m.pivot, m.axis, degrees(m, value)))
+        if (wrong) add('move: ' + m.name, m.name + ': with ' + setting + ' at ' + value + ', ' + part + ' turned ' + degrees(m, value).toFixed(1) + ' degrees about its pivot ' + wrong)
+      }
+      // everything else stays where it was
+      for (const part of Object.keys(rest)) if (!moved.has(part) && off(rest[part], now[part], p => p)) add('move: ' + setting + ' > ' + part, setting + ' at ' + value + ' also changes ' + part + ', which no move of it names')
+    }
+  }
+  // a move with the ones that carry it, all at the far end of their travel
+  for (const m of moves) {
+    const links = chain(m)
+    if (links.length < 2 || links.some(l => !bySetting[l.setting]) || new Set(links.map(l => l.setting)).size < links.length) continue
+    const far = l => { const s = info(l.setting); return s.max !== from(l.setting) ? s.max : s.min }
+    const now = partsOf(build(Object.assign({}, set, Object.fromEntries(links.map(l => [l.setting, far(l)])))))
+    for (const part of m.parts) {
+      const wrong = off(rest[part], now[part], p => links.reduce((q, l) => v3about(q, l.pivot, l.axis, degrees(l, far(l))), p))
+      if (wrong) add('move: ' + m.name + ' + ' + m.after, m.name + ', carried by ' + links.slice(1).map(l => l.name).join(' and ') + ': with all at the end of their travel, ' + part + ' ' + wrong)
+    }
+  }
+  // every setting is a move, or is said to be rebuilt, or is given
+  const rebuilt = spec.rebuilt || []
+  for (const s of settings) {
+    if (s.name === 'seed' || s.name in set) continue
+    if (!bySetting[s.name] && !rebuilt.includes(s.name)) add('move: ' + s.name, 'the setting "' + s.name + '" is neither a move nor named as rebuilt')
+    if (bySetting[s.name] && rebuilt.includes(s.name)) add('move: ' + s.name, 'the setting "' + s.name + '" is a move and is named as rebuilt too')
+  }
+  return _result('moves', findings, moves.length + ' moves: each turns its parts to where the asset builds them', [])
+}
+
 // The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.
-function checkVersions(build, def, hero) {
+function checkVersions(build, def, hero, settings) {
   const out = []
   if (def.far || def.tier === 'hero') out.push(checkFar(build({}).shape, def.far ? build({}, { far: true }).shape : null, def, hero))
   // a version between the two, for an asset seen at every distance: the `mid` choice of a setting named `detail`
   const detail = def.settings && def.settings.detail
   if (detail && detail.options && 'mid' in detail.options) out.push(checkFar(build({}).shape, build({ detail: 'mid' }).shape, def, hero, 'mid'))
-  if (def.poses) out.push(checkPoses(def.poses.map(p => ({ name: p.name, shape: build(p.set).shape })), def))
+  const rest = def.poses || def.hooks ? build({}) : null, posed = (def.poses || []).map(p => Object.assign({ name: p.name }, build(p.set)))
+  if (def.poses) out.push(checkPoses(posed, def, rest.shape))
+  if (def.hooks) out.push(checkHooks([Object.assign({ name: 'as built' }, rest), ...posed], def))
+  if (def.moves) out.push(checkMoves(build, def, settings || []))
   return out
 }

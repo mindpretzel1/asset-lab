@@ -21,7 +21,7 @@ function geometry(K, id) {
       if (mine && mine.pass) { mine.pass = false; mine.summary = 'seed ' + seed + ': ' + r.summary; mine.findings = r.findings.map(f => Object.assign({}, f, { text: 'seed ' + seed + ': ' + f.text })) }
     }
   }
-  first.push(...K.checkVersions((set, o) => K.buildAsset(id, set, o), def, K.HERO_BUDGETS))
+  first.push(...K.checkVersions((set, o) => K.buildAsset(id, set, o), def, K.HERO_BUDGETS, K.REGISTRY.settings(id)))
   if (def.sits) { const b = K.buildAsset(id); first.push(K.checkSits(b.shape, b.sits, def)) }
   return first
 }
