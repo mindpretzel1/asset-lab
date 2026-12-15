@@ -318,6 +318,7 @@ asset('b17g', {
   skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, lining: 0.3, bombs: 0.4, cabin: 0.5, 'nose compartment': 0.6, engines: 0.6, turbos: 0.6, 'main gear': 0.7, 'tail wheel': 0.7, 'chin turret': 2 } },
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
+    ship: { default: 'ours', options: { ours: 0, formation: 1 }, note: 'whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed' },
     parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },
     gear: { default: 1, min: 0, max: 1, note: 'landing gear: 1 down, 0 up in its nacelles' },
     flaps: { default: 0, min: 0, max: 45, unit: 'degrees', note: 'wing flaps: 0 up, 45 full' },
@@ -351,8 +352,8 @@ asset('b17g', {
   layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
   hooks: _hooks,
   // The settings the game does not turn a part for: each needs a shape of its own (a level of detail, a blade's
-  // pitch, a feathered or a running propeller, cowl flaps open) or is paint (wear).
-  moves: { set: { parked: false }, rebuilt: ['detail', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
+  // pitch, a feathered or a running propeller, cowl flaps open) or is paint (whose ship, wear).
+  moves: { set: { parked: false }, rebuilt: ['detail', 'ship', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
   // Every moving part at both ends of its travel, in the company it keeps there. Each pose is checked for what
   // comes apart, what pokes through, and what clips into its neighbours.
   poses: [

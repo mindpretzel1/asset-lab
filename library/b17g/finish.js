@@ -16,6 +16,15 @@ finish('b17g', settings => {
   // a number 0..1 that is the same all over one sheet of metal and differs from the next
   const sheetTone = (a, b, d, e) => { const v = Math.sin(a * 127.1 + b * 311.7 + d * 74.7 + e * 19.3) * 43758.5453; return v - Math.floor(v) }
   const bump = t => 4 * t * (1 - t)                                             // 0 at a sheet's edges, 1 in its middle
+  // ---- whose ship ----
+  // Ours is as the game's docs/MARKINGS.md has her, whatever her seed. A ship of the formation is another of the
+  // 91st: her squadron (322nd LG, 323rd OR, 324th DF, 401st LL), her letter and her tail number go by her seed, and
+  // one in four is an older ship still in olive drab over grey.
+  const formation = settings.ship === 1, chance = salt => sheetTone(settings.seed, salt, 0, 9), pick = (list, salt) => list[Math.floor(chance(salt) * list.length)]
+  const ship = formation
+    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '297' + String(58 + Math.floor(chance(3) * 350)).padStart(3, '0'), group: 'A' }
+    : { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
+  const drab = formation && chance(4) < 0.25, GREY = colour('#74777a'), PALE = colour('#b9b9b0')
 
   // ---- where a point is, in the terms each layer needs ----
   const own = { kind: 'her own frame', paint(c) {
@@ -47,6 +56,8 @@ finish('b17g', settings => {
     const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.14, lit = METAL * (0.8 + 0.34 * tone) * (odd ? 0.8 : 1)
     c.col[0] = lit * (1 + 0.03 * (warm - 0.5)); c.col[1] = lit; c.col[2] = lit * (1.015 - 0.03 * (warm - 0.5))
     c.metal = 1; c.rough = 0.26 + 0.24 * polish + (odd ? 0.2 : 0)
+    // camouflage: olive drab above, grey below, each sheet faded a little differently
+    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 0.85 + 0.4 * tone; c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
     c.high -= 0.7 * bump(fu) * bump(fv)                                         // dished between its supports
     const d = Math.min(across, along)
     if (d < JOINT) { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5; c.high -= 0.4; c.rough = 0.75 }          // the joint
@@ -77,6 +88,7 @@ finish('b17g', settings => {
     if (!is(c, 'aileron', 'elevator', 'rudder')) return
     const w = where(c), t = w.out / 0.28, f = t - Math.floor(t)
     c.rough = 0.62; c.metal = 0.35
+    if (drab) coat(c, c.m[1] < -0.35 ? GREY : OLIVE, 0.85)
     if (Math.min(f, 1 - f) * 0.28 < 0.012) { c.high += 0.6; c.col[0] *= 1.06; c.col[1] *= 1.06; c.col[2] *= 1.06 }   // the tape over a rib
     else c.high -= 0.5 * bump(f)                                                // the fabric sags between ribs
   } }
@@ -141,7 +153,6 @@ finish('b17g', settings => {
   // 91st Bomb Group: a black triangle with a white A on the fin and the upper right wing; 1st Combat Wing red on the
   // fin's top, the wing tips and the tailplane's tips. 324th Squadron: DF ahead of the star, the ship's letter aft
   // of the waist window. Her tail number under the triangle, her letter under that.
-  const ship = { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
   const CODE = 1.0, NUMBER = 0.381, CALL = 0.61                                 // heights of the letters, m: codes, 15 in figures, a 24 in call letter
   const widthOf = (text, h) => (text.length * 5 - 1) / 6 * h
   // a line of block capitals on the hull's or the fin's side, read from outside: on the left side it runs aft
@@ -154,7 +165,7 @@ finish('b17g', settings => {
     if (c.mat === 'glass') return
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) {
       const foot = hull.middle(starOnHull.station) + 0.08 - CODE / 2
-      if (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12)) coat(c, BLACK, 0.8)
+      if (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12)) coat(c, drab ? PALE : BLACK, 0.8)
     } else if (c.part === 'fin' || c.part === 'rudder') {
       if (c.q[1] > fin.top - 1.15) return coat(c, RED, 0.75)
       if (Math.abs(c.m[0]) < 0.3) return
@@ -164,7 +175,7 @@ finish('b17g', settings => {
         return coat(c, lit ? WHITE : BLACK, 0.8)
       }
       const start = finMark.station - widthOf(ship.tail, NUMBER) / 2
-      if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, BLACK, 0.8)
+      if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, drab ? YELLOW : BLACK, 0.8)
     } else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       if (w.out > wing.span - 2.0) return coat(c, RED, 0.75)

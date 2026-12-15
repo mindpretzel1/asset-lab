@@ -23,6 +23,7 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | setting | default | choices | note |
 | --- | --- | --- | --- |
 | detail | hero | hero, mid, far | how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off |
+| ship | ours | ours, formation | whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed |
 | parked | true | on, off | standing on its wheels, tail down; off: level, as it flies |
 | gear | 1 | 0 to 1 | landing gear: 1 down, 0 up in its nacelles |
 | flaps | 0 degrees | 0 to 45 | wing flaps: 0 up, 45 full |

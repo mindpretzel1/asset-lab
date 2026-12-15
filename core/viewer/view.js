@@ -4,7 +4,8 @@
 //
 // state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin | 'in-place' (seated where the asset's `sits` says), game: bool,
-//          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out] }
+//          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out],
+//          copies: [[x, y, z]] the subject drawn again at these offsets, metres in its own frame (a formation) }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
 // is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-<name>' stands at one of the
 // asset's named `eyes`, built with that eye's settings, through its lens and near
@@ -16,7 +17,7 @@ const LABVIEW = (() => {
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
   for (const a of DATA.assets) for (const f of a.files) K.runSource(K, DATA.sources[f], f)
 
-  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null, far: false }
+  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null, far: false, copies: null }
   // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
   // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top);
   // dist (an asset's own close-up, or a `cam`): metres from what it looks at, in place of zoom
@@ -171,7 +172,7 @@ const LABVIEW = (() => {
     if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
     const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
     const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus)
-    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s),
+    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s), copies: st.copies,
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
     return { subject: sc.s, focus: sc.focus, camera: cam, light }
   }
