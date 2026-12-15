@@ -37,7 +37,7 @@ reference('b17g', {
   checklist: [
     { ask: 'Is every part of the aircraft there, at its place and size?', answer: 'Yes, against the three-view (node lab.js overlay b17g): hull, nose, wings, nacelles, tail, turrets and guns lie on the drawing. The tailplane\'s trailing edge and the wing\'s outer trailing edge stand a little outside it.' },
     { ask: 'Does the nose read through its glass?', answer: 'The bombsight, the seat, the table and the chin turret\'s controller show, in a dark compartment. The Plexiglas has its joint ring and the sighting panel\'s outline, and no other frame.' },
-    { ask: 'Do the engines read close up?', answer: 'Cylinders and push rods behind three paddle blades with yellow tips, cowl flaps as separate plates, the turbos\' wheels underneath. No exhaust pipes, and the cylinders\' fins are paint.' },
+    { ask: 'Do the engines read close up?', answer: 'Cylinders and push rods behind three paddle blades with yellow tips, cowl flaps as separate plates, the turbos\' wheels underneath, each fed by an exhaust pipe along its nacelle. The cylinders\' fins are paint.' },
     { ask: 'Does she read as bare metal that has flown?', answer: 'Sheets differ from one to the next, the anti-glare panels are olive, the boots black, and there are stains behind the engines. Close up, the markings and the anti-glare panel\'s edge show steps at a 2048 sheet.' },
     { ask: 'Does a ship of the formation read at the game\'s distance?', answer: 'Beside the game\'s own at the same size (docs/round-5/before-after-formation.jpg) the shape is truer and the engines are where they belong; her panel lines are fainter than the game\'s.' },
   ],
@@ -46,7 +46,7 @@ reference('b17g', {
     { what: 'The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.', allows: ['poke: left waist gun > glazing', 'poke: right cheek gun > glazing', 'poke: left cheek gun > glazing'] },
     { what: 'The top turret\'s guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.', allows: ['clip: top turret dome + top turret guns'] },
     { what: 'The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing\'s leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing\'s skin, out of sight within the nacelle. Half the tyre shows below, as it should.', allows: ['clip: main gear + wings'] },
-    { what: 'The exhaust pipes along the nacelles are not built: each try crossed the cowling, the nacelle, the wing and the folded wheel. The turbos\' wheels and waste gates are there.' },
+    { what: 'Each exhaust pipe is one plain pipe lying a third sunk in its nacelle\'s skin, from under the cowl flaps to the turbo: no collector ring, joints, clamps or trough.' },
     { what: 'A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller\'s hook says.' },
     { what: 'The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.' },
     { what: 'Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders\' fins, the ball turret\'s window and door.' },
@@ -55,6 +55,7 @@ reference('b17g', {
   ],
   unconfirmed: [
     'How many cowl flaps an engine has: eleven are built.',
+    'Which flank of a nacelle its exhaust pipe runs along: built on the outer flank of the inboard nacelles and the inner flank of the outboard ones, from memory of photographs, not from a drawing.',
     'The colours inside: green forward of the bomb bay, bare metal aft.',
     'The size and place of everything in the nose and the cockpit: judged from photographs.',
     'Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing\'s height on the hull, cowling and nacelle sizes, the fin\'s outline, turret and window sizes, where the main legs are hinged.',

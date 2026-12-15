@@ -197,7 +197,9 @@ Object.assign(_fin, {
 // ---- engines ----
 // Four Wright R-1820-97 Cyclones, numbered from the left. x: the thrust line from the centre line; y: its height;
 // disc: the station of the propeller's plane.
-const _engines = [-6.539, -3.039, 3.039, 6.539].map((x, k) => ({ number: k + 1, x, inboard: Math.abs(x) < 4, y: Math.abs(x) < 4 ? -0.2 : 0.07, disc: Math.abs(x) < 4 ? 2.77 : 3.28 }))
+// turbo: how far behind the propeller the turbo-supercharger's wheel is, under the nacelle: behind the main
+// wheel's well under an inboard nacelle, further forward under an outboard one
+const _engines = [-6.539, -3.039, 3.039, 6.539].map((x, k) => ({ number: k + 1, x, inboard: Math.abs(x) < 4, y: Math.abs(x) < 4 ? -0.2 : 0.07, disc: Math.abs(x) < 4 ? 2.77 : 3.28, turbo: Math.abs(x) < 4 ? 4.25 : 2.55 }))
 const _PROPELLER = 3.531                               // across the blades' tips: 11 ft 7 in
 
 // ---- landing gear and stance ----

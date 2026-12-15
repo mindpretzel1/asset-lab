@@ -957,3 +957,28 @@ parts and the fin two, so a game can leave one off:
 
 Paint did not change: the finish looks a length up by what it is a length
 of, so a sheet line or a marking runs across a joint as before.
+
+### 2026-12-15: The B-17G's exhaust pipes are built, a third sunk in the nacelle
+
+The first detail pass left the exhaust pipes out after three tries that
+crossed other parts. They are in now (`library/b17g/engines.js`, in the
+`turbos` part):
+
+- **One pipe an engine, low on the nacelle's flank**, from inside the
+  nacelle's front under the cowl flaps to the turbo's housing. It lies a
+  third sunk in the skin all the way, so what shows of it outside the
+  nacelle is one length, which the poke-through check reads as a joint,
+  not as a pipe through a wall. No trough is cut.
+- **Under an inboard nacelle it keeps to the outer flank**, 52 degrees
+  round from straight down, because the folded tyre fills the middle;
+  under an outboard nacelle it is on the inner flank. Which flank is from
+  memory of photographs and is listed as unconfirmed.
+- **Where the turbo is travels in the layout** (`turbo` on each engine in
+  `library/b17g/asset.js`): the pipe ends there and the exhaust stain in
+  the finish starts there. The stain used to start 2.3 m behind every
+  propeller, which under an inboard nacelle was two metres ahead of its
+  turbo.
+- **Heat-coloured steel is paint**: brown and blue-grey in bands along
+  the pipe, dull, on every ship whatever her wear.
+
+Hero only: the middle and far versions have no turbos and no pipes.

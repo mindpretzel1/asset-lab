@@ -10,7 +10,7 @@
 - **Every stage was reached; none is finished.** Each part had one detail
   pass, not two. The nose, engines and cockpit are furthest on. The waist,
   radio room and tail gunner's place are empty inside, the landing gear is
-  a leg and a wheel, and there are no exhaust pipes.
+  a leg and a wheel.
 - **Everything that moves, moves, and is proved**: 34 moves and 38 hooks,
   checked at both ends of every travel and in 11 named poses. The game is
   told the pivot and axis of each part, so it can turn them itself.
@@ -46,7 +46,8 @@ What each shows, and what it does not:
 - **Chin turret**: turns and elevates, with canvas in its slots.
 - **Engines**: cylinders, push rods, harness, eleven cowl flaps as plates
   that open, the turbos' wheels underneath, paddle blades with yellow
-  tips. No exhaust pipes: three tries crossed other parts.
+  tips. An exhaust pipe along each nacelle to its turbo (added after the
+  first report), in heat-coloured steel.
 - **Cockpit**: seats with armour, control wheels, the pedestal's levers,
   the panel with painted dials, frames round every pane.
 - **Skin**: bare aluminium in sheets that differ, each dished a little,
@@ -217,5 +218,5 @@ is bearable. It needs the bake command, which is the first thing to build
 here.
 
 After that, in the lab: the markings left off for the game to draw, the
-exhaust pipes, the empty compartments, the stabilisers' tips as parts,
+empty compartments, the stabilisers' tips as parts,
 and the 4096 bake.

@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 42738 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 43362 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -84,7 +84,7 @@ Deviations, on purpose:
 - The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
 - The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
 - The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
-- The exhaust pipes along the nacelles are not built: each try crossed the cowling, the nacelle, the wing and the folded wheel. The turbos' wheels and waste gates are there.
+- Each exhaust pipe is one plain pipe lying a third sunk in its nacelle's skin, from under the cowl flaps to the turbo: no collector ring, joints, clamps or trough.
 - A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller's hook says.
 - The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
 - Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders' fins, the ball turret's window and door.
@@ -94,6 +94,7 @@ Deviations, on purpose:
 Not confirmed:
 
 - How many cowl flaps an engine has: eleven are built.
+- Which flank of a nacelle its exhaust pipe runs along: built on the outer flank of the inboard nacelles and the inner flank of the outboard ones, from memory of photographs, not from a drawing.
 - The colours inside: green forward of the bomb bay, bare metal aft.
 - The size and place of everything in the nose and the cockpit: judged from photographs.
 - Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.

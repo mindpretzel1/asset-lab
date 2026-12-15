@@ -274,15 +274,22 @@ finish('b17g', settings => {
   const wave = (v, e) => { const i = Math.floor(v), f = v - i, a = sheetTone(i, e, 0, 5), b = sheetTone(i + 1, e, 0, 5), t = f * f * (3 - 2 * f); return a + (b - a) * t }
   // Exhaust from the turbo-supercharger under each nacelle: a brown-grey stain down the nacelle's belly and the
   // wing's underside behind it, widening as it goes. Oil thrown back from the cowl flaps: thin dark streaks along
-  // the nacelle and over the wing behind it.
+  // the nacelle and over the wing behind it. The pipes and the turbos themselves are steel the heat has
+  // coloured: dull, brown and blue-grey in bands along the pipe, whatever the ship's wear.
   const stained = { kind: 'exhaust and oil', paint(c) {
+    if (c.part === 'turbos') {
+      const heat = wave(c.station * 7, c.seed + 5), brown = colour('#57402f'), blue = colour('#3d4148')
+      coat(c, [0, 1, 2].map(k => brown[k] + (blue[k] - brown[k]) * heat), 0.72)
+      c.metal = 0.4
+      return
+    }
     if (!wear || c.mat === 'glass' || !is(c, 'nacelles', 'wings', 'flap')) return
     const e = engineAt(c), side = c.q[0] - e.x, back = c.station - e.disc
     if (back < 1.1 || Math.abs(side) > 1.1) return
     const under = c.m[1] < -0.2
-    // exhaust: from the turbo, 2.3 m behind the propeller, on the underside
-    if (under && back > 2.3) {
-      const run = back - 2.3, wide = 0.2 + 0.09 * run, streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 5.5)
+    // exhaust: from the turbo, on the underside
+    if (under && back > e.turbo) {
+      const run = back - e.turbo, wide = 0.2 + 0.09 * run, streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 5.5)
       const k = Math.max(0, 1 - Math.abs(side + 0.1 * Math.sign(e.x)) / wide) * fade * (0.55 + 0.45 * streak) * wear * 1.5
       if (k > 0.02) { const m = Math.min(0.85, k); c.col[0] += (0.045 - c.col[0]) * m; c.col[1] += (0.04 - c.col[1]) * m; c.col[2] += (0.036 - c.col[2]) * m; c.metal *= 1 - m; c.rough += (0.9 - c.rough) * m }
     }

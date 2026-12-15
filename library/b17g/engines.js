@@ -70,24 +70,40 @@ part('b17g/engines', ({ engines, detail }) => {
   return join(engines.map(e => one.move([e.x, e.y, -e.disc])))
 })
 
-// The turbo-superchargers: one under each nacelle, its turbine wheel flush with the nacelle's underside. Under an
-// inboard nacelle it is behind the wheel's well; under an outboard one, further forward. Heat has coloured the
-// metal. The exhaust pipe that feeds it from the engine, along the nacelle's side, is not built.
+// The turbo-superchargers and their exhaust pipes. Each engine's exhaust is gathered in a ring behind the
+// cylinders and led back in one pipe along the outside of the nacelle, low on its flank, to a turbine wheel in
+// a housing in the nacelle's underside: under an inboard nacelle the wheel is behind the main wheel's well and
+// the pipe keeps to the outer flank, clear of the tyre; under an outboard one it is further forward. Heat has
+// coloured the metal.
+// A pipe's way along its nacelle: [metres aft of the propeller, degrees round from straight down toward its
+// flank]. It starts inside the nacelle's front, under the cowl flaps, and ends in the wheel's housing.
+const PIPE = {
+  inboard: [[1.16, 52], [1.5, 52], [2.1, 52], [3.0, 50], [3.6, 36], [4.0, 14]],
+  outboard: [[1.16, 40], [1.5, 40], [2.0, 30], [2.32, 12]],
+}
 part('b17g/turbos', ({ engines, detail }) => {
   if (detail < 2) return join()
-  const burnt = colour('#5b4a40'), rust = colour('#6e4c38')
-  // the nacelle's underside, metres below the thrust line, `aft` of the propeller
-  const under = (e, aft) => {
+  const burnt = colour('#5b4a40'), rust = colour('#6e4c38'), BORE = 0.07   // the pipe is 5 1/2 in across
+  // a nacelle's section `aft` of the propeller, between the two it is built through: [drop, width, up, down]
+  const section = (e, aft) => {
     const list = e.inboard ? NACELLE.inboard : NACELLE.outboard, k = Math.max(1, list.findIndex(n => n[0] >= aft)), a = list[k - 1], b = list[k], t = (aft - a[0]) / (b[0] - a[0])
-    return mix(a[1] + a[4], b[1] + b[4], t)
+    return [1, 2, 3, 4].map(n => mix(a[n], b[n], t))
   }
   return join(engines.map(e => {
-    const aft = e.inboard ? 4.25 : 2.55, side = Math.sign(e.x), at = [e.x, e.y - under(e, aft), -(e.disc + aft)]
+    const aft = e.turbo, [drop, , , down] = section(e, aft), at = [e.x, e.y - drop - down, -(e.disc + aft)]
     // the wheel in its housing: a shallow dish below the skin, its back inside the nacelle
     const wheel = lathe({ profile: [[0, -0.03], [0.12, -0.03], [0.185, -0.018], [0.2, 0.005], [0.2, 0.1], [0, 0.1]], sides: 14, colour: burnt, material: 'steel' }).move(at)
     // the waste gate's pipe, back and down from the housing
     const gate = rod({ path: [v3add(at, [0, 0.03, -0.12]), v3add(at, [0, -0.05, -0.4])], radius: 0.055, sides: 8, colour: rust, material: 'steel' })
-    return join(wheel, gate)
+    // The exhaust pipe: on the flank away from the hull under an inboard nacelle, toward it under an outboard
+    // one. It lies a third sunk in the skin, as in its trough, so it shows outside the nacelle in one length.
+    const flank = (e.inboard ? 1 : -1) * Math.sign(e.x)
+    const along = (e.inboard ? PIPE.inboard : PIPE.outboard).map(([back, round], k) => {
+      const [drop, width, , down] = section(e, back), s = Math.sin(round * DEG), c = Math.cos(round * DEG), proud = k ? BORE * 0.35 : -BORE * 1.5
+      return [e.x + flank * (width / 2 + proud) * s, e.y - drop - (down + proud) * c, -(e.disc + back)]
+    })
+    const pipe = rod({ path: [...along, v3add(at, [0, 0.03, 0.1])], radius: BORE, sides: 8, bends: 1, colour: rust, material: 'steel' })
+    return join(wheel, gate, pipe)
   }))
 })
 
