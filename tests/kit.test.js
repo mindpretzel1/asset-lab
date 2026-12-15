@@ -302,10 +302,17 @@ module.exports = async t => {
   t.ok('paintAsset paints as the asset asks', (() => {
     const def = { skin: { size: 128, unseen: 0.4 } }, built = { shape: two, wear: [], values: { seed: 1 }, eye: ahead }
     return K.paintAsset(def, built, { lens }).skin.scale > K.paintAsset(def, built).skin.scale && K.paintAsset({ skin: false }, built).skin === null && K.paintAsset({ skin: 64 }, built).skin.size === 64 && K.paintAsset(def, built, { size: 32 }).skin.size === 32
+      // a sheet sized by the level of detail it was built at
+      && K.paintAsset({ skin: { size: 128, far: 32 } }, Object.assign({}, built, { values: { seed: 1, detail: 'far' } })).skin.size === 32
   })())
   t.ok('an asset can have a far version', (() => {
     const r = K.makeRegistry(); r.asset('a', { settings: { w: { default: 1, min: 0, max: 2, note: '' } } }); r.part('a/b', ({ w }) => K.box({ size: [w, 1, 1] }).refine(0.3)); r.far('a', ({ w }) => K.box({ size: [w, 1, 1] }))
     return r.build('a', { w: 2 }, { far: true }).shape.triangles === 12 && r.build('a', { w: 2 }).shape.triangles > 12 && r.build('a', { w: 2 }, { far: true }).shape.bounds().size[0] === 2
+  })())
+  t.ok('a detail setting with a far choice is the far version, from the same parts', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { detail: { default: 'hero', options: { hero: 2, far: 0 }, note: '' } } }); r.part('a/b', ({ detail }) => K.box({ size: [1, 1, 1] }).refine(detail ? 0.3 : 9))
+    const far = r.build('a', {}, { far: true })
+    return far.shape.triangles === 12 && far.values.detail === 'far' && r.build('a').shape.triangles > 12
   })())
   t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
   }

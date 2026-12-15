@@ -58,6 +58,11 @@ module.exports = async t => {
   t.ok('a tighter tolerance can be asked for', !result(drum.scale([1, 1.05, 1]), ref([{ name: 'height', measure: 'height', value: 0.876, tolerance: 0.02, source: 1 }]), 'dimensions').pass)
   t.ok('a dimension can be set against the scale figure', result(box({ size: [0.4, 0.43, 0.4], base: [0, 0, 0] }), ref([{ name: 'seat', measure: 'height', landmark: 'seat', source: 1 }]), 'dimensions').pass)
   t.ok('no measured dimension at all is a failure', !result(drum, ref([{ name: 'wall', value: 0.001, source: 1 }]), 'dimensions').pass)
+  // a row measured with settings of its own: the shape is built again for it
+  const tall = { reference: { dimensions: [{ name: 'height, extended', measure: 'height', value: 1.76, set: { extended: true }, source: 1 }] } }
+  const built = checkShape(drum, tall, K.BUDGETS, undefined, set => ({ shape: drum.scale([1, set.extended ? 2 : 1, 1]) })).find(r => r.check === 'dimensions')
+  t.ok('a dimension can be measured with settings of its own', built.pass, built.summary)
+  t.ok('  and without a way to build it, it is only listed', !checkShape(drum, tall, K.BUDGETS).find(r => r.check === 'dimensions').pass)
   t.throws('an unknown everyday size is refused', () => result(drum, ref([{ name: 'h', measure: 'height', like: 'unicorn' }]), 'dimensions'))
 
   // ---- triangles ----

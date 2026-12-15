@@ -24,6 +24,12 @@ figure, camera). The same state always gives the identical picture, and
 - `hide` in a state leaves parts out, to see behind a wall. An asset can
   name its own sheet tiles (`sheet`, where it declares itself).
 - `far: true` in a state shows the asset's far version.
+- A camera stands far enough back to fit the whole subject, and `zoom`
+  shortens that, but never to inside the subject's own bounding sphere. A
+  close-up of a part of something large (an aircraft's nose) gives `dist`
+  instead: metres from what it looks at. `camera()` does both.
+- A host may have walls: `cameraFor()` hands every camera to the host's
+  `indoors()`, which may bring it inside them.
 - `look()` and `differ()`: numbers read from pictures, for the checks.
 - `eyeReport()`: what the asset's eye sees, in numbers, through the game's
   lens (the work is done by `eyeReport()` in `core/checks/eye.js`).

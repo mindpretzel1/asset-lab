@@ -8,5 +8,7 @@ the formation's, in the hangar, in formation and in the cinematics.
   measurement of the aircraft.
 - `docs/round-5/research/`: the two research files behind it, as they
   were written.
+- `library/b17g/`: the aircraft itself. Its `library/b17g/asset.js` holds
+  the hull's lines and every shared measurement.
 
 A folder here is a record: change it only to correct it.

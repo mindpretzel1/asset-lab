@@ -628,3 +628,38 @@ The three-view (Kaboldy, Wikimedia Commons) is at two scales, 109.6
 points to the metre along the aircraft and 101.8 across, and its landing
 gear is drawn short. It is used for shape and for stations, never for a
 height on the ground.
+
+
+### 2026-12-15: The B-17G is blocked out whole before any part is detailed
+
+`library/b17g/` holds every part of the aircraft at its size and place,
+rough. Detail follows part by part, nearest the camera first. What was
+decided on the way:
+
+- **One source for three levels of detail.** A setting named `detail`
+  (hero, mid, far) is handed to every part, which picks its own fineness
+  or leaves itself out. The registry takes a `far` choice of that setting
+  as the asset's far version, so no second model can drift from the first.
+- **Budgets**, first guesses, in `plugins/forty-below/budgets.js`: 150,000
+  triangles for the hero, 9,000 for a ship in the formation, 1,500 for one
+  a long way off; the block-out uses 29,292, 8,098 and 1,038.
+- **An aircraft stands where the game's bomber stands.** Under the hangar
+  lights anything wider than 12 m is put on the centre line, nose to the
+  doors, and the camera is kept inside the walls with a wider lens. The
+  three-view tiles use the neutral light: no room holds a camera far
+  enough back to see 32 m of aircraft undistorted.
+- **A close-up may give its distance in metres** (`dist`). The viewer
+  never brought a camera inside a subject's bounding sphere, which is
+  right for a prop and wrong for the nose of an aircraft.
+- **A dimension row may have settings of its own** (`set`): the aircraft
+  is drawn parked, tail down, and its length is a flying-attitude number.
+- **Main legs**: axle at station 5.75 (the drawing), hinge at 6.34, swing
+  of 60 degrees up and forward. The hinge and the swing are guesses that
+  put the wheel where photographs show it, half out of the nacelle.
+- **Waist windows are glazed**, in a three-pane frame, as two photographed
+  aircraft of the block have them; the spec sheet said open, and is
+  corrected.
+- **The seeds check is allowed by a named deviation** until the finish is
+  painted. It cannot be forgotten: the allowance itself fails the check as
+  soon as two seeds differ.
+

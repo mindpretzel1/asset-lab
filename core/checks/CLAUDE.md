@@ -14,7 +14,9 @@ checks that need pictures; `--verbose` prints the passing ones too.
     cup wall), and no two pieces share a face in one plane (it would flicker).
     A piece that ends inside another is a joint, and fine.
   - dimensions: each measured row of the reference is within tolerance
-    (10% unless the row says otherwise).
+    (10% unless the row says otherwise). A row with `set` is measured on
+    the asset built again with those settings (an aircraft's length in
+    flying attitude, while it is drawn parked).
   - triangles: within the plugin's budget for an asset of that size.
   - far version (`checkFar()`): it is small and fills the same space as the
     full version. An asset with a `mid` choice of a

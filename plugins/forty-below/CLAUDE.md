@@ -38,7 +38,11 @@ wherever the environment variable FORTY_BELOW_DIR points.
   measures again and fails if the file is out of date. A view to play from
   is held to it by the eye check.
 - `lights.js`: the lighting presets. Three are the game's light at a place
-  the lab picks; `neutral` is the lab's.
+  the lab picks; `neutral` is the lab's. Under the two hangar lights,
+  anything wider than `LAB_SHIP_SPAN` is an aircraft and stands where the
+  game's own bomber stands (`LAB_SHIP_STAND`); `indoors()` in `adapter.js`
+  then keeps the camera inside the hangar's walls, nearer and with a wider
+  lens.
 - `legacy.js`: the hangar's current props, called from
   `game:src/hangar/dressing.js`, for before and after.
 - `materials.js`: material names and the game's code for each.

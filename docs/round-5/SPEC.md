@@ -34,7 +34,8 @@ Bomb Squadron (DF), 91st Bomb Group, in the summer of 1944.
 - The serial is a Boeing-built **B-17G-40-BO** (42-97058 to 42-97172),
   delivered in February 1944. The model is that block: natural metal from
   the factory, chin turret, the later moulded nose, waist windows opposite
-  each other and open, the original "stinger" tail guns, an open gun hatch
+  each other and glazed in a three-pane frame (photos of two aircraft of
+  this block show them so), the original "stinger" tail guns, an open gun hatch
   over the radio room, the taller top turret dome, paddle-blade propellers,
   B-22 turbo-superchargers. Cheek guns were not fitted at the factory on
   this block; they were added at a modification centre in flat windows, the
@@ -179,7 +180,7 @@ All read in Aviation 1945 unless said.
 | --- | --- | --- |
 | Main wheels | 56 in (1.422 m), 19 in wide, 3.22 m from the centre line: outboard of the single leg | read: Aviation 1945; the leg's side is recalled |
 | Tail wheel | 26 in (0.660 m), smooth | read: Aviation 1945 |
-| Main axles, wheels down | station 5.45 | drawing (5.75) and guess |
+| Main axles, wheels down | station 5.75 | drawing |
 | Lowest point of the main tyres, fuselage level | 2.79 m below the datum | derived: the top of the fin less 7.491 m |
 | Retraction | up and forward into the inboard nacelles, a part of each tyre left showing; the tail wheel goes right in | read: Aviation 1945 |
 | Checks on the stance | tail down 7.25 degrees it gives 5.75 m to the top of the fin (19 ft 1 in is 5.817) and 0.39 m under the ball turret | derived |

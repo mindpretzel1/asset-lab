@@ -36,7 +36,8 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
   top of the file lists everything an asset may declare: `far()` for its
-  far version, `tier`, `poses`, `skin`, `layout` (measurements that
+  far version (or a setting named `detail` with a `far` choice, when every
+  level of detail comes from the same parts, as the B-17G's do), `tier`, `poses`, `skin`, `layout` (measurements that
   several parts share), `eyes` (other places to look from, by name, each a
   composition of the same asset for some moment of its use) and `sits` (where a man's joints are when he uses it).
 
