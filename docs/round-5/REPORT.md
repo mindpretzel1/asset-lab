@@ -67,6 +67,16 @@ Close up, painted edges (the star, the letters, the anti-glare panel) show
 steps. The sheet is 2048 while the ship is worked on; the final bake is
 4096, which halves them.
 
+### The second pass
+
+Added after the first report, in the order the camera meets them: an
+exhaust pipe along each nacelle to its turbo, painted wheel wells, main
+legs as oleos, and the three compartments aft fitted out. The outer
+wings, wing tips and the fin's top also became parts that can be shot
+away (see "Moving parts").
+
+![second pass](second-pass.jpg)
+
 ## Before and after
 
 In the hangar, from the same camera in the game's own page and in the lab.
@@ -173,6 +183,12 @@ research behind it is in `docs/round-5/research/`.
 - **Travels recalled, not read**: the hand-held guns, the cheek guns
   (built 25 degrees either way so that they clear their windows).
 - **How many cowl flaps** an engine has. Eleven are built.
+- **Which flank of a nacelle its exhaust pipe runs along.** Built on the
+  outer flank of the inboard nacelles and the inner flank of the outboard
+  ones, from memory of photographs.
+- **What stands in the radio room, waist and tail gunner's place**, and
+  where; the side of a main leg its torque links are on; the outline of
+  the wheel wells. All from memory of photographs.
 - **Colours inside**: green forward of the bomb bay and bare metal aft is
   the common account, not a source.
 - **Everything in the nose and cockpit**: sized from photographs.
