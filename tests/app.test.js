@@ -181,6 +181,21 @@ module.exports = async t => {
   await page.click('#panel button:has-text("Run every check")')
   await page.waitForFunction(() => { const p = document.querySelector('#panel pre.ran'); return p && /enamel-mug/.test(p.textContent) }, null, { timeout: 300000 })
   t.ok('a button runs every check and shows what the lab said', /^ok\s+enamel-mug\s+\d+\/\d+ checks/m.test(await page.$eval('#panel pre.ran', e => e.textContent)), await page.$eval('#panel pre.ran', e => e.textContent))
+  // a review: kept on this computer as it goes, and handed over as a dated file
+  await page.keyboard.press('r'); await settled()
+  await page.click('#steps button[data-step="0"]'); await page.click('#score button[data-score="5"]')
+  await page.click('#steps button.end'); await page.click('#verdict button[data-verdict=approve]')
+  await page.waitForFunction(() => LABUI.review.idle(), null, { timeout: 10000 })
+  const draft = JSON.parse(fs.readFileSync(path.join(data, 'reviews', 'enamel-mug.draft.json'), 'utf8'))
+  t.ok('a review is kept in the data folder as it goes', draft.asset === 'enamel-mug' && draft.answers.first.score === 5 && draft.verdict === 'approve', JSON.stringify(draft))
+  await page.click('#copy-review'); await page.waitForSelector('#sent', { timeout: 10000 })
+  const said = await page.$eval('#sent', e => e.textContent), dated = /enamel-mug-\d{4}-\d\d-\d\d-\d{4}\.txt/.exec(said)
+  const handed = dated ? fs.readFileSync(path.join(data, 'reviews', dated[0]), 'utf8') : ''
+  t.ok('"Copy review for Fable" keeps the review as a dated file in the reviews folder', /^ASSET REVIEW: enamel-mug/.test(handed) && handed.includes('Verdict: APPROVE\r\n') && handed.includes('node lab.js status enamel-mug approved') && handed.includes('1. First impression: 5 of 5, excellent') && /Show the folder/.test(said), said)
+  t.ok('  and a review begun in an earlier window is found again', await page.evaluate(() => { const r = LABUI.review.of('b17g'); return !!r && r.verdict === 'approve' && r.answers.shape.score === 4 }))
+  await page.click('#more')
+  t.ok('  and the menu opens the reviews folder', /Open the reviews folder/.test(await page.$eval('#menu', e => e.textContent)))
+  await page.keyboard.press('Escape')
   t.ok('nothing went wrong in the page', errors.length === 0, errors.join(' | '))
   await page.close()
   let gone = false

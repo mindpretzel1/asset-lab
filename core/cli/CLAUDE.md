@@ -8,7 +8,8 @@ the code for each is here.
 - `scope.js`: `loadLab()` joins the files of `core/load-order.txt` into one
   function, runs it, then runs every asset file inside it. Returns the scope:
   an object with every public name of the kit.
-- `build.js`: `build()` makes the page as text. `fingerprint()` is what a
+- `build.js`: `build()` makes the page as text (the lab's own commit goes
+  in with it, for a review to say what it was made on). `fingerprint()` is what a
   picture depends on; `previousVersion()` finds an asset's earlier source
   in git.
 - `page.js`: `labPage()` opens the built page in a headless browser, once,
@@ -19,7 +20,7 @@ the code for each is here.
   arguments for the app's window and for a headless page.
 - `cdp.js`: `cdpPage()`, the headless page without Playwright: the
   browser's own remote-control protocol over Node's built-in WebSocket.
-- `commands.js`: `list`, `render`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
+- `commands.js`: `list`, `render`, `view`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
   command is in `core/checks/run.js`. `inplay` does not use the lab's page:
   it asks the game plugin to open the game itself (`play` in the plugin).
   `bake` is the game plugin's too (`bake` in the plugin): the format is

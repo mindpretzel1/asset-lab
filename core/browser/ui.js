@@ -30,7 +30,8 @@ const LABUI = (() => {
   //   groups, folds: which groups of parts and which sections of the panel are open
   const ui = { split: null, beside: null, groups: {}, folds: {} }
   const tabs = []                                      // { id, label, make(asset) -> what it shows }
-  const afterDraw = []                                 // called after each picture (pins follow the model)
+  const afterDraw = []                                 // called after each picture (a review's pins follow the model)
+  const afterControls = []                             // called when the controls are brought up to date (the review's button in the bar)
 
   // ---- drawing ----
   const aspect = () => { const b = $('view').getBoundingClientRect(); return b.width / Math.max(1, b.height) }
@@ -57,6 +58,7 @@ const LABUI = (() => {
       lastInfo = V.frame(now, w, h, o)
       const st = V.fill(state)
       say(lastInfo.camera.cropped ? 'It does not all fit from here: under this light the camera cannot stand further back. ' + lights[0].short + ' light shows the whole.'
+        : lastInfo.camera.nearer ? 'Under this light the camera cannot stand that far back, so it is nearer than you put it. ' + lights[0].short + ' light shows the whole.'
         : st.game ? 'The game\'s own camera, where the game shows it. It cannot be turned.' : '')
     } catch (e) { say(e.message, true) }
     tools()
@@ -119,9 +121,10 @@ const LABUI = (() => {
   }
   function setQuality(level) { V.quality(level); LABAPP.remember({ quality: level }); bar(); soon(false) }
   const MENU = [
-    ['Save this picture', '', () => slowly(() => { const b = $('view').getBoundingClientRect(); save(V.tile(state, Math.round(b.width), Math.round(b.height)), state.asset) })],
+    ['Save this picture', '', () => slowly(() => { const b = $('view').getBoundingClientRect(); save(V.picture(state, Math.round(b.width), Math.round(b.height)), state.asset) })],
     ['Save the contact sheet', '', () => slowly(() => save(V.sheet(state, { tile: 384 }), state.asset + '.sheet'))],
     ['Show the painted skin', '', () => slowly(() => show(V.tile(Object.assign({}, state, { view: 'skin' }), 1024, 1024), 'The painted skin of ' + nameOf(state.asset)))],
+    ['Open a copied link', 'Ctrl+V', () => { const hint = () => say('Copy the link, then press Ctrl+V in this window.'); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(openLink, hint); else hint() }],
     ['Keyboard shortcuts', '?', () => keys(true)],
   ]
   function menu(open) {
@@ -194,6 +197,7 @@ const LABUI = (() => {
       $('before').style.clipPath = 'inset(0 ' + (100 - s.at * 100) + '% 0 0)'; $('divider').style.left = s.at * 100 + '%'; $('divider').setAttribute('aria-valuenow', Math.round(s.at * 100))
       $('before-name').textContent = s.with === 'previous' ? 'Before' : 'In the game today'
     }
+    for (const f of afterControls) f()
   }
   function build() {
     for (const [i, l] of lights.entries()) $('lights').append(el('button', { 'data-light': l.id, title: tip(l.note[0].toUpperCase() + l.note.slice(1), i + 1), onclick: () => change({ light: l.id }) }, l.short))
@@ -220,9 +224,8 @@ const LABUI = (() => {
     let from = null
     c.addEventListener('contextmenu', e => e.preventDefault())
     c.addEventListener('pointerdown', e => {
-      if (V.fill(state).game) return
       c.setPointerCapture(e.pointerId)
-      if (fixed() || ui.click) { from = { x: e.clientX, y: e.clientY, fixed: true }; return }
+      if (fixed()) { from = { x: e.clientX, y: e.clientY, fixed: true }; return }
       from = { x: e.clientX, y: e.clientY, cam: V.camOf(state, aspect()), moved: false, slide: e.shiftKey || e.button === 2, span: K.v3len(V.scene(V.fill(state)).focus.size) }
     })
     c.addEventListener('pointermove', e => {
@@ -240,12 +243,13 @@ const LABUI = (() => {
     })
     c.addEventListener('pointerup', e => {
       const was = from; from = null
-      if (!was || was.moved || V.fill(state).game) return
-      const [nx, ny] = spot(e)
+      if (!was || was.moved) return
+      // what is under the pointer, through the camera the picture was drawn with (two versions side by side share one)
+      const [nx, ny] = spot(e), under = () => V.hit(state, nx, ny, aspect(), lastInfo && lastInfo.through)
       // a tool that wants the next click (a note being pinned) gets it; otherwise a click selects the part under it
-      if (ui.click) return ui.click(V.hit(state, nx, ny, aspect()))
-      if (!assetOf(state.asset)) return
-      const hit = V.hit(state, nx, ny, aspect()), part = hit ? hit.part : null
+      if (ui.click) return ui.click(under())
+      if (!assetOf(state.asset) || V.fill(state).game) return
+      const hit = under(), part = hit ? hit.part : null
       if (part !== state.part) choose(state.asset, part)
     })
     c.addEventListener('wheel', e => {
@@ -267,7 +271,7 @@ const LABUI = (() => {
   const KEYS = [
     ['1 to ' + lights.length, 'The lights, in the order of their buttons'], ['Q  F  S  T', 'Three-quarter, front, side and top view'],
     ['G', 'As the game shows it, and back'], ['A', 'The selected part alone, or with the rest ghosted'], ['H', 'Leave the selected part out of the picture'], ['Z', 'Fill the picture with the selected part, or with the whole'],
-    ['L', 'The library'], ['C', 'Copy a link to this view'], ['Esc', 'Close what is open, or go back to the whole asset'], ['?', 'This list'],
+    ['L', 'The library'], ['C', 'Copy a link to this view'], ['Ctrl+V', 'Open a link you copied: from here, from a review, or one sent to you'], ['Esc', 'Close what is open, or go back to the whole asset'], ['?', 'This list'],
   ]
   const shortcuts = {}                                 // a key -> what it does; tabs add their own
   function keyboard() {
@@ -291,6 +295,7 @@ const LABUI = (() => {
     if (!$('menu').hidden) return menu(false)
     for (const id of ['keys', 'sheet', 'library']) if (!$(id).hidden) { $(id).hidden = true; if (id === 'library') soon(false); return }
     if (ui.escape && ui.escape()) return
+    if (state.pin) return change({ pin: null })         // the ring a link brought with it
     if (state.part) choose(state.asset)
   }
   function keys(open) {
@@ -413,9 +418,21 @@ const LABUI = (() => {
     const byHand = () => { const t = el('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); then() }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(then, byHand); else byHand()
   }
+  // A link pasted into the window opens its view: the app's own window has no address bar to paste it into.
+  // text: anything with a link in it (a line of a review, a whole message).
+  function openLink(text) {
+    const found = /#[a-z]+=[^\s"'<>]*/i.exec(String(text || '')), st = found && V.unlink(found[0])
+    if (!known(st)) { say('That is not a link to a view of an asset here. Copy one with "Copy link", or from a review.', true); return false }
+    open(st); return true
+  }
   function copyLink() { copy(location.href, () => { $('copy-link').textContent = 'Copied'; setTimeout(() => { $('copy-link').textContent = 'Copy link' }, 1200) }) }
 
   build(); hands(); keyboard()
+  document.addEventListener('paste', e => {
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+    const text = e.clipboardData ? e.clipboardData.getData('text') : ''
+    if (/#[a-z]+=/i.test(text)) { e.preventDefault(); openLink(text) }
+  })
   window.addEventListener('hashchange', () => { if (location.hash !== V.link(state)) { const st = V.unlink(location.hash); open(known(st) ? st : opening(first())) } })
   // When every script of the page has run (the tabs have added themselves): the quality this computer was last set
   // to, then the first picture. A window starts at medium: it is smooth on a laptop's graphics, and High is one
@@ -430,7 +447,7 @@ const LABUI = (() => {
   return {
     state: () => state, ready: () => ready && $('busy').hidden, info: () => lastInfo, change, choose, open, opening, look, setTab, tab: () => tab,
     // for the tabs (panels.js, and the review): the page's own building blocks
-    el, cat, ui, lights, assetOf, propOf, nameOf, words, tip, aspect, draw, soon, slowly, say, panel, controls, addTab, sec, ran, show, showFile, save, copy, shortcuts, KEYS, MENU, afterDraw, cardNotes,
+    el, cat, ui, lights, assetOf, propOf, nameOf, words, tip, aspect, draw, soon, slowly, say, panel, controls, addTab, sec, ran, show, showFile, save, copy, shortcuts, KEYS, MENU, afterDraw, afterControls, cardNotes, stampOf, openLink,
     // set by panels.js: seeing the asset as the game shows it
     asInGame: () => {}, inGame: () => false,
   }

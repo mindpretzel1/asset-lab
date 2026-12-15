@@ -16,6 +16,10 @@ figure, camera). The same state always gives the identical picture, and
   as a drawing has none. It shows at once what is too long, too high or
   in the wrong place.
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
+- `picture()`: a state as the app's window shows it: one whole frame, the
+  game's own whole frame included, with a ring on the spot the state pins
+  (`pin`: a point in the asset's own metres; a note from a review points
+  at it). `node lab.js view` draws a link with it.
 - Some views are from inside the asset, for one that declares an `eye`:
   `eye` is the game's own camera in play, standing at that eye (its lens and
   near plane come from the plugin, as `LAB_HOST.eye`): the authentic view.
@@ -48,7 +52,9 @@ figure, camera). The same state always gives the identical picture, and
   `indoors()`, which may bring it inside them. A view that fills the
   picture is then fitted again from where the camera was put
   (`heldFrom()`), through a lens no wider than the host allows; `cropped`
-  on the camera says the subject does not all fit from there.
+  on the camera says the subject does not all fit from there. A camera a
+  hand has put is only brought in, not fitted again; `nearer` on it says
+  it does not stand where it was put.
 - A part is named in a state by its own name or by the declared part it
   was made from: `flaps` is both flaps (`from` on what is built).
 - `look()` and `differ()`: numbers read from pictures, for the checks.
@@ -56,6 +62,11 @@ figure, camera). The same state always gives the identical picture, and
   lens (the work is done by `eyeReport()` in `core/checks/eye.js`).
 - `hit()`: what is under a point of the picture: the piece, the declared
   part it belongs to, and where on it. `pick()` is the piece alone.
+  `spot()` is the other way round: where a point of the asset falls in
+  the picture. `covered()` says whether something stands in front of it.
+  All three take the camera the picture was drawn through (`through`
+  from `frame()`), so they agree with a picture that two versions share;
+  `seen()` works that camera out for a state, the game's own included.
 - `camOf()`: a state's camera as numbers a hand can turn. `camFor()`: the
   same camera measured from another selection, so that selecting a part
   does not move the view. `aim()`: a camera from any side that fills the

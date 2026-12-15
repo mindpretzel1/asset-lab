@@ -8,6 +8,7 @@ Run from the repo root. Output is one line when something passes and details onl
 | --- | --- |
 | `node lab.js list` | the assets: status, parts, triangles, size |
 | `node lab.js render <asset>[/<part>] [--light L] [--no-film] [--set k=v,k=v] [--seed n] [--small] [--link "#..."]` | a labelled contact sheet in out/sheets/ |
+| `node lab.js view "<link>" [--size WxH]` | one picture of exactly the view a link names (the app's Copy link, or a note in a review), with a ring on the spot it pins, in out/views/ |
 | `node lab.js compare <asset> [--with <other asset or hangar prop>] [--light L] [--small]` | side by side with the previous version (or another asset) and a difference image, in out/compare/ |
 | `node lab.js overlay <asset> [--set k=v]` | the asset's outline over each drawing of the real thing in its reference, in out/overlay/ |
 | `node lab.js eye <asset> [--set k=v] [--all]` | what the asset's eye sees through the game's lens, in numbers: each part's share of the frame and of its middle, how sharp, what the near plane cuts; the same from each of its named eyes, and what the game's own view covers |

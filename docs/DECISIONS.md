@@ -1210,3 +1210,66 @@ dragged between them, lights as presets), Frame.io and Figma comments
   for an asset that gives its sheet's size as a bare number (the twin
   fifties): white blots. `quickSkin` in the viewer read only the long
   form.
+
+### 2026-12-15: Review mode: eight questions, notes pinned on the model, one block of text
+
+The app is for reviewing; this is the part that carries a person's
+judgement back to a session. Nothing in it changes a repo.
+
+- **One question at a time, eight in all**, each scored 1 to 5 with room
+  for a comment: first impression, shape and proportions, close-up
+  detail, surfaces, markings and paint, moving parts, under each light,
+  anything broken. Each says in a sentence what to look at and what 1
+  and 5 mean for it, and puts what it needs at hand (front, side and
+  top; the asset's poses; the lights in turn). A question that does not
+  fit is skipped, and "Moving parts" offers the skip itself on an asset
+  with no poses. A wizard rather than a form: a form of eight sliders
+  gets filled in without looking.
+- **The questions live in one file**, `core/review/review.js`, which the
+  page loads and Node requires. The page asks them and the same file
+  writes the review out, so the two cannot drift. It is not in the kit's
+  scope (`core/load-order.txt`): an asset file has no use for it, and it
+  would have gone into the kit's reference.
+- **A note is pinned on a spot of the model**, not on the screen: the
+  spot is kept in the asset's own metres, so its pin follows the model
+  as it is turned, and is drawn faint when the spot is on the far side.
+  The note also keeps a link to the whole view as it was at that click.
+- **The link format grew by one key, `pin`**, and nothing else changed:
+  every older link opens as before. A link with a pin opens in the page
+  with a ring on the spot, and `node lab.js view` draws exactly that
+  picture from the command line. That is how a session sees what the
+  person saw. The view is kept as the state it was (a named view stays a
+  named view), not turned into camera numbers: a view that fills the
+  picture then still fills one of another shape.
+- **Clicks and pins work in the game's own view** as well: the plugin
+  gives the hangar menu's camera in the asset's coordinates
+  (`gameCamera()`). A click through a picture two versions share now
+  uses the camera that picture was drawn with; it used the one the newer
+  version would have had alone.
+- **Approve and Reject go into the review only.** Nothing on the person's
+  PC commits or pushes, so the asset's status stays the repo's, and the
+  bar says "Your review: approved" beside it until a session has
+  recorded it and the two agree.
+- **"Copy review for Fable"** gives one block of plain text and keeps the
+  same text as a dated file in the reviews folder (a download when the
+  page is opened as a plain file). The text starts with the verdict and
+  a short "what to do": the exact `node lab.js status` line, how to see
+  a note, and what to fix first (the lowest scores, by name). An
+  approval's notes are marked as suggestions, a rejection's as what to
+  fix. A person's own words are quoted and never rewritten.
+- **A review is kept as it is typed**, one small file an asset in the
+  data folder, outside both checkouts. It keeps a mark of the asset's
+  source, and says so when the asset has changed under it: the app
+  fetches the latest version every time it starts, so a review begun
+  yesterday may be about an older aircraft.
+- **Starting again asks first.** A review is an hour of someone's
+  attention.
+- **A link is pasted into the window itself.** The app's window has no
+  address bar, so a link from a review or from a session had nowhere to
+  go. Ctrl+V anywhere outside a text box opens the first link in what
+  was copied; "Open a copied link" in the menu does the same.
+- **A camera the hangar has pulled in says so.** A view turned by hand
+  under the plain light and then looked at under a hangar light is seen
+  from inside the walls, much nearer. The page now says that the camera
+  stands nearer than it was put, as it already said when a fitted view
+  could not hold the whole.

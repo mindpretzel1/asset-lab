@@ -38,6 +38,22 @@ Close the window when you are done; nothing keeps running.
 - Nothing on your PC ever commits or pushes. Your reviews are plain files
   that you send to Fable.
 
+## Review an asset
+
+1. Press **Review** (top right). It asks eight questions, one at a time.
+   Give each a score from 1 to 5, add a comment if you like, and press
+   **Next**. Press **Skip** when a question does not fit the asset.
+2. To point at something, press **Add a note on the model**, click the
+   spot, and type what is wrong there. A numbered pin stays on the spot.
+3. After the last question, press **Approve** or **Reject**.
+4. Press **Copy review for Fable**, then paste (Ctrl+V) into a chat with
+   Fable. The same text is saved in your `reviews` folder, with the date
+   in its name.
+
+You can close the app in the middle of a review; it is still there the
+next time. Your verdict does not change the asset on your PC: Fable
+records it when you send the review.
+
 ## What is on your PC
 
 One folder, `C:\Users\<you>\Asset Lab`, with three folders in it:
@@ -62,9 +78,12 @@ last column asks for.
 | 3 | Double-click the icon | Within a few seconds a window named Asset Lab opens with no address bar, shows "Getting the latest version", then the asset | `app.log` (see above). If it opened as a normal browser tab instead, say so |
 | 4 | Drag the model round; roll the mouse wheel | It turns and zooms without stutter | which Quality you were on |
 | 5 | Try Quality: Low, Medium, High | The picture changes a little each time; one of them is smooth | which are smooth and which are not |
-| 6 | Open the **Compare** tab and press **Render the contact sheet** | After a minute or so a sheet of twelve pictures appears | the text that appeared instead |
-| 7 | Close the window, wait 15 seconds, double-click the icon again | It opens again as in step 3 | `app.log` |
-| 8 | Turn Wi-Fi off, open it, turn Wi-Fi on again | It opens the version you already had | `app.log` |
+| 6 | Open the **Compare** tab and press **Make the contact sheet** | After a minute or so a sheet of twelve pictures appears | the text that appeared instead |
+| 7 | Press **Review**, score the first question, press **Add a note on the model**, click the aircraft and type a few words | A numbered pin stays on the spot you clicked and follows it as you turn the model | what happened instead |
+| 8 | Go to **Verdict**, press **Approve** or **Reject**, then **Copy review for Fable**, and paste into Notepad | The whole review appears as text, and a line says it was saved in your reviews folder | whether nothing pasted, or the line said the file could not be saved |
+| 9 | Press **More**, then **Open the reviews folder** | A folder opens with one `.txt` file named after the asset and today's date | what opened instead, if anything |
+| 10 | Close the window, wait 15 seconds, double-click the icon again | It opens again where you left it; **Review** now reads **Continue review**, and your scores are still there | `app.log` |
+| 11 | Turn Wi-Fi off, open it, turn Wi-Fi on again | It opens the version you already had | `app.log` |
 
 `app.log` is in `C:\Users\<you>\Asset Lab\asset-lab-data`. It is a short
 text file; drag it into the chat.

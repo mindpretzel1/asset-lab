@@ -51,18 +51,24 @@ if (LABUI) (() => {
       el('div', { class: 'setting' }, el('div', { class: 'top' }, el('label', { for: 'man' }, 'Scale figure'),
         el('select', { id: 'man', onchange: e => change({ man: e.target.value }, { slow: true, panel: false }) }, [['none', 'None']].concat(cat.mannequins.map(k => [k, K.MANNEQUINS[k] ? words(K.MANNEQUINS[k].label) : 'In its seat'])).map(([k, label]) => el('option', { value: k, selected: st.man === k }, label))), fig.button), fig.text))
   }
+  // An asset's poses, for buttons: each with whether the asset stands in it now, and how to put it there. A pose
+  // is the asset's own (`presets`); it sets what poses the asset and leaves how it looks alone.
+  function poses(a) {
+    const values = V.subject(filled()).values, posing = a.panels.filter(p => p.name !== 'Look').flatMap(p => p.settings), at = set => K.REGISTRY.resolve(a.id, set).plain
+    return a.presets.map(p => {
+      const want = at(p.set)
+      return { name: p.name, on: posing.every(k => values[k] === want[k]), go: () => change({ set: Object.assign(Object.fromEntries(Object.entries(state().set || {}).filter(([k]) => !posing.includes(k))), p.set) }, { slow: true }) }
+    })
+  }
   function settings(a) {
     if (!a) return [el('p', { class: 'dim', style: 'margin-top:12px' }, 'This prop is built by the game\'s own code, as the game builds it. It has no settings here.'), display()]
     const values = V.subject(filled()).values, byName = Object.fromEntries(a.settings.map(s => [s.name, s])), rows = p => p.settings.map(n => control(a, byName[n], values))
-    const look = a.panels.find(p => p.name === 'Look'), posed = a.panels.filter(p => p.name !== 'Look'), posing = posed.flatMap(p => p.settings)
-    // a pose button is lit when every setting that poses the asset is where that pose puts it
-    const at = set => K.REGISTRY.resolve(a.id, set).plain, same = set => { const want = at(set); return posing.every(k => values[k] === want[k]) }
-    const pose = p => change({ set: Object.assign(Object.fromEntries(Object.entries(state().set || {}).filter(([k]) => !posing.includes(k))), p.set) }, { slow: true })
+    const look = a.panels.find(p => p.name === 'Look'), posed = a.panels.filter(p => p.name !== 'Look')
     const changed = Object.keys(state().set || {}).length > 0
     return [
       sec('Look', true, look ? rows(look) : null, values.seed !== undefined ? variation(values) : null),
       posed.map((p, i) => i === 0 && a.presets.length
-        ? sec(p.name, true, el('div', { class: 'choices', id: 'poses' }, a.presets.map(x => el('button', { class: same(x.set) ? 'on' : '', onclick: () => pose(x) }, x.name))),
+        ? sec(p.name, true, el('div', { class: 'choices', id: 'poses' }, poses(a).map(x => el('button', { class: x.on ? 'on' : '', onclick: x.go }, x.name))),
           el('details', { class: 'fold', id: 'fine-tune' }, el('summary', {}, 'Fine-tune'), rows(p)))
         : sec(p.name, false, rows(p))),
       display(),
@@ -197,7 +203,7 @@ if (LABUI) (() => {
     ]
   }
 
-  LABUI.compareWith = compareWith; LABUI.beside = beside; LABUI.pictures = pictures
+  LABUI.compareWith = compareWith; LABUI.beside = beside; LABUI.pictures = pictures; LABUI.poses = poses
   LABUI.addTab({ id: 'settings', label: 'Settings', make: settings })
   LABUI.addTab({ id: 'compare', label: 'Compare', make: compare })
   LABUI.addTab({ id: 'info', label: 'Info', make: info })

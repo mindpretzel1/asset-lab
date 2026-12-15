@@ -12,6 +12,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   fault it is for, the rules for hero assets, far versions and poses
   included; the report from the eye; the everyday table is complete. No
   browser.
+- `review.test.js`: a review as data and as text: the eight questions,
+  how far a review has got, a damaged file read back sound, and the
+  block of text a session is handed, line by line. No browser.
 - `plugin.test.js`: the game's files are in the page unchanged, every light
   draws, the same state gives the identical picture, the hangar's props
   build, and the plugin's notes about the game are still true. It also opens
@@ -22,20 +25,24 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   its files by their stamp and refuses to write into the game, and a
   baked version read by `plugins/forty-below/baked-model.js` in the lab's
   page is the lab's own picture.
-- `render.test.js`: sheets, comparisons, links, picking, numbers from
-  pictures, the scale figure, and the two checks that look at pictures.
+- `render.test.js`: sheets, comparisons, links, picking, pinned spots,
+  one linked view from the command line, numbers from pictures, the scale
+  figure, and the two checks that look at pictures.
 - `assets.test.js`: every asset in the library passes every check, and every
   choice of every setting still builds.
 - `page.test.js`: the page with its controls, driven as a person would:
   how it opens, the library, parts in their groups, turning and picking,
   lights and views by button and by key, settings and poses, the three
-  ways of comparing, the info tab, saving, links, what it remembers, the
-  two window sizes, and that every colour of the interface is a grey.
+  ways of comparing, the info tab, the review (scoring, skipping, pinning
+  notes, the verdict, the copied text and its dated file), saving, links,
+  what it remembers, the two window sizes, and that every colour of the
+  interface is a grey.
 - `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
   fetching the latest version (against git repos of its own), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
   with its window), then the real launcher with the real page: quality,
-  commands from buttons, closing the window. It also renders through a
+  commands from buttons, a review kept and handed over as files, closing
+  the window. It also renders through a
   plain browser with no Playwright and compares.
 - `fixture.js`: small assets the picture tests give to the page, one of them
   a room seen from inside, which is also the tests' hero asset. Not in the
