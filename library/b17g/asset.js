@@ -335,6 +335,27 @@ asset('b17g', {
   status: 'draft',
   tier: 'hero',
   rests: false,
+  // For a person looking at her in the app: what she is called, her parts in four plain groups, which settings pose
+  // her and which point her guns (the rest are her look), and the poses that get a button. Nothing in these five
+  // changes what is built.
+  name: 'B-17G',
+  groups: {
+    'Outside': ['fuselage', 'nose', 'nose frame', 'glazing', 'window frames', 'astrodome', 'wings', 'nacelles', 'cowlings', 'engines', 'turbos', 'tailplane', 'fin', 'dorsal fin', 'aerials'],
+    'Turrets and guns': ['chin turret', 'top turret', 'ball turret', 'tail guns', 'hand guns'],
+    'Inside': ['cabin', 'nose compartment', 'aft compartments', 'bulkheads', 'lining', 'bombs'],
+    'Moving parts': ['propellers', 'main gear', 'tail wheel', 'flaps', 'ailerons', 'elevators', 'rudder', 'bomb doors', 'entry door'],
+  },
+  panels: {
+    Pose: ['parked', 'gear', 'flaps', 'ailerons', 'elevators', 'rudder', 'bombDoors', 'cowlFlaps', 'entryDoor', 'tailWheelTurn', 'pitch', 'feathered', 'propTurn', 'running'],
+    Guns: ['chinTurn', 'chinAim', 'topTurn', 'topAim', 'ballTurn', 'ballAim', 'tailTurn', 'tailAim', 'waistTurn', 'waistAim', 'cheekTurn', 'cheekAim', 'radioTurn', 'radioAim'],
+  },
+  labels: { detail: 'Level of detail', ship: 'Markings', lettered: 'Squadron letters', parked: 'Tail down', gear: 'Landing gear', pitch: 'Blade pitch', feathered: 'Feathered engine', propTurn: 'Propellers turned', running: 'Engines running' },
+  presets: {
+    'Parked': {},
+    'In flight': { parked: false, gear: 0 },
+    'Landing': { parked: false, flaps: 45 },
+    'Bombs away': { parked: false, gear: 0, bombDoors: 90 },
+  },
   // the inside takes less of the sheet than the skin: it is seen through glass, from metres away
   skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, lining: 0.3, bombs: 0.4, cabin: 0.5, 'nose compartment': 0.6, 'aft compartments': 0.4, engines: 0.6, turbos: 0.6, 'main gear': 0.7, 'tail wheel': 0.7, 'chin turret': 2 } },
   settings: {

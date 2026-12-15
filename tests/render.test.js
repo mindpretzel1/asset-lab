@@ -106,6 +106,27 @@ module.exports = async t => {
   const seen = column.filter((p, i) => p !== column[i - 1])
   t.ok('a click picks the part under it', seen.join() === ',block,,handle,', seen.map(p => p || 'nothing').join(' > '))
   t.ok('a click beside the asset picks nothing', await lab.run(V => V.pick({ asset: 'fixture', view: 'front' }, 0.97, 0.97, 1)) === null)
+  const struck = await lab.run(V => { const h = V.hit({ asset: 'fixture', view: 'front' }, 0, -0.5, 1), b = V.subject(V.fill({ asset: 'fixture' })).bounds; return [h.piece, h.part, h.point.every((v, k) => v > b.min[k] - 1e-6 && v < b.max[k] + 1e-6), V.hit({ asset: 'fixture', view: 'front' }, 0.97, 0.97, 1)] })
+  t.ok('  and says where on it: a point of the asset, in its own metres', struck[0] === 'block' && struck[1] === 'block' && struck[2] === true && struck[3] === null, JSON.stringify(struck))
+
+  // ---- a view that fills the picture ----
+  // how much of a picture's width and height the asset's outline takes
+  const spans = (st, w, h) => lab.run((V, st, w, h) => { const d = V.tile(Object.assign({}, st, { mode: 'silhouette' }), w, h).getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4] < 128) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) } return [(x1 - x0 + 1) / w, (y1 - y0 + 1) / h, (x0 + x1 + 1) / 2 / w, (y0 + y1 + 1) / 2 / h] }, st, w, h)
+  const wide = { asset: 'fixture', light: 'neutral', view: 'three-quarter', fit: true }
+  const loose = await spans(Object.assign({}, wide, { fit: false }), 320, 180), tight = await spans(wide, 320, 180), tall = await spans(wide, 180, 320)
+  t.ok('fit: the asset takes nine tenths of the picture one way and is within it the other, in the middle', Math.abs(Math.max(tight[0], tight[1]) - 0.9) < 0.02 && Math.abs(tight[2] - 0.5) < 0.02 && Math.abs(tight[3] - 0.5) < 0.02, tight.map(v => v.toFixed(3)).join(' '))
+  t.ok('  whatever the shape of the picture', Math.abs(Math.max(tall[0], tall[1]) - 0.9) < 0.02 && tall[0] > tall[1], tall.map(v => v.toFixed(3)).join(' '))
+  t.ok('  without it the camera only clears the asset\'s bounding sphere, and the asset is smaller', Math.max(loose[0], loose[1]) < 0.75, loose.map(v => v.toFixed(3)).join(' '))
+  const fitLink = await lab.run((V, st) => [V.link(st), V.unlink(V.link(st)).fit, V.link(Object.assign({}, st, { cam: { yaw: 1, pitch: 2, zoom: 1, pan: [0, 0, 0] } })), V.link(Object.assign({}, st, { fit: false }))], wide)
+  t.ok('  it is in the link, and a camera turned by hand needs none', fitLink[0] === '#a=fixture&l=neutral&fit=1' && fitLink[1] === true && !/fit/.test(fitLink[2]) && fitLink[3] === '#a=fixture&l=neutral', fitLink.join(' '))
+  const apart = (a, b) => Math.hypot(...a.pos.map((v, k) => v - b.pos[k]), ...a.at.map((v, k) => v - b.at[k]), a.tanY - b.tanY)
+  const hand = await lab.run((V, st) => { const a = 16 / 9, cam = V.camOf(st, a), sel = Object.assign({}, st, { part: 'handle', cam: V.camFor(st, 'handle', a) }), up = V.aim(st, 10, 60, a)
+    return [V.frame(st, 320, 180).camera, V.frame(Object.assign({}, st, { cam }), 320, 180).camera, V.frame(sel, 320, 180).camera, V.frame(Object.assign({}, st, { cam: up }), 320, 180).camera, up] }, wide)
+  t.near('the same view as a camera a hand can turn (camOf) is the same camera', apart(hand[0], hand[1]), 0, 1e-9)
+  t.near('selecting a part need not move the camera (camFor)', apart(hand[0], hand[2]), 0, 1e-9)
+  const above = await spans(Object.assign({}, wide, { view: undefined, fit: false, cam: hand[4] }), 320, 180)
+  t.ok('a camera can be aimed from any side and still fill the picture (aim)', hand[4].yaw === 10 && hand[4].pitch === 60 && Math.abs(Math.max(above[0], above[1]) - 0.9) < 0.02, above.map(v => v.toFixed(3)).join(' '))
 
   // ---- numbers from pictures ----
   const same = await lab.run(V => V.differ({ asset: 'fixture' }, { asset: 'fixture' }, 96))

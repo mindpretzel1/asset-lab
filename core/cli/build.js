@@ -53,7 +53,7 @@ function build() {
     + plugin.page.map(f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
     + '<script>\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
     + '<script type="application/json" id="lab-data">' + data + '</script>\n'
-    + ['core/viewer/view.js', 'core/browser/ui.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
+    + ['core/viewer/view.js', 'core/browser/ui.js', 'core/browser/panels.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
   return read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
     .replace('<!--BODY-->', () => optional('core/browser/body.html').replace('<!--STAGE-->', () => read(plugin.dir + '/' + plugin.stage)) || read(plugin.dir + '/' + plugin.stage))
     .replace('<!--SCRIPTS-->', () => scripts)

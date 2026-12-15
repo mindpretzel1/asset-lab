@@ -58,7 +58,7 @@ async function personPage(link = '', size = { width: 1400, height: 860 }, at = n
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 500)) })
   await page.goto(at ? at + link : address(lab.file, link))
-  await page.waitForFunction(() => typeof LABUI !== 'undefined' && LABUI && document.getElementById('busy').hidden && document.getElementById('facts').textContent !== '', null, { timeout: 120000 })
+  await page.waitForFunction(() => typeof LABUI !== 'undefined' && LABUI && LABUI.ready(), null, { timeout: 120000 })
   return { page, errors }
 }
 const closePage = async () => { if (open) await open.close() }

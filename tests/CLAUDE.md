@@ -26,8 +26,11 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   pictures, the scale figure, and the two checks that look at pictures.
 - `assets.test.js`: every asset in the library passes every check, and every
   choice of every setting still builds.
-- `page.test.js`: the page with its controls, driven as a person would: the
-  tree, turning and picking, settings, the tabs, comparing, saving, links.
+- `page.test.js`: the page with its controls, driven as a person would:
+  how it opens, the library, parts in their groups, turning and picking,
+  lights and views by button and by key, settings and poses, the three
+  ways of comparing, the info tab, saving, links, what it remembers, the
+  two window sizes, and that every colour of the interface is a grey.
 - `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
   fetching the latest version (against git repos of its own), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
