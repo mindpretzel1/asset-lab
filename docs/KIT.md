@@ -478,6 +478,17 @@ More that an asset may declare:
                  blade's pitch): the game needs a shape for each. `node lab.js check` builds the asset at both
                  ends of each setting and fails if turning the parts does not give the same shape, or if a
                  number setting is neither a move nor named as rebuilt.
+For a person looking at it in the app (nothing here changes what is built):
+  name: 'B-17G'  what it is called on its card, where its folder's name will not do
+  groups: { 'Outside': ['fuselage', 'wings'], 'Inside': [...] }   its parts in a few plain groups, for an asset
+                 with too many to list flat. A part not named falls under 'Other'.
+  panels: { Pose: ['gear', 'flaps'], Guns: ['topTurn'] }   which of its settings pose it and which point its
+                 guns; the rest are its look.
+  labels: { pitch: 'Blade pitch' }   what a setting is called, where its name read as words ('bombDoors' reads
+                 'Bomb doors') will not do.
+  presets: { 'In flight': { parked: false, gear: 0 } }   poses that get a button: the settings of the Pose and
+                 Guns panels as that pose has them (what is not named is at its default).
+`layoutFor()` below reads the three and says what is wrong with them.
 A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
 a part of its own (two things that are built alike but move apart).
 

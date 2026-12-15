@@ -56,6 +56,17 @@
 //                  blade's pitch): the game needs a shape for each. `node lab.js check` builds the asset at both
 //                  ends of each setting and fails if turning the parts does not give the same shape, or if a
 //                  number setting is neither a move nor named as rebuilt.
+// For a person looking at it in the app (nothing here changes what is built):
+//   name: 'B-17G'  what it is called on its card, where its folder's name will not do
+//   groups: { 'Outside': ['fuselage', 'wings'], 'Inside': [...] }   its parts in a few plain groups, for an asset
+//                  with too many to list flat. A part not named falls under 'Other'.
+//   panels: { Pose: ['gear', 'flaps'], Guns: ['topTurn'] }   which of its settings pose it and which point its
+//                  guns; the rest are its look.
+//   labels: { pitch: 'Blade pitch' }   what a setting is called, where its name read as words ('bombDoors' reads
+//                  'Bomb doors') will not do.
+//   presets: { 'In flight': { parked: false, gear: 0 } }   poses that get a button: the settings of the Pose and
+//                  Guns panels as that pose has them (what is not named is at its default).
+// `layoutFor()` below reads the three and says what is wrong with them.
 // A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
 // a part of its own (two things that are built alike but move apart).
 
@@ -96,9 +107,46 @@ function makeRegistry() {
     far(id, build) { need(id).far = build },
     finish(id, build) { need(id).finish = build },
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
+    // How an asset is laid out for a person: { name, groups: [{ name, parts }], panels: [{ name, settings }],
+    // labels: { setting: words }, presets: [{ name, set }] }. Every part is in exactly one group and every setting in exactly one panel
+    // ('Look' first, for what no panel names). Throws, saying what, if a group, panel or preset names a part or
+    // a setting the asset does not have, or names one twice.
+    layoutFor(id) {
+      const a = assets[id], parts = Object.keys(a.parts), settings = settingsOf(id).map(s => s.name).filter(n => n !== 'seed')
+      const sorted = (what, given, have, rest) => {
+        const seen = new Set(), out = []
+        for (const [name, list] of Object.entries(given || {})) {
+          for (const x of list) {
+            if (!have.includes(x)) throw new Error(id + ': ' + what + ' "' + name + '" names "' + x + '", which it does not have')
+            if (seen.has(x)) throw new Error(id + ': "' + x + '" is in two ' + what + 's')
+            seen.add(x)
+          }
+          out.push({ name, [what === 'group' ? 'parts' : 'settings']: list.slice() })
+        }
+        const left = have.filter(x => !seen.has(x))
+        return { out, left, rest }
+      }
+      const g = sorted('group', a.groups, parts), p = sorted('panel', a.panels, settings)
+      // parts no group names: all of them when there are no groups (one flat list), else under 'Other'
+      const groups = g.left.length ? g.out.concat({ name: g.out.length ? 'Other' : '', parts: g.left }) : g.out
+      const panels = [{ name: 'Look', settings: p.left }].concat(p.out).filter(x => x.settings.length)
+      // a pose is made of the settings that pose it: those of every panel but Look
+      const posing = p.out.flatMap(x => x.settings)
+      const presets = Object.entries(a.presets || {}).map(([name, set]) => {
+        for (const k of Object.keys(set)) if (!posing.includes(k)) throw new Error(id + ': preset "' + name + '" sets "' + k + '", which is not a setting of a panel that poses it')
+        resolve(id, set)
+        return { name, set: Object.assign({}, set) }
+      })
+      // 'bombDoors' reads 'Bomb doors'
+      const words = n => { const w = n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase(); return w[0].toUpperCase() + w.slice(1) }
+      for (const k of Object.keys(a.labels || {})) if (!settings.includes(k)) throw new Error(id + ': a label names "' + k + '", which is not one of its settings')
+      const labels = Object.fromEntries(settings.map(n => [n, (a.labels && a.labels[n]) || words(n)]))
+      return { name: a.name || words(id.replace(/-/g, ' ')), groups, panels, labels, presets }
+    },
     settings: settingsOf,
     resolve,
-    // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear),
+    // -> { shape, from (for each part of the shape, the declared part that made it: 'left flap' comes from 'flaps'),
+    //      values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear),
     //      eye (if it has one), hooks (its places for a game to hang things from; none: []), moves (its moves as
     //      listed for the settings given, or null), drop (how far it was moved down onto the floor: hooks and
     //      moves are given where the shape is) }
@@ -108,11 +156,11 @@ function makeRegistry() {
       if (far && !a.far) throw new Error(id + ' has no far version')
       // its far version is its own parts, asked for coarsely
       if (far && a.far === 'detail') return this.build(id, Object.assign({}, given, { detail: 'far' }))
-      const r = resolve(id, given), plain = r.plain, built = a.layout ? Object.assign({}, a.layout, r.built) : r.built, parts = {}
+      const r = resolve(id, given), plain = r.plain, built = a.layout ? Object.assign({}, a.layout, r.built) : r.built, parts = {}, from = {}
       if (!far) for (const [name, f] of Object.entries(a.parts)) {
         const s = f(built)
-        if (s instanceof Shape) parts[name] = s.named(name)
-        else if (s && typeof s === 'object' && Object.keys(s).length && Object.values(s).every(v => v instanceof Shape)) for (const [k, v] of Object.entries(s)) parts[k] = v.named(k)
+        if (s instanceof Shape) { parts[name] = s.named(name); from[name] = name }
+        else if (s && typeof s === 'object' && Object.keys(s).length && Object.values(s).every(v => v instanceof Shape)) for (const [k, v] of Object.entries(s)) { parts[k] = v.named(k); from[k] = name }
         else throw new Error(id + '/' + name + ' did not return a Shape, or shapes by name')
       }
       let shape = far ? a.far(built) : a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
@@ -127,7 +175,7 @@ function makeRegistry() {
       const right = eye && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = eye && v3cross(ahead, right), eyes = {}
       if (eye) for (const [name, g] of Object.entries(a.eyes || {}))
         eyes[name] = { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov || null, near: g.near || null }
-      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: [...(a.finish ? a.finish(built) : []), ...(a.wear ? a.wear(built) : [])],
+      return { shape, from, values: plain, light: a.light ? a.light(built) : null, wear: [...(a.finish ? a.finish(built) : []), ...(a.wear ? a.wear(built) : [])],
         eye: eye ? { at: eye.at, ahead, eyes } : null, sits: a.sits ? a.sits(built) : null, hooks, moves, drop }
     },
   }

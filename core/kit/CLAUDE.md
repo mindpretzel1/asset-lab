@@ -37,7 +37,10 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `materials.js` says where the strokes of block capitals fall, for
   markings on a surface that is not flat.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
-  `makeRegistry()`, `runSource()`. An asset may say that it does not stand
+  `makeRegistry()`, `runSource()`. `layoutFor()` reads how an asset is
+  laid out for a person in the app (`name`, `groups` of parts, `panels`
+  of settings, `labels`, `presets` that are its poses) and says what is
+  wrong with it. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
   top of the file lists everything an asset may declare: `far()` for its
   far version (or a setting named `detail` with a `far` choice, when every

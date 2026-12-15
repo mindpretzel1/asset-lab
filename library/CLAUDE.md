@@ -32,6 +32,13 @@ The oil drum is the example to copy.
   points to the metre); `node lab.js overlay <asset>` lays the model over
   it. The B-17G has one.
 
+An asset with many parts or settings says how the app lays them out, in
+its asset file: `groups` (its parts in a few plain groups), `panels` (which
+settings pose it and which point its guns; the rest are its look), `labels`
+(a setting's name in plain words) and `presets` (the poses that get a
+button). `library/b17g/asset.js` is the one to copy. Nothing in them
+changes what is built.
+
 An asset folder has no notes file of its own: its asset file and reference
 describe it.
 

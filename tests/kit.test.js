@@ -325,6 +325,29 @@ module.exports = async t => {
     const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/doors', () => ({ 'left door': K.box({ size: [1, 1, 1], at: [-1, 0, 0] }), 'right door': K.box({ size: [1, 1, 1], at: [1, 0, 0] }) }))
     return r.build('a').shape.parts().sort().join() === 'left door,right door'
   })())
+  // ---- how an asset is laid out for a person ----
+  const laidOut = more => {
+    const r = K.makeRegistry()
+    r.asset('a-thing', Object.assign({ settings: { paint: { default: 'red', options: { red: 1, green: 2 }, note: '' }, gearDown: { default: 1, min: 0, max: 1, note: '' }, aim: { default: 0, min: -9, max: 9, note: '' } } }, more))
+    r.part('a-thing/body', () => K.box({ size: [1, 1, 1] })); r.part('a-thing/doors', () => ({ 'left door': K.box({ size: [1, 1, 1], at: [-2, 0, 0] }), 'right door': K.box({ size: [1, 1, 1], at: [2, 0, 0] }) })); r.part('a-thing/gun', () => K.box({ size: [1, 1, 1], at: [0, 2, 0] }))
+    return r
+  }
+  t.ok('what is built says which declared part each piece came from', (() => { const f = laidOut().build('a-thing').from; return f['left door'] === 'doors' && f['right door'] === 'doors' && f.body === 'body' })())
+  t.ok('an asset that says nothing is one flat list of parts, with every setting under Look', (() => {
+    const l = laidOut().layoutFor('a-thing')
+    return l.name === 'A thing' && l.groups.length === 1 && l.groups[0].name === '' && l.groups[0].parts.join() === 'body,doors,gun' && l.panels.length === 1 && l.panels[0].name === 'Look' && l.panels[0].settings.join() === 'paint,gearDown,aim' && l.labels.gearDown === 'Gear down' && l.presets.length === 0
+  })())
+  t.ok('groups, panels, labels and poses are read from the asset', (() => {
+    const l = laidOut({ name: 'The Thing', groups: { Outside: ['body', 'doors'] }, panels: { Pose: ['gearDown'], Guns: ['aim'] }, labels: { aim: 'Gun up' }, presets: { Flying: { gearDown: 0 }, Firing: { gearDown: 0, aim: 9 } } }).layoutFor('a-thing')
+    return l.name === 'The Thing' && l.groups.map(g => g.name + ':' + g.parts.join('+')).join() === 'Outside:body+doors,Other:gun' && l.panels.map(p => p.name + ':' + p.settings.join('+')).join() === 'Look:paint,Pose:gearDown,Guns:aim'
+      && l.labels.aim === 'Gun up' && l.labels.paint === 'Paint' && l.presets.map(p => p.name).join() === 'Flying,Firing' && l.presets[1].set.aim === 9
+  })())
+  t.throws('a group that names a part the asset does not have is an error', () => laidOut({ groups: { Outside: ['body', 'wings'] } }).layoutFor('a-thing'))
+  t.throws('a part in two groups is an error', () => laidOut({ groups: { Outside: ['body'], Inside: ['body'] } }).layoutFor('a-thing'))
+  t.throws('a panel that names a setting the asset does not have is an error', () => laidOut({ panels: { Pose: ['flaps'] } }).layoutFor('a-thing'))
+  t.throws('a pose may only set what poses the asset, not its look', () => laidOut({ panels: { Pose: ['gearDown'] }, presets: { Flying: { paint: 'green' } } }).layoutFor('a-thing'))
+  t.throws('a pose with a value out of range is an error', () => laidOut({ panels: { Pose: ['gearDown'] }, presets: { Flying: { gearDown: 5 } } }).layoutFor('a-thing'))
+  t.throws('a label for a setting the asset does not have is an error', () => laidOut({ labels: { flaps: 'Flaps' } }).layoutFor('a-thing'))
   t.ok('an asset\'s hooks come with what is built, and go down onto the floor with it', (() => {
     const r = K.makeRegistry(); r.asset('a', { settings: { h: { default: 1, min: 0, max: 2, note: '' } }, hooks: ({ h }) => [{ name: 'top', kind: 'lamp', at: [0, 5 + h, 0], on: 'b' }] }); r.part('a/b', ({ h }) => K.box({ size: [1, h, 1], at: [0, 5 + h / 2, 0] }))
     const b = r.build('a', { h: 2 })

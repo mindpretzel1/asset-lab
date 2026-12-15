@@ -8,6 +8,8 @@ module.exports = async t => {
   for (const id of ids) {
     const r = await checks.checkAsset(id, { lab, scene })
     for (const c of r.results) t.ok(id + ': ' + c.check, c.pass, c.summary + c.findings.filter(f => !f.allowed).map(f => '\n      ' + f.text).join(''))
+    // what the app shows of it: every group, panel, label and pose names something the asset has
+    { let err = ''; try { K.REGISTRY.layoutFor(id) } catch (e) { err = e.message } t.ok(id + ' is laid out for a person', !err, err) }
     // every setting's every choice still builds (a choice nobody looks at breaks without anyone noticing)
     for (const [name, s] of Object.entries(K.REGISTRY.assets[id].settings)) {
       const values = s.options ? Object.keys(s.options) : typeof s.default === 'number' ? [s.min, s.max] : [!s.default]
