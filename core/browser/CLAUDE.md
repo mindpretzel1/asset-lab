@@ -1,37 +1,80 @@
 # core/browser: the page
 
-One HTML file that opens with a double click and needs no server.
+One HTML file that opens with a double click and needs no server. It is for
+a person looking at assets and reviewing them: nothing in it edits one.
 
 - `page.html`: the shell. `build()` in `core/cli/build.js` fills it: the
   game's files, the plugin, the lab's scope, every asset's source and
   reference photos as text, the viewer, then the files below.
 - `body.html`: the layout. The game's own canvas is put inside it.
-- `ui.css`: the look.
+- `ui.css`: the look. Every colour in it is a neutral grey, so that nothing
+  round the picture tints how the asset's colours are seen; the page test
+  fails on any other.
 - `app.js`: `LABAPP`, the page's line to the app's server
   (`core/app/server.js`) when it is served by one: running the lab's
   commands, and what the page remembers between visits. Opened as a
   plain file there is no server, and it says so (`on` is false).
-- `ui.js`: the controls, as `LABUI`. Tree, turning the model, the row of
-  lights and views, and the five tabs: settings, source, reference, checks,
-  compare.
+- `ui.js`: the frame, as `LABUI`. The bar, the parts, the picture with
+  its lights and views, turning the model, the keyboard, the library,
+  and the side panel that tabs hang in.
+- `panels.js`: the side panel's tabs: Settings, Compare, Info. Each adds
+  itself with `addTab()`.
 
 The built page is `asset-lab.html` at the root, written by
 `node lab.js build`. It is not committed. The command line builds its own
 copy under `out/` whenever it renders, and opens it with `?cli=1`, which
 turns the controls off.
 
+## How it is laid out
+
+- **The bar**: Library, the asset's name and status, the quality this
+  window draws at, Copy link, and More (save a picture, the contact sheet,
+  the painted skin, the list of keys).
+- **Parts**, down the left: the asset's own groups (`groups` where it
+  declares itself; `layoutFor()` in `core/kit/registry.js` reads them),
+  each folding. A small asset is one flat list.
+- **The picture**, with one row under it: the lights as buttons, the
+  plugin's plain one first, and the views (three-quarter, front, side,
+  top; the rest in a list).
+- **The side panel**: Settings is the asset's own panels (`panels`: Look,
+  then what poses it), its poses as buttons (`presets`) with the sliders
+  folded under "Fine-tune", and how the picture is made. Compare is the
+  three ways of comparing. Info is what the asset is, its checks, how it
+  measures against the real thing, and its code.
+- **The library** lies over the whole window: a card for each asset with
+  a small picture and its status.
+
 ## How the controls work
 
-Everything seen is one `state` object, the same one the command line uses
-(described at the top of `core/viewer/view.js`). A control changes the state
-and the picture is drawn again from it. The state is also the text after `#`
-in the address, so "Copy link" gives a link to exactly this view.
+Everything seen of the asset is one `state` object, the same one the command
+line uses (described at the top of `core/viewer/view.js`). A control changes
+the state and the picture is drawn again from it. The state is also the text
+after `#` in the address, so "Copy link" gives a link to exactly this view,
+and `node lab.js render` given that link draws the same.
 
-- The tree is made from the folders of `library/`; nothing is listed by hand.
-- The settings tab is made from the asset's named settings, plus the seed.
-- The source tab shows the selected part's own file, as it is on disk at
-  build time.
-- The reference and checks tabs measure the model as it is set now.
+What is shown but is not part of a view is kept in `ui` in `ui.js` and is in
+no link: the older version laid over the left of the picture (`split`), a
+photo or drawing beside the model (`beside`), which groups and sections are
+open.
+
+- An asset opens whole, under the plain light, filling the picture
+  (`fit` in the state). With no link in the address the page opens where
+  it was left (`LABAPP` remembers the link); the first time, on the first
+  asset.
+- A click on the model selects the part under it; a part made of several
+  pieces (both flaps) is selected whole. Selecting never moves the
+  camera (`camFor()` in the viewer): "Zoom to it" does.
+- Comparing with the older version draws it first, keeps it as a picture
+  laid over the left of the newer, and a line between them is dragged.
+  Both are drawn by one camera.
+- A drawing of the real thing poses the model as the drawing has it and
+  stands the camera where it was drawn from (`angleOf()` in `panels.js`).
+  A photo cannot say where it was taken from: the model is turned by
+  hand, and the angle is remembered with the photo.
+- "As the game shows it" is the game's own camera (`game` in the state);
+  for an asset with an eye it is the view from that eye.
+- Every key is named in the tooltip of the control it stands for, and
+  `?` lists them all. Keys are ignored while typing.
 
 ## Pitfalls
 
@@ -42,14 +85,22 @@ in the address, so "Copy link" gives a link to exactly this view.
   full one when the slider is let go.
 - A click on the model picks a part; a drag turns it. A drag of less than
   4 points counts as a click.
-- The views from the eye and the game-distance view cannot be turned: those
+- The views from the eye and the game's own view cannot be turned: those
   are the game's cameras. A click still picks.
-- "hide" beside a part in the tree leaves it out of the picture; the state's
+- "Hide" beside a part leaves it out of the picture; the state's
   `hide` holds the list, and so does the link.
+- The library's small pictures are drawn in the model's own canvas, one
+  at a time, and kept in the browser's storage until the asset's source
+  changes. The model is drawn again when the library closes.
 - The quality the window draws at (low, medium, high) is not part of a
   view: it is about the computer, is remembered there, and is never in a
   link. The command line always draws at high.
 - Buttons that run the lab's own commands (`ran()` in `ui.js`) exist only
   when the app's server serves the page.
+- The tabs add themselves when their script runs, so the first picture
+  waits until every script of the page has run.
+- A section of the panel that is costly to fill (the code, the table of
+  measurements) is filled when it is first opened (`sec()` given a
+  function).
 
 Test: `node lab.js test page` drives the page as a person would.

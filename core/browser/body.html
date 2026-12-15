@@ -1,30 +1,47 @@
 <div id="adrift" hidden>The app has stopped behind this window. Close the window and open Asset Lab again.</div>
 <div id="app">
   <header id="bar">
-    <strong>Asset Lab</strong>
-    <span id="title"></span>
+    <button id="open-library" data-key="L" title="All the assets">Library</button>
+    <div id="what"><strong id="name"></strong><span id="status" class="status"></span><span id="about"></span></div>
     <span class="grow"></span>
-    <label id="quality-pick" title="How finely this window draws. Lower is faster on a slower graphics card. Pictures made by the command line are always High.">Quality <select id="quality"></select></label>
-    <button id="copy-link" title="Copy a link to exactly this view">Copy link</button>
-    <button id="save-picture" title="Save this view as a PNG">Save picture</button>
-    <button id="save-sheet" title="Save the labelled contact sheet as a PNG">Save sheet</button>
+    <span class="label" id="quality-label" title="How finely this window draws. Lower is smoother on a laptop's graphics. It changes nothing about the asset, and saved pictures are always made at High.">Quality</span>
+    <span id="quality" class="seg" role="group" aria-labelledby="quality-label"></span>
+    <button id="copy-link" data-key="C" title="Copy a link that opens exactly this view">Copy link</button>
+    <button id="more" aria-haspopup="menu" aria-expanded="false" title="Save a picture, the contact sheet, keyboard shortcuts">More</button>
+    <span id="lead"></span>
   </header>
-  <nav id="tree" aria-label="Assets"></nav>
+  <nav id="parts" aria-label="Parts"></nav>
   <main id="middle">
-    <div id="tools">
-      <label>Light <select id="light"></select></label>
-      <label>View <select id="view-name"></select></label>
-      <span class="group" id="mode" role="group" aria-label="How it is drawn"></span>
-      <label><input type="checkbox" id="film"> Film look</label>
-      <label><input type="checkbox" id="game"> Game distance</label>
-      <label>Figure <select id="man"></select></label>
-      <span class="group" id="show" role="group" aria-label="A selected part"></span>
+    <div id="stage">
+      <figure id="beside" hidden></figure>
+      <div id="view"><!--STAGE-->
+        <canvas id="before" hidden></canvas>
+        <div id="divide" hidden><span id="before-name"></span><span id="after-name">Now</span><i id="divider" role="slider" tabindex="0" aria-label="Where the older version ends" aria-valuemin="0" aria-valuemax="100"></i></div>
+        <div id="pins"></div>
+        <div id="chosen" hidden></div>
+        <div id="hint" hidden></div>
+        <div id="busy" hidden>Working&hellip;</div>
+      </div>
     </div>
-    <div id="view"><!--STAGE--><canvas id="over" hidden></canvas><div id="busy" hidden>painting&hellip;</div><button id="close-over" hidden>Back to the model</button></div>
-    <footer id="facts"></footer>
+    <footer id="tools">
+      <span class="label">Light</span><span id="lights" class="seg" role="group" aria-label="Light"></span>
+      <span class="grow"></span>
+      <span class="label">View</span><span id="views" class="seg" role="group" aria-label="View"></span>
+      <select id="more-views" aria-label="More views" title="Other views"></select>
+    </footer>
   </main>
   <aside id="side">
     <div id="tabs" role="tablist"></div>
     <div id="panel"></div>
   </aside>
 </div>
+<div id="library" class="layer" hidden>
+  <header><strong>Library</strong><span class="grow"></span><button id="close-library" data-key="Esc" title="Back to the asset">Close</button></header>
+  <div id="cards"></div>
+</div>
+<div id="sheet" class="layer" hidden>
+  <header><strong id="sheet-name"></strong><span class="dim">Click the picture to see it full size.</span><span class="grow"></span><button id="save-over">Save picture</button><button id="close-over" data-key="Esc" title="Back to the model">Back to the model</button></header>
+  <div id="sheet-room"><canvas id="over"></canvas></div>
+</div>
+<div id="menu" role="menu" hidden></div>
+<div id="keys" class="layer" hidden></div>
