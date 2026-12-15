@@ -305,7 +305,9 @@ function _moves(settings) {
   const m = _gear.main, t = _gear.tail, bay = _hull.openings.find(o => o.name === 'bomb doors'), way = _hull.openings.find(o => o.name === 'entry door')
   list.push({ name: 'main gear', setting: 'gear', parts: ['main gear'], pivot: [0, m.trunnion[1], -m.trunnion[0]], axis: [1, 0, 0], per: m.swing })
   list.push({ name: 'tail wheel up', setting: 'gear', parts: ['tail wheel strut'], pivot: [0, t.pivot[1], -t.pivot[0]], axis: [1, 0, 0], per: -t.swing })
-  list.push({ name: 'tail wheel castor', setting: 'tailWheelTurn', parts: ['tail wheel'], pivot: t.foot, axis: along([0, t.axle, -t.station], t.foot), per: -1, after: 'tail wheel up' })
+  // the castor's line goes up with the strut: it is given where the strut is with the wheels as built
+  const stowed = p => v3turn(p, { x: -t.swing * (settings.gear - 1) }, [0, t.pivot[1], -t.pivot[0]])
+  list.push({ name: 'tail wheel castor', setting: 'tailWheelTurn', parts: ['tail wheel'], pivot: stowed(t.foot), axis: along(stowed([0, t.axle, -t.station]), stowed(t.foot)), per: -1, after: 'tail wheel up' })
   const flap = _wing.flaps.map(u => _wing.flapHinge(u)), aileron = _wing.ailerons.map(u => _wing.point(u, _wing.aileronHinge(u)))
   list.push({ name: 'right flap', setting: 'flaps', parts: ['right flap'], pivot: flap[0], axis: along(flap[0], flap[1]), per: -1 })
   list.push({ name: 'left flap', setting: 'flaps', parts: ['left flap'], pivot: left(flap[0]), axis: left(along(flap[0], flap[1])), per: 1 })
@@ -324,7 +326,7 @@ function _moves(settings) {
     list.push({ name: swing, setting: g.turn, parts: g.with ? [g.with] : [], pivot: g.pivot, axis: [0, 1, 0], per: g.way })
     list.push({ name: g.name.replace(/ guns?$/, '') + ': rise', setting: g.aim, parts: [g.name], pivot: g.pivot, axis: v3turn([-1, 0, 0], { y: turn }, [0, 0, 0]), per: 1, after: swing })
   }
-  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
+  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number, 'propeller blades ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
   return list
 }
 

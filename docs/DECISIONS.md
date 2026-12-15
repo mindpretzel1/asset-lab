@@ -1007,3 +1007,18 @@ window or the hangar's camera shows, no more):
   Rather than cut the wing there, its skin inside the hull is painted as
   the room's lining, and the floor lies between the two roots. Recorded
   as a deviation.
+
+### 2026-12-15: The B-17G's sheets of metal differ half as much
+
+Asked to look at the aluminium's panel tones, which read as a quilt in
+the close-ups. They did: a sheet could be 0.64 to 1.14 times the metal's
+tone, and from polished to dull. `VARIETY` in `library/b17g/finish.js`
+now scales all of it (tone, polish, the odd replaced sheet, and a
+camouflaged ship's fading), and is 0.5: half the first pass. The mean
+tone and polish are unchanged, so the brightness check reads the same.
+
+A consequence: our own ship's seeds no longer change 1% of her picture,
+since the sheets' tones were most of what her seed chose. That is
+allowed by a named deviation, not by loosening the check: our ship is
+one aircraft, and the ships of the formation still differ by seed in
+finish, code, letter and number.

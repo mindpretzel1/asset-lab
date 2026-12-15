@@ -155,6 +155,10 @@ module.exports = async t => {
   t.ok('  not carried, the turn leaves its part behind, and that is caught', /move: turn > gun/.test(keys(turning([round, Object.assign({}, raise, { after: undefined })]))))
   t.ok('  carried by a move that is not there, it is caught', !turning([round, Object.assign({}, raise, { after: 'spin' })]).pass)
   t.ok('a turn whose two ends are the same place is tried a quarter of the way too', !turning([Object.assign({}, round, { per: -1 }), raise]).pass)
+  // a version of the asset built of fewer parts (one baked for a game): a move may name a part it does not have
+  const coarse = coarser => K.checkMoves(set => ({ shape: turret(set), moves: [round, Object.assign({}, raise, { parts: ['gun', 'sight'] })] }), { id: 'p', moves: {} }, [aimSetting, { name: 'turn', kind: 'number', default: 0, min: -180, max: 180 }], coarser)
+  t.ok('a move that names a part the asset does not build is caught', /move: raise/.test(keys(coarse(false))) && /sight turned .* is not there/.test(coarse(false).findings[0].text), keys(coarse(false)))
+  t.ok('  tried as a coarser version of itself, that part is passed over', coarse(true).pass, keys(coarse(true)))
 
   // ---- a big piece is searched by where its triangles are: the answers must not change ----
   const ballShape = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 48, rings: 24 }).named('ball'), spike = (y0, y1) => rod({ path: [[0, y0, 0], [0, y1, 0]], radius: 0.02, sides: 8 }).named('spike')

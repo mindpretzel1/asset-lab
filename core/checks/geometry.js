@@ -486,9 +486,11 @@ function checkHooks(builds, def) {
    place as built puts it (within MOVE), and no other part may have moved at all. A move that is carried by
    another is tried with both at the end of their travel too: its own turn first, then the one that carries it.
    Every setting but the seed must be accounted for: a move, one of `rebuilt`, or given in `set`.
-   build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them. */
+   build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them.
+   coarser: the asset is tried from settings that build it of fewer parts (a version baked for a game, by `set`):
+   a part a move names that is not built there is passed over. */
 const MOVE = 0.001           // a turned part's corners are within this (1 mm) of the same part built in place
-function checkMoves(build, def, settings) {
+function checkMoves(build, def, settings, coarser = false) {
   const spec = def.moves, set = spec.set || {}, findings = [], add = (key, text) => { if (!findings.some(f => f.key === key)) findings.push({ key, text }) }
   const first = build(set), moves = first.moves || [], byName = Object.fromEntries(moves.map(m => [m.name, m]))
   // every build is compared where the first one stands: an asset that rests on the floor is stood on it anew each time
@@ -500,6 +502,7 @@ function checkMoves(build, def, settings) {
   // a move turns its own parts and the parts of everything it carries
   const carried = m => [...new Set(moves.filter(o => chain(o).includes(m)).flatMap(o => o.parts))]
   const off = (a, b, turn) => {
+    if (!a && coarser) return null
     if (!a || !b) return 'is not there'
     if (a.length !== b.length) return 'is built of other triangles'
     let worst = 0

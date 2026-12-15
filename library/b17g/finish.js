@@ -54,15 +54,18 @@ finish('b17g', settings => {
   const spars = [0.12, 0.26, 0.42, 0.6, 0.8]
   const METAL = 0.47                                                            // how light clean Alclad is
   const JOINT = 0.007                                                           // half the width of a painted joint, m
+  // How much one sheet differs from the next, in tone and in polish: 0 is one sheet all over, 1 the first pass,
+  // which read as a quilt close up. Range 0 to 1.
+  const VARIETY = 0.5
   const sheet = (c, i, j, k, across, along, fu, fv) => {
     // which sheets are bright and which dull is the ship's own: it goes by her seed
     const tone = sheetTone(i, j, k, 1 + c.seed * 7.7), polish = sheetTone(i, j, k, 2 + c.seed * 7.7), warm = sheetTone(i, j, k, 3 + c.seed * 7.7)
     // one sheet in seven is from another batch, or has been replaced: duller and darker than its neighbours
-    const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.14, lit = METAL * (0.8 + 0.34 * tone) * (odd ? 0.8 : 1)
+    const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.14, lit = METAL * (0.97 + 0.34 * VARIETY * (tone - 0.5)) * (odd ? 1 - 0.2 * VARIETY : 1)
     c.col[0] = lit * (1 + 0.03 * (warm - 0.5)); c.col[1] = lit; c.col[2] = lit * (1.015 - 0.03 * (warm - 0.5))
-    c.metal = 1; c.rough = 0.26 + 0.24 * polish + (odd ? 0.2 : 0)
+    c.metal = 1; c.rough = 0.38 + 0.24 * VARIETY * (polish - 0.5) + (odd ? 0.2 * VARIETY : 0)
     // camouflage: olive drab above, grey below, each sheet faded a little differently
-    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 0.85 + 0.4 * tone; c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
+    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 1.05 + 0.4 * VARIETY * (tone - 0.5); c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
     c.high -= 0.7 * bump(fu) * bump(fv)                                         // dished between its supports
     const d = Math.min(across, along)
     if (d < JOINT) { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5; c.high -= 0.4; c.rough = 0.75 }          // the joint
@@ -195,7 +198,7 @@ finish('b17g', settings => {
 
   // ---- propellers: black, the last four inches of each blade yellow ----
   const blades = { kind: 'propeller tips', paint(c) {
-    if (!is(c, 'propeller')) return
+    if (!is(c, 'propeller blades')) return
     const e = engineAt(c)
     if (Math.hypot(c.q[0] - e.x, c.q[1] - e.y) > 3.531 / 2 - 0.102) coat(c, YELLOW, 0.6)
   } }

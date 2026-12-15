@@ -607,6 +607,8 @@ place as built puts it (within MOVE), and no other part may have moved at all. A
 another is tried with both at the end of their travel too: its own turn first, then the one that carries it.
 Every setting but the seed must be accounted for: a move, one of `rebuilt`, or given in `set`.
 build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them.
+coarser: the asset is tried from settings that build it of fewer parts (a version baked for a game, by `set`):
+a part a move names that is not built there is passed over.
 
 ### `checkVersions(build, def, hero, settings)`
 

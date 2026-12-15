@@ -33,10 +33,11 @@ part('b17g/top turret', settings => {
 // bores 28 in apart, 24 in of barrel outside it. The whole ball turns and tips with its guns.
 part('b17g/ball turret', settings => {
   const { hull, detail } = settings, sides = [6, 10, 24][detail], g = settings.guns.find(x => x.name === 'ball turret')
-  const shell = ball({ at: g.pivot, radius: 0.559, sides, rings: Math.max(3, sides / 2), colour: colour(hull.metal), material: 'aluminium' })
+  const [turn, aim] = settings.heading(g, settings)
+  const shell = ball({ at: g.pivot, radius: 0.559, sides, rings: Math.max(3, sides / 2), colour: colour(hull.metal), material: 'aluminium' }).turn({ x: -aim, y: turn }, g.pivot)
+  // from far off, the ball alone: it still turns as its settings say, so that its moves hold at every distance
   if (!detail) return shell
-  const m = mounted(settings, 'ball turret', sides / 2)
-  return join(shell.turn({ x: -m.aim, y: m.turn }, g.pivot), m.guns)
+  return join(shell, mounted(settings, 'ball turret', sides / 2).guns)
 })
 
 // The tail guns: the original "stinger", two guns on one mount through a canvas boot at the very end of the hull.
