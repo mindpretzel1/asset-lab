@@ -28,11 +28,12 @@ async function playPage(o = {}) {
     page, errors, info, shot,
     async put(id, opt = {}) {
       if (!lab) {
-        // the lab's own scope and every asset, then the two plugin files that draw them here
+        // the lab's own scope and every asset, then the two plugin files that draw them here. (The game's page has
+        // its own loader of baked sheets, src/models/baked-model.js, which pack.js uses.)
         await page.addScriptTag({ content: 'const LAB = (function () {\n' + scopeSource() + '})()\n' })
         await page.evaluate(files => { for (const [f, text] of files) LAB.runSource(LAB, text, f) }, assetFolders().flatMap(a => a.files).map(f => [f, read(f)]))
         if (opt.source) await page.evaluate(([text, f]) => LAB.runSource(LAB, text, f), opt.source)
-        for (const f of ['baked-model.js', 'pack.js', 'in-play.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(HERE, f), 'utf8') })
+        for (const f of ['pack.js', 'in-play.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(HERE, f), 'utf8') })
         lab = true
       }
       return page.evaluate(([id, opt]) => LAB_PLAY.put(id, opt), [id, { set: opt.set, skin: opt.skin, painting: opt.painting, guns: opt.guns, eye: opt.eye }])

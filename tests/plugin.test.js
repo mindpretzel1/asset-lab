@@ -12,9 +12,30 @@ module.exports = async t => {
 
   // the game's files are in the page as they are in its checkout
   const html = fs.readFileSync(path.join(ROOT, 'out', 'lab.html'), 'utf8')
-  const changed = P.gameFiles.filter(f => !html.includes(fs.readFileSync(path.join(P.gameDir(), 'src', f), 'utf8')))
+  const changed = P.gameFiles().filter(f => !html.includes(fs.readFileSync(path.join(P.gameDir(), 'src', f), 'utf8')))
   t.ok('every game file is in the page unchanged', changed.length === 0, changed.join(', '))
   for (const seam of Object.values(P.seams)) t.ok(seam + ' is in the page', html.includes(fs.readFileSync(path.join(ROOT, P.dir, seam), 'utf8')))
+
+  // which of the game's files the lab runs is a rule by folder, read from the game's own order
+  const order = P.gameOrder(), rule = names => P.gameFiles.call(Object.assign(Object.create(P), { gameOrder: () => names }))
+  const stale = P.leaves.filter(f => !order.includes(f))
+  t.ok('what the lab leaves out names only files the game still has', stale.length === 0, 'no longer in the game\'s order: ' + stale.join(', '))
+  const more = order.slice(); more.splice(more.indexOf('models/b17.js'), 0, 'models/new-ship.js'); more.push('ui/new-card.js', 'scores/table.js')
+  const got = rule(more)
+  t.ok('a file the game adds to a folder the lab draws with is run, in the game\'s place for it', got.indexOf('models/new-ship.js') === got.indexOf('models/b17.js') - 1 && got.length === P.gameFiles().length + 1, got.length + ' files')
+  t.ok('  one it adds to its screens, or a folder the lab has never drawn with, is not', !got.includes('ui/new-card.js') && !got.includes('scores/table.js'))
+  const without = name => { try { rule(order.filter(f => !f.startsWith(name))); return '' } catch (e) { return e.message } }
+  t.ok('  a folder or a file the lab draws with that is gone stops the build, by name', /no longer lists shaders\//.test(without('shaders/')) && /no longer lists settings\/store\.js/.test(without('settings/store.js')), without('shaders/'))
+  t.ok('  and so does a seam whose file is gone', /no longer lists cinema\/state\.js/.test(without('cinema/state.js')), without('cinema/state.js'))
+  // one copy of everything: the game's files and the plugin's share one scope, where a second function of the same
+  // name would quietly replace the first. (The loader of a bake began in the lab; the game carries it now.)
+  const twice = (() => {
+    const seen = new Map(), dup = new Set()
+    html.slice(0, html.indexOf('const LAB = (function () {')).split('<script>').forEach((text, i) => { for (const m of text.matchAll(/^(?:async )?function\*? *([\w$]+)/gm)) { if (seen.has(m[1])) dup.add(m[1]); seen.set(m[1], i) } })
+    return { dup: [...dup], n: seen.size, has: n => seen.has(n) }
+  })()
+  t.ok('no function is declared twice in the scope the game and the plugin share', twice.dup.length === 0 && twice.n > 100, twice.dup.join(', ') + ' (' + twice.n + ' functions)')
+  t.ok('  the loader of a bake is there, and it is the game\'s own', twice.has('bakedModel') && twice.has('bakedSkin') && P.gameFiles().includes('models/baked-model.js') && !fs.existsSync(path.join(ROOT, P.dir, 'baked-model.js')))
 
   const pic = (state, n = 128) => lab.run((V, state, n) => V.png(V.tile(state, n, n)), state, n)
   const look = state => lab.run((V, state) => V.look(state, 128), state)

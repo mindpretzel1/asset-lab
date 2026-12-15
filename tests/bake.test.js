@@ -1,7 +1,7 @@
 // The bake (plugins/forty-below/bake.js): an asset as data in the game's own baked format. The game's own reader
 // gives back the bytes the lab draws with, the tables say what the asset says, the command keeps its files by their
-// stamp and never writes into the game, and a baked version drawn through the loader the game is given
-// (baked-model.js) is the lab's own picture. Needs the game's checkout and Chromium.
+// stamp and never writes into the game, and a baked version drawn through the game's own loader
+// (game:src/models/baked-model.js) is the lab's own picture. Needs the game's checkout and Chromium.
 const fs = require('fs'), path = require('path'), vm = require('vm')
 const { ROOT, plugin } = require('../core/cli/files')
 
@@ -85,7 +85,7 @@ module.exports = async t => {
   // ---- in the lab's page, through the game's own bakedBytes, srfSheet and mkMesh ----
   // Node and the browser lay the same paint out on the sheet differently (their arithmetic differs in the last
   // place, and that decides which of two equal patches is placed first). So two proofs. The lab's own bytes, put
-  // in the baked format in the page and read by baked-model.js, are the identical picture; and the file Node baked,
+  // in the baked format in the page and read by the game's bakedModel(), are the identical picture; and the file Node baked,
   // read the same way, is that picture to within what another layout of the same paint gives.
   const { labPage } = require('../core/cli/page'), lab = await labPage()
   const got = await lab.run(async (V, state, text) => {

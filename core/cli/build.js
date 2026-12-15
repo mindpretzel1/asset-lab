@@ -11,10 +11,7 @@ const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 
 function gameScripts() {
   const dir = path.join(plugin.gameDir(), 'src')
   if (!plugin.hasGame()) throw new Error('no game checkout at ' + plugin.gameDir() + ': clone mindpretzel1/ball-turret-test beside this repo, or set FORTY_BELOW_DIR')
-  const order = fs.readFileSync(path.join(dir, 'build-order.txt'), 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'))
-  const missing = plugin.gameFiles.filter(f => !order.includes(f))
-  if (missing.length) throw new Error('the game no longer lists ' + missing.join(', ') + ' in src/build-order.txt: update plugins/forty-below/plugin.js')
-  return order.filter(f => plugin.gameFiles.includes(f)).map(f => {
+  return plugin.gameFiles().map(f => {
     const seam = plugin.seams[f] ? '<script>\n' + read(plugin.dir + '/' + plugin.seams[f]) + '</script>\n' : ''
     return seam + "<script>\n'use strict';\n// game: src/" + f + '\n' + fs.readFileSync(path.join(dir, f), 'utf8') + '\n</script>\n'
   }).join('')
@@ -44,7 +41,7 @@ function labData() {
   }
   // the lab's own commit: a review says which version of the asset it was made on
   let lab = 'unknown'; try { lab = git('rev-parse', '--short', 'HEAD').trim() + (git('status', '--porcelain').trim() ? ' with uncommitted changes' : '') } catch (e) { /* not a checkout */ }
-  return { lab: { commit: lab }, game: { commit: plugin.gameCommit(), files: plugin.gameFiles.length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
+  return { lab: { commit: lab }, game: { commit: plugin.gameCommit(), files: plugin.gameFiles().length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
 }
 const optional = f => fs.existsSync(path.join(ROOT, f)) ? read(f) : ''
 // the whole page as text

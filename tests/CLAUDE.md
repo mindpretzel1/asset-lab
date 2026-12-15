@@ -15,7 +15,10 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 - `review.test.js`: a review as data and as text: the eight questions,
   how far a review has got, a damaged file read back sound, and the
   block of text a session is handed, line by line. No browser.
-- `plugin.test.js`: the game's files are in the page unchanged, every light
+- `plugin.test.js`: the game's files are in the page unchanged, the rule
+  that picks them (a new file in a folder the lab draws with is run; one
+  that is gone stops the build), no function declared twice in the scope
+  the game and the plugin share, every light
   draws, the same state gives the identical picture, the hangar's props
   build, and the plugin's notes about the game are still true. It also opens
   the game itself in play, puts a lab asset at the gunner's eye and takes it
@@ -23,8 +26,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 - `bake.test.js`: the bake. The game's own reader gives back the bytes the
   lab draws with, the tables say what the asset says, the command keeps
   its files by their stamp and refuses to write into the game, and a
-  baked version read by `plugins/forty-below/baked-model.js` in the lab's
-  page is the lab's own picture.
+  baked version read by the game's own loader
+  (`game:src/models/baked-model.js`) in the lab's page is the lab's own
+  picture.
 - `render.test.js`: sheets, comparisons, links, picking, pinned spots,
   one linked view from the command line, numbers from pictures, the scale
   figure, and the two checks that look at pictures.

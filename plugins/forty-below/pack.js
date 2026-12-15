@@ -32,7 +32,7 @@ function labSheetBytes(skin) {
   return new Uint8Array(px.buffer, px.byteOffset, px.length)
 }
 // A painted skin as the game's two textures. tex: the colours, set up as the game sets up an aircraft's sheet
-// (bakedSkin() in baked-model.js, which a baked asset goes through too). srf: the kit's second sheet (paintSkin() in
+// (the game's own bakedSkin(), game:src/models/baked-model.js, which a baked asset goes through too). srf: the kit's second sheet (paintSkin() in
 // core/kit/skin.js), whose four numbers a point are laid out as the game's surface sheets are, so the game's own
 // srfSheet() takes it as it is. If either side changes its layout, this is where to convert.
 function labSheet(skin) {
