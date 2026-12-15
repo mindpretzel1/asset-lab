@@ -250,8 +250,9 @@ function checkPoke(ps, meet, allows, floor = 0) {
 /* Real dimensions against the reference. A row of reference.dimensions is
      { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
    with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
+   set: { setting: value }: the row is measured on the asset built with these settings (build: settings => { shape }).
    rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab. */
-function checkDimensions(shape, ref, def) {
+function checkDimensions(shape, ref, def, build) {
   const rows = [], findings = [], usual = def && def.tier === 'hero' ? TOLERANCE_HERO : TOLERANCE
   for (const d of (ref && ref.dimensions) || []) {
     const spec = typeof d.measure === 'string' ? { what: d.measure } : d.measure
@@ -259,7 +260,9 @@ function checkDimensions(shape, ref, def) {
     if (d.like) { if (!EVERYDAY[d.like]) throw new Error('dimension "' + d.name + '": no everyday size "' + d.like + '"'); if (expected === undefined) expected = EVERYDAY[d.like].value; basis = 'everyday: ' + d.like }
     if (d.landmark) { expected = landmark(d.landmark, d.stature); basis = 'figure: ' + d.landmark }
     if (!spec || expected === undefined) { rows.push({ name: d.name, expected, note: 'not measured on the model', pass: true, source: d.source, basis }); continue }
-    const measured = measure(shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? usual : d.tolerance, off = measured / expected - 1
+    // a row may be measured with settings of its own (set: { parked: false }): the asset is built again for it
+    if (d.set && !build) { rows.push({ name: d.name, expected, note: 'measured with settings of its own: see the checks', pass: true, source: d.source, basis }); continue }
+    const measured = measure(d.set ? build(d.set).shape : shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? usual : d.tolerance, off = measured / expected - 1
     const pass = Math.abs(off) <= tolerance + 1e-9
     rows.push({ name: d.name, measured, expected, tolerance, off, pass, source: d.source, basis })
     if (!pass) findings.push({ key: 'size: ' + d.name, text: d.name + ' is ' + measured.toFixed(3) + ' m, the reference says ' + expected.toFixed(3) + ' m (' + (off > 0 ? '+' : '') + (off * 100).toFixed(0) + '%, allowed ' + (tolerance * 100).toFixed(0) + '%)' })
@@ -272,7 +275,7 @@ function checkDimensions(shape, ref, def) {
 }
 
 // Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
-// budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
+// budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }, and `mid` if it has a middle version.
 function checkTriangles(shape, budgets, def, hero) {
   const b = shape.bounds(), largest = Math.max(...b.size), n = shape.triangles
   if (def && def.tier === 'hero') {
@@ -300,10 +303,10 @@ function allowPictures(findings, def, keys) {
   for (const a of allows) if (!findings.some(f => f.key === a)) findings.push({ key: 'stale: ' + a, text: 'allowed but not found: ' + a })
   return findings.filter(f => !f.allowed)
 }
-function checkShape(shape, def, budgets, hero) {
+function checkShape(shape, def, budgets, hero, build) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
-  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
+  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def, build), checkTriangles(shape, budgets, def, hero)]
   const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !PICTURE_KEYS.test(a) && !inPose(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results
@@ -312,16 +315,17 @@ function checkShape(shape, def, budgets, hero) {
 /* The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
    the same space as the full one, so that swapping one for the other moves nothing.
    A hero asset must have one. full, far: the two shapes (far: null if the asset has none). */
-function checkFar(full, far, def, hero) {
-  const isHero = !!def && def.tier === 'hero', mine = isHero && hero && hero[def.id], findings = []
-  if (!far) return _result('far version', isHero ? [{ key: 'far: none', text: 'a hero asset needs a far version: far(\'' + def.id + '\', settings => Shape)' }] : [], 'none (not needed)', [])
+function checkFar(full, far, def, hero, name = 'far') {
+  const isHero = !!def && def.tier === 'hero', mine = isHero && hero && hero[def.id], findings = [], check = name + ' version'
+  if (!far) return _result(check, isHero ? [{ key: 'far: none', text: 'a hero asset needs a far version: far(\'' + def.id + '\', settings => Shape)' }] : [], 'none (not needed)', [])
   const a = full.bounds(), b = far.bounds(), side = Math.max(...a.size)
   let off = 0
   for (let k = 0; k < 3; k++) off = Math.max(off, Math.abs(a.min[k] - b.min[k]), Math.abs(a.max[k] - b.max[k]))
-  if (off > FAR_FIT * side) findings.push({ key: 'far: fit', text: 'its box is ' + _mm(off) + ' off the full version\'s; ' + _mm(FAR_FIT * side) + ' is allowed' })
-  if (mine && far.triangles > mine.far) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles, over the ' + mine.far + ' recorded for it' })
-  if (far.triangles >= full.triangles) findings.push({ key: 'far: triangles', text: far.triangles + ' triangles: no fewer than the full version' })
-  return _result('far version', findings, far.triangles + ' triangles' + (mine ? ' of ' + mine.far : '') + ', its box within ' + _mm(off) + ' of the full version\'s', [])
+  if (off > FAR_FIT * side) findings.push({ key: name + ': fit', text: 'its box is ' + _mm(off) + ' off the full version\'s; ' + _mm(FAR_FIT * side) + ' is allowed' })
+  if (mine && mine[name] === undefined) findings.push({ key: name + ': triangles', text: 'no budget is recorded for its ' + name + ' version' })
+  if (mine && far.triangles > mine[name]) findings.push({ key: name + ': triangles', text: far.triangles + ' triangles, over the ' + mine[name] + ' recorded for it' })
+  if (far.triangles >= full.triangles) findings.push({ key: name + ': triangles', text: far.triangles + ' triangles: no fewer than the full version' })
+  return _result(check, findings, far.triangles + ' triangles' + (mine ? ' of ' + mine[name] : '') + ', its box within ' + _mm(off) + ' of the full version\'s', [])
 }
 
 /* Poses: an asset with moving parts names the positions it must be sound in, as
@@ -381,6 +385,9 @@ function checkSits(shape, pose, def) {
 function checkVersions(build, def, hero) {
   const out = []
   if (def.far || def.tier === 'hero') out.push(checkFar(build({}).shape, def.far ? build({}, { far: true }).shape : null, def, hero))
+  // a version between the two, for an asset seen at every distance: the `mid` choice of a setting named `detail`
+  const detail = def.settings && def.settings.detail
+  if (detail && detail.options && 'mid' in detail.options) out.push(checkFar(build({}).shape, build({ detail: 'mid' }).shape, def, hero, 'mid'))
   if (def.poses) out.push(checkPoses(def.poses.map(p => ({ name: p.name, shape: build(p.set).shape })), def))
   return out
 }

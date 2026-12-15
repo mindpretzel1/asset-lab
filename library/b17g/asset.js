@@ -1,0 +1,250 @@
+// The Boeing B-17G Flying Fortress, block 40-BO: our ship, and every ship of the formation. Natural metal, chin
+// turret, waist windows opposite each other, the original "stinger" tail guns.
+//
+// Coordinates are the aircraft's own. z = 0 is the tip of the nose and the aircraft points along +z, so a place
+// along it is a STATION: metres aft of the nose tip, at z = -station. y = 0 is the middle of the hull's largest
+// circle (the belly is 1.143 m below it). +x is the aircraft's right.
+// Every number is from docs/round-5/SPEC.md, which says how each was got and how far it can be trusted.
+
+const _DEG = Math.PI / 180
+const _HALF_SPAN = 31.633 / 2
+
+// ---- the hull ----
+// Its lines, [station, height]. The shell is a circle between `belly` and `crown`; from the windscreen to the back
+// of the radio room a decking is built on top of it, up to `deck`.
+const _belly = curveThrough([[0, 0.08], [0.18, -0.16], [0.36, -0.36], [0.55, -0.55], [0.73, -0.62], [1.8, -0.95], [2.55, -1.0], [3.65, -1.1], [5.0, -1.143], [12.4, -1.143], [13.5, -1.06], [14.6, -0.97], [15.7, -0.88], [17.9, -0.67], [19.0, -0.58], [21.1, -0.4], [22.1, -0.28]])
+const _crown = curveThrough([[0, 0.08], [0.18, 0.37], [0.36, 0.48], [0.55, 0.59], [0.73, 0.67], [1.09, 0.81], [1.46, 0.9], [2.0, 1.02], [2.74, 1.065], [5.5, 1.143], [7.0, 1.143], [10.2, 1.04], [12.4, 0.946], [14.6, 0.837], [16.8, 0.718], [19.0, 0.55], [21.2, 0.4], [22.1, 0.22]])
+const _deck = curveThrough([[2.78, 1.065], [3.1, 1.3], [3.5, 1.45], [3.65, 1.473], [7.0, 1.473], [8.0, 1.4], [9.1, 1.25], [10.2, 1.04]])
+const _hull = {
+  belly: _belly, crown: _crown,
+  nose: 0.73,                                   // the Plexiglas nose bolts on here
+  end: 22.1,                                    // the last frame, where the tail guns come out
+  decking: [2.78, 10.2],                        // foot of the windscreen to the back of the radio room
+  metal: '#b3b7bb',                             // bare aluminium sheet
+  // the top of the hull at a station: the decking where there is one
+  top: s => s > 2.78 && s < 10.2 ? Math.max(_deck(s), _crown(s)) : _crown(s),
+  middle: s => (_crown(s) + _belly(s)) / 2,     // the middle of the round shell
+  radius: s => (_crown(s) - _belly(s)) / 2,
+  // The frame at a station, as a ring for loft(): its points start at the top and go round toward the right.
+  // shrink: metres inside the skin (a bulkhead, a lining).
+  frame(s, sides, shrink = 0) {
+    const r = this.radius(s) - shrink, mid = this.middle(s)
+    return ovalRing({ at: [0, mid, -s], width: 2 * r, up: this.top(s) - mid - shrink, down: r, sides })
+  },
+  // a point of the skin: degrees round from the top, toward the right
+  skin(s, degrees, off = 0) {
+    const r = this.radius(s) + off, mid = this.middle(s), c = Math.cos(degrees * _DEG)
+    return [r * Math.sin(degrees * _DEG), mid + (c >= 0 ? this.top(s) - mid + off : r) * c, -s]
+  },
+  // Openings in the skin: [from station, to station], and degrees round from the top on the right side. `both`:
+  // the same on the left. glass: it is a pane; otherwise something closes it that moves (a door) or sits in it.
+  // Degrees are whole numbers of the skin's 9 degree faces, and of the middle version's 18 where they can be.
+  openings: [
+    { name: 'windscreen', from: 2.87, to: 3.47, angles: [-36, 36], glass: true },
+    { name: 'cockpit side windows', from: 3.52, to: 4.4, angles: [27, 54], both: true, glass: true },
+    { name: 'left cheek window', from: 1.3, to: 1.9, angles: [-81, -54], glass: true },
+    { name: 'right cheek window', from: 1.9, to: 2.5, angles: [54, 81], glass: true },
+    { name: 'radio room windows', from: 8.7, to: 9.3, angles: [36, 63], both: true, glass: true },
+    { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18], glass: true },
+    { name: 'waist windows', from: 12.8, to: 13.8, angles: [54, 99], both: true, glass: true },
+    { name: 'tail gunner\'s windows', from: 21.2, to: 21.75, angles: [18, 90], both: true, glass: true },
+    { name: 'bomb doors', from: 5.3, to: 7.8, angles: [144, 216] },
+  ],
+  // which opening the face between two stations and two angles lies in, if any
+  opening(from, to, a0, a1) {
+    const s = (from + to) / 2, a = (a0 + a1) / 2
+    return this.openings.find(o => s > o.from && s < o.to && [a, a - 360].some(d => (d > o.angles[0] && d < o.angles[1]) || (o.both && -d > o.angles[0] && -d < o.angles[1])))
+  },
+  // the stations of the bulkheads: the skin has a frame at each, so that a bulkhead meets it all the way round
+  frames: [2.78, 5.23, 7.84, 10.2, 14.3, 20.9],
+  // the stations the far version's skin is lofted through
+  far: [0.73, 1.9, 3.47, 6, 10.2, 13.2, 16.2, 19.2, 22.1],
+  // the stations a skin is lofted through: one every `step`, both ends of every opening, and every bulkhead
+  stations(step, from = this.nose, to = this.end) {
+    const edges = [...new Set([...this.openings.flatMap(o => [o.from, o.to]), ...this.frames])].filter(s => s > from && s < to), list = [from, to, ...edges]
+    for (let s = Math.ceil(from / step) * step; s < to; s += step) if (!list.some(e => Math.abs(e - s) < step * 0.35)) list.push(s)
+    return list.sort((a, b) => a - b)
+  },
+}
+
+// ---- wings, tailplane, fin ----
+// A symmetric aerofoil carried along a span. at(u): where the section u metres along the span has its leading
+// edge, how long its chord is and how thick it is as a share of the chord. back, up: the directions its chord and
+// its thickness run in.
+function _surface({ at, back, up }) {
+  const place = (o, b, h) => v3mad(v3mad(o.le, back, b), up, h)
+  // shares of the chord, closer together toward the leading edge
+  const spread = (to, n) => Array.from({ length: n + 1 }, (v, k) => k === n ? to : to * (1 - Math.cos(k / n * Math.PI / 2)))
+  const half = (o, f) => Math.max(aerofoil(o.thick, f) * o.chord, 0.003)      // a trailing edge is 6 mm thick, not a knife
+  // the roof of the recess a split flap lies in
+  const roof = (o, f) => Math.min(-half(o, f) + 0.06, half(o, f) - 0.008)
+  const turn = (o, hinge, degrees, p) => {
+    const c = Math.cos(degrees * _DEG), s = Math.sin(degrees * _DEG), b = p[0] - hinge[0], h = p[1] - hinge[1]
+    return place(o, hinge[0] + b * c + h * s, hinge[1] - b * s + h * c)
+  }
+  return {
+    at, back, up,
+    // A point of the surface: f is the share of the chord back from the leading edge; side +1 is the `up` face,
+    // -1 the other, 0 the chord itself; off: metres proud of it.
+    point(u, f, side = 0, off = 0) { const o = at(u); return place(o, f * o.chord, side * (half(o, f) + off)) },
+    // The fixed structure's section, as a ring for loft(): from the back over the top, round the leading edge and
+    // back underneath. to: where it stops (a share of the chord), for a section that has a control surface behind
+    // it. cove: the share of the chord at which a split flap is hinged; behind it the underside is recessed.
+    ring(u, { to = 1, points = 10, cove = null } = {}) {
+      const o = at(u), f = cove === null ? spread(to, points) : [...spread(cove, points - 3), cove + 0.004 / o.chord, (cove + 1) / 2, 1]
+      const upper = f.map(x => place(o, x * o.chord, half(o, x))).reverse()
+      const lower = f.slice(1).map(x => place(o, x * o.chord, cove !== null && x > cove ? roof(o, x) : -half(o, x)))
+      return upper.concat(lower)
+    },
+    // A control surface cut from it (aileron, elevator, rudder): from its hinge line at `from` to the trailing
+    // edge, with a round nose about the hinge. turned: degrees, trailing edge toward `-up`.
+    hinged(u, { from, points = 4, turned = 0 }) {
+      const o = at(u), hinge = [from * o.chord, 0], r = half(o, from), f = Array.from({ length: points + 1 }, (v, k) => from + (1 - from) * k / points)
+      const upper = f.map(x => [x * o.chord, half(o, x)]).reverse(), lower = f.map(x => [x * o.chord, -half(o, x)])
+      const nose = [60, 90, 120].map(a => [hinge[0] - r * Math.sin(a * _DEG) * 0.999, r * Math.cos(a * _DEG)])
+      return upper.concat(nose, lower).map(p => turn(o, hinge, turned, p))
+    },
+    // A split flap: a plate that is the underside of the section behind `from`, hinged at its front edge.
+    flap(u, { from, turned = 0 }) {
+      const o = at(u), f = [from, (from + 1) / 2, 1], thick = [0.045, 0.026, 0.006]
+      const under = f.map(x => [x * o.chord, -Math.max(half(o, x), 0.014)]), hinge = under[0]
+      const over = f.map((x, k) => [x * o.chord + (k ? 0 : 0.006), Math.min(under[k][1] + thick[k], roof(o, x) - 0.004)])
+      return over.concat(under.slice().reverse()).map(p => turn(o, hinge, turned, p))
+    },
+  }
+}
+// Rounds a surface's tip: over the last `length` of the span the chord closes, most of it from the front.
+const _tipped = (span, length, at) => u => {
+  const o = at(Math.min(u, span)), t = Math.max(0, (u - (span - length)) / length), chord = o.chord * Math.sqrt(1 - 0.96 * t * t)
+  return { le: v3add(at(u).le, [0, 0, -(o.chord - chord) * 0.6]), chord, thick: o.thick }
+}
+
+const _wing = _surface({
+  // root chord 228 in on the centre line, tip chord 107 in; leading edge swept 8.25 degrees; dihedral 4.5
+  at: _tipped(_HALF_SPAN, 1.0, u => ({ le: [u, -0.47 + u * Math.tan(4.5 * _DEG), -(4.365 + u * Math.tan(8.25 * _DEG))], chord: 5.791 - (5.791 - 2.718) * u / _HALF_SPAN, thick: 0.18 - 0.08 * u / _HALF_SPAN })),
+  // incidence 3.5 degrees: the chord runs back and a little down
+  back: [0, -Math.sin(3.5 * _DEG), -Math.cos(3.5 * _DEG)], up: [0, Math.cos(3.5 * _DEG), -Math.sin(3.5 * _DEG)],
+})
+Object.assign(_wing, {
+  span: _HALF_SPAN,
+  root: 0.75,                                   // where the wing's skin starts, inside the hull
+  flaps: [1.2, 8.58],                           // split flaps, from the hull's side: 24 ft 5 in each
+  flapChord: 0.874,
+  ailerons: [8.92, 14.76],                      // 229.87 in each
+  // the aileron's hinge line: 72.7% of the chord at its inboard end, 78.6% at its outboard end
+  aileronHinge: u => 0.727 + (0.786 - 0.727) * (u - 8.92) / (14.76 - 8.92),
+})
+
+const _tailplane = _surface({
+  // 43 ft span, 125 in chord on the centre line, about 60 in at the tip; no dihedral, set at 0 degrees
+  at: _tipped(6.553, 0.6, u => ({ le: [u, 0.46, -(16.25 + u * 1.5 / 6.553)], chord: 3.175 - (3.175 - 1.52) * u / 6.553, thick: 0.11 })),
+  back: [0, 0, -1], up: [0, 1, 0],
+})
+Object.assign(_tailplane, {
+  span: 6.553,
+  root: 0.25,
+  elevators: [0.5, 6.2],
+  // the elevators' hinge line is square to the aircraft, at station 18.4
+  elevatorHinge: u => (18.4 - (16.25 + u * 1.5 / 6.553)) / (3.175 - (3.175 - 1.52) * u / 6.553),
+})
+
+// The fin's outline, [height, station]: its leading edge, the rudder's hinge line and the trailing edge.
+const _finFront = curveThrough([[0.5, 15.9], [1.5, 16.15], [1.97, 16.3], [2.36, 16.79], [3.07, 17.34], [3.8, 17.68], [4.28, 17.9], [4.55, 18.2], [4.66, 18.5], [4.7, 18.8]])
+const _finBack = curveThrough([[0.92, 20.57], [3.62, 20.04], [4.26, 19.8], [4.53, 19.43], [4.66, 19.15], [4.7, 18.9]])
+const _fin = _surface({
+  at: u => ({ le: [0, u, -_finFront(u)], chord: _finBack(u) - _finFront(u), thick: 0.09 }),
+  back: [0, 0, -1], up: [1, 0, 0],
+})
+Object.assign(_fin, {
+  foot: 0.45, top: 4.7,
+  rudder: [0.95, 4.3],
+  rudderHinge: u => (19.07 + (19.5 - 19.07) * (u - 0.92) / (4.22 - 0.92) - _finFront(u)) / (_finBack(u) - _finFront(u)),
+  // the dorsal fin's top edge, [station, height], from where it leaves the hull to where it meets the fin
+  dorsal: curveThrough([[10.8, 1.0], [11.3, 1.106], [13.5, 1.4], [15.7, 1.73], [16.24, 1.97]]),
+})
+
+// ---- engines ----
+// Four Wright R-1820-97 Cyclones, numbered from the left. x: the thrust line from the centre line; y: its height;
+// disc: the station of the propeller's plane.
+const _engines = [-6.539, -3.039, 3.039, 6.539].map((x, k) => ({ number: k + 1, x, inboard: Math.abs(x) < 4, y: Math.abs(x) < 4 ? -0.2 : 0.07, disc: Math.abs(x) < 4 ? 2.77 : 3.28 }))
+
+// ---- landing gear and stance ----
+const _gear = {
+  angle: 7.25,                                  // how far tail down the hull stands on its wheels, degrees
+  ground: -2.79,                                // the lowest point of the main tyres, hull level
+  track: 6.439,
+  main: { station: 5.75, radius: 0.711, width: 0.48, leg: 2.95, trunnion: [6.34, -0.45], swing: 60 },   // leg: its distance from the centre line; swing: degrees it turns forward to retract
+  tail: { station: 16.3, radius: 0.33, pivot: [15.95, -0.55], swing: 75 },
+}
+// the tail wheel's axle is where the ground is when the hull is tail down by that angle
+_gear.tail.axle = _gear.ground + (_gear.tail.station - _gear.main.station) * Math.tan(_gear.angle * _DEG) + _gear.tail.radius
+
+// One .50 calibre M2 gun as it shows outside: the pierced jacket and the barrel's end. at: where it leaves its
+// mount; aim: the way it points; out: metres of it that show.
+function _fifty({ at, aim, out = 0.6, sides = 8 }) {
+  const d = v3norm(aim), steel = colour('#3a3b3e'), jacket = Math.min(out - 0.02, 0.62)
+  return join(
+    rod({ path: [at, v3mad(at, d, jacket)], radius: 0.024, sides, colour: steel, material: 'parkerized' }),
+    rod({ path: [v3mad(at, d, jacket - 0.02), v3mad(at, d, out)], radius: 0.0125, sides, colour: steel, material: 'parkerized' }),
+  )
+}
+
+asset('b17g', {
+  about: 'the B-17G Flying Fortress: our ship and the formation\'s',
+  status: 'draft',
+  tier: 'hero',
+  rests: false,
+  skin: { size: 2048, mid: 1024, far: 256 },
+  settings: {
+    detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
+    parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },
+    gear: { default: 1, min: 0, max: 1, note: 'landing gear: 1 down, 0 up in its nacelles' },
+    flaps: { default: 0, min: 0, max: 45, unit: 'degrees', note: 'wing flaps: 0 up, 45 full' },
+    ailerons: { default: 0, min: -12, max: 12, unit: 'degrees', note: 'the wheel turned right: right aileron up, left one down' },
+    elevators: { default: 0, min: -14, max: 23, unit: 'degrees', note: 'the column pulled back: elevators up (23); pushed: down (14)' },
+    rudder: { default: 0, min: -22, max: 22, unit: 'degrees', note: 'right pedal: the rudder\'s trailing edge to the right' },
+    bombDoors: { default: 0, min: 0, max: 80, unit: 'degrees', note: 'bomb bay doors: 0 shut, 80 hanging open' },
+    chinTurn: { default: 0, min: -86, max: 86, unit: 'degrees', note: 'chin turret: to the right of dead ahead' },
+    chinAim: { default: 0, min: -46, max: 26, unit: 'degrees', note: 'chin turret guns: above level' },
+    topTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'top turret: to the right of dead ahead' },
+    topAim: { default: 10, min: 0, max: 85, unit: 'degrees', note: 'top turret guns: above level' },
+    ballTurn: { default: 180, min: -180, max: 180, unit: 'degrees', note: 'ball turret: to the right of dead ahead. Stowed, its guns point aft' },
+    ballAim: { default: 0, min: -90, max: 0, unit: 'degrees', note: 'ball turret guns: 0 level, -90 straight down' },
+    tailTurn: { default: 0, min: -15, max: 15, unit: 'degrees', note: 'tail guns: to the aircraft\'s right of dead astern' },
+    tailAim: { default: 0, min: -15, max: 15, unit: 'degrees', note: 'tail guns: above level' },
+    pitch: { default: 24, min: 20, max: 80, unit: 'degrees', note: 'propeller blades, at three quarters of their length: 20 fine, 80 coarse' },
+    feathered: { default: 'none', options: { none: 0, 'number 1': 1, 'number 2': 2, 'number 3': 3, 'number 4': 4 }, note: 'an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left' },
+    propTurn: { default: 0, min: 0, max: 120, unit: 'degrees', note: 'how far round the propellers stand' },
+  },
+  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty },
+  poses: [
+    { name: 'in flight', set: { parked: false, gear: 0 } },
+    { name: 'landing', set: { parked: false, flaps: 45, elevators: 23, ailerons: 12, rudder: 22 } },
+    { name: 'bombs away', set: { parked: false, gear: 0, bombDoors: 80, ballAim: -90, elevators: -14, ailerons: -12, rudder: -22 } },
+    { name: 'guns to the right', set: { parked: false, gear: 0, chinTurn: 86, chinAim: -46, topTurn: 90, topAim: 0, ballTurn: 90, ballAim: -45, tailTurn: 15, tailAim: 15 } },
+    { name: 'guns to the left', set: { parked: false, gear: 0, chinTurn: -86, chinAim: 26, topTurn: -135, topAim: 85, ballTurn: -90, tailTurn: -15, tailAim: -15 } },
+  ],
+  // Tail down, it turns about the point where its main wheels touch the ground.
+  assemble: (parts, { parked, gear, landing }) => {
+    const whole = join(Object.values(parts))
+    return parked && gear === 1 ? whole.turn({ x: -landing.angle }, [0, landing.ground, -landing.main.station]) : whole
+  },
+  wear: () => [
+    grime({ amount: 0.25, floor: -99 }),
+    dust({ amount: 0.15 }),
+  ],
+  // The close view the picture checks use: the nose from off its left bow, from where a man would stand.
+  closeup: { at: [0, 0.2, -2.2], yaw: -38, pitch: 3, dist: 8.5 },
+  // Whole-aircraft pictures are taken in the open: no camera inside the hangar is far enough off to hold her.
+  sheet: [
+    { label: 'from the left, level', cam: { yaw: -90, pitch: 2, zoom: 1.65 }, light: 'neutral', set: { parked: false } },
+    { label: 'from above', cam: { yaw: 0, pitch: 89, zoom: 1.2 }, light: 'neutral', set: { parked: false } },
+    { label: 'from the front', cam: { yaw: 0, pitch: 2, zoom: 1.2 }, light: 'neutral', set: { parked: false } },
+    { label: 'three-quarter, in the sun, wheels up', view: 'three-quarter', light: 'altitude-sun', set: { parked: false, gear: 0 } },
+    { label: 'the nose, in the hangar', view: 'close-up' },
+    { label: 'wireframe', view: 'three-quarter', mode: 'wire' },
+    { label: 'the middle version', view: 'three-quarter', light: 'neutral', set: { detail: 'mid' } },
+    { label: 'the far version', view: 'three-quarter', light: 'neutral', far: true },
+    { label: 'the hangar menu', game: true },
+  ],
+})

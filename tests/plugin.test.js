@@ -78,6 +78,14 @@ module.exports = async t => {
   const alone = await pic({ asset: 'fixture', game: true }, 160), moved = await pic({ asset: 'fixture', game: true, set: { height: 0.6 } }, 160)
   t.ok('the asset shows at game distance', alone !== moved)
   t.note('the hangar floor clutter is ' + cat.facts.clutterTriangles + ' triangles; the asset stands ' + spot.distance.toFixed(1) + ' m from the menu camera')
+  // an aircraft: it stands where the game's bomber stands, and is seen from inside the hangar
+  const stand = await lab.run(V => { const l = LAB_HOST.lights.find(l => l.id === 'hangar-lamp'); return [l.place(30), l.place(1)] })
+  t.ok('anything wider than a truck stands at the ship\'s stand', stand[0].at[0] === 0 && stand[0].at[2] < -20 && stand[1].at[0] !== 0, JSON.stringify(stand))
+  const outside = { pos: [60, 30, 80], at: [0, 2, -10], tanY: 0.2 }
+  const seen = await lab.run((V, cam) => [LAB_HOST.indoors('hangar-lamp', 30, cam, 0), LAB_HOST.indoors('hangar-lamp', 1, cam, 0), LAB_HOST.indoors('neutral', 30, cam, 0)], outside)
+  const share = k => (seen[0].pos[k] - outside.at[k]) / (outside.pos[k] - outside.at[k])
+  t.ok('a camera outside the hangar is brought in along its line of sight, with a wider lens', seen[0].pos[1] < 12 && Math.abs(share(0) - share(1)) < 1e-9 && Math.abs(share(0) - share(2)) < 1e-9 && Math.abs(seen[0].tanY * share(0) - outside.tanY) < 1e-9, JSON.stringify(seen[0]))
+  t.ok('  a prop\'s camera and the open air are left alone', seen[1].tanY === 0.2 && seen[2].tanY === 0.2 && seen[1].pos[0] === 60)
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
 
   // ---- the game itself, in play: its own page, a lab asset drawn at the gunner's eye ----

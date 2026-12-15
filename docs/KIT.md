@@ -113,6 +113,44 @@ A rod or strap along a path of points (handles, wire, pipes, rope, hoops).
 radius: a number, or [start, end]. section: [width, thickness] makes a flat strap instead of a round rod, lying
 with its width along `across`. bends: how many times to round the path's corners. closed: the path is a loop.
 
+### `loft({ rings, closed = true, ends = 'flat', faces, sharp = [], sharpRings = [], inside = false, facing, colour = _PLAIN, material = 'paint' })`
+
+A skin through rings of points: a hull through its frames, a wing through its ribs, a cowling, a fairing.
+rings: [[p, p, ...], ...], every ring the same number of points in the same order round. Each ring is joined to
+the next by faces. closed: a ring is a loop (default); false for a strip (a door, a flat panel), which then
+faces the way `facing` says.
+ends: 'flat' closes the first and the last ring with a flat face (default), 'open' leaves them; or one for each
+end: ['open', 'flat'].
+faces: (i, j, middle) => what the face from ring i to ring i + 1, between points j and j + 1, is to be:
+false leaves it out (a window opening, a wheel well), { colour, material } makes it of something else (a pane).
+sharp: points round the ring where the skin has a crease (a wing's trailing edge, the corner of a flat-sided
+cabin); sharpRings: rings at which it has one. Elsewhere it is smooth. inside: true turns the faces inward (a lining).
+
+### `ovalRing({ at = [0, 0, 0], width, up, down = up, power = 2, sides = 24, angles })`
+
+A ring for loft(): an oval in the plane square to z (a hull's frame), standing at `at`.
+width: side to side. up, down: how far it reaches above and below `at` (an egg if they differ).
+power: 2 is an ellipse; more makes it squarer (a slab-sided cabin is about 5).
+angles: where its points are, in degrees from the top, going round toward +x; or sides: that many, evenly.
+
+### `aerofoil(thick, x)`
+
+Half the thickness of a symmetric aerofoil (the NACA four-figure family: 0018 is thick 0.18) at a place along
+its chord, both as shares of the chord. x: 0 at the leading edge, 1 at the trailing edge, where it closes.
+
+### `aerofoilRing({ chord, thick, from = 0, to = 1, points = 12 })`
+
+The outline of a slice of such an aerofoil, for a wing's rib or for a control surface cut out of it:
+[[back, up], ...] in metres, `back` measured from the leading edge. It runs from the back of the slice forward
+over the top, round the front and back underneath: 2 * points + 1 of them if it starts at the leading edge.
+chord: of the whole aerofoil. from, to: the slice, as shares of the chord. A slice that does not start at the
+leading edge (an aileron, a rudder) gets a round nose there, about its hinge line.
+
+### `curveThrough(points)`
+
+A smooth line through points: [[x, y], ...] with x rising -> a function of x. It passes through every point,
+never overshoots between two of them, and is level beyond the ends. For a hull's width along its length.
+
 ### `ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour = _PLAIN, material = 'paint' })`
 
 A ball, or with radii [x, y, z] an egg.
@@ -342,11 +380,13 @@ crevice, a joint, the gap under a part) or further off (under or behind somethin
 No direction of light is in it: it says only where light of any kind has trouble getting to.
 -> (p, n) => 0 (open) .. 1 (shut in)
 
-### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {})`
+### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {})`
 
 Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
 seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
 part of which that eye sees is painted at `unseen` of the fineness of the rest.
+fine: { part: share } spends it by part: a part named here is painted that many times as finely as one that is
+not (2: twice as fine each way; 0.5: half). For an asset too big to be seen whole and close at once.
 -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), surface, scale } }
 pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
 surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
@@ -355,8 +395,8 @@ it is, how much of it is metal.
 
 ### `paintAsset(def, built, { lens = null, size, from = null } = {})`
 
-An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
-or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
+An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen, fine } (see
+paintSkin), or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
 plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
 from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
 -> { shape, skin } (skin: null if the asset has none)
@@ -374,13 +414,19 @@ More that an asset may declare:
   tier: 'hero'   the player sees it close all the time. Its dimensions are held to 5%, it has a triangle budget
                  of its own, and it must have a far version: a small shape that fills the same space, drawn
                  when it is too far off for its detail to show.
+                 An asset seen at every distance (an aircraft) may also have a version between the two: the
+                 `mid` choice of a setting it names `detail`, held to a budget of its own. If `detail` has a
+                 `far` choice too, that is its far version and it needs no far(): every level is then the same
+                 parts, asked for more or less finely.
   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
+                 { size, mid: 1024, far: 256 }: the sheet of each coarser choice of `detail`
                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
+                 { size, fine: { part: 2 } }: that part is painted twice as finely as the rest
   layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
-                 openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
-                 beside the settings. They are not settings: nobody turns them, and a setting of the same
-                 name wins.
+                 openings), and lines they share (a hull's belly as a function of the station). Handed to
+                 every part and to `assemble`, `wear`, `eye`, `sits` and the far version, beside the
+                 settings. They are not settings: nobody turns them, and a setting of the same name wins.
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -472,17 +518,18 @@ The asset stands on the floor and would not tip: its middle is over what it stan
 
 Nothing goes in one side of another piece and out the other, and no two pieces share a face.
 
-### `checkDimensions(shape, ref, def)`
+### `checkDimensions(shape, ref, def, build)`
 
 Real dimensions against the reference. A row of reference.dimensions is
   { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
 with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
+set: { setting: value }: the row is measured on the asset built with these settings (build: settings => { shape }).
 rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab.
 
 ### `checkTriangles(shape, budgets, def, hero)`
 
 Triangles against the budget for an asset of this size (the budgets are the game plugin's). A hero asset has a
-budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }.
+budget of its own, by name: hero: { <asset>: { triangles, far, sheet } }, and `mid` if it has a middle version.
 
 ### `PICTURE_KEYS`
 
@@ -495,7 +542,7 @@ pose only, '<pose>: <key>', likewise by checkPoses. What the picture checks find
 
 findings of a picture check, with those the asset's reference allows marked, and stale allowances added
 
-### `checkFar(full, far, def, hero)`
+### `checkFar(full, far, def, hero, name = 'far')`
 
 The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
 the same space as the full one, so that swapping one for the other moves nothing.

@@ -229,6 +229,32 @@ module.exports = async t => {
     t.near('one that does not rest is left where it was built', b.shape.bounds().min[1], -0.5, 1e-9)
     t.ok('an asset without an eye has none', K.buildAsset('oil-drum').eye === null)
   }
+  // loft: a skin through rings
+  {
+    const rings = [0, 1, 2].map(z => K.ovalRing({ at: [0, 1, z], width: 2, up: 1, sides: 12 })), hull = K.loft({ rings })
+    const outward = shape => { const N = K.shapeNormals(shape); let wrong = 0; shape.tris.forEach((t, i) => { const c = [0, 1, 2].map(k => (t.p[0][k] + t.p[1][k] + t.p[2][k]) / 3); if (Math.abs(c[2] - 1) < 0.99 && N[i][0][0] * c[0] + N[i][0][1] * (c[1] - 1) < 0) wrong++ }); return wrong }
+    t.ok('a loft through three rings of twelve is 48 faces and two flat ends', hull.triangles === 72 && hull.bounds().size.every(v => Math.abs(v - 2) < 1e-9), hull.triangles + '')
+    t.ok('its faces look outward; a lining looks inward', outward(hull) === 0 && outward(K.loft({ rings, inside: true })) === 48)
+    const holed = K.loft({ rings, ends: 'open', faces: (i, j) => i === 0 && j === 3 ? false : i === 1 && j === 3 ? { material: 'glass' } : true })
+    t.ok('a face can be left out or made of glass', holed.triangles === 46 && holed.tris.filter(q => q.mat === 'glass').length === 2)
+    t.ok('rings of different lengths are refused', (() => { try { K.loft({ rings: [rings[0], rings[1].slice(1)] }); return false } catch (e) { return /same number/.test(e.message) } })())
+    const egg = K.ovalRing({ width: 2, up: 1, down: 0.5, power: 2, angles: [0, 90, 180, 270] })
+    t.ok('an oval ring starts at the top and goes round toward +x', egg.map(p => p.map(v => +v.toFixed(6)).join()).join(' ') === '0,1,0 1,0,0 0,-0.5,0 -1,0,0')
+    const rib = K.aerofoilRing({ chord: 2, thick: 0.18, points: 8 }), thickest = Math.max(...rib.map(p => p[1])) * 2
+    t.ok('an aerofoil ring is as thick as it says, closes at the trailing edge and runs round the leading edge', Math.abs(thickest / 2 - 0.18) < 0.004 && rib.length === 17 && rib[0][0] === 2 && Math.abs(rib[0][1]) < 1e-3 && rib[8][0] === 0, thickest.toFixed(3))
+    const flap = K.aerofoilRing({ chord: 2, thick: 0.18, from: 0.75, points: 3 })
+    t.ok('a slice of one from 75% back has a round nose about its hinge line', flap.length === 11 && Math.min(...flap.map(p => p[0])) < 1.5 && Math.min(...flap.map(p => p[0])) > 1.4)
+    const line = K.curveThrough([[0, 0], [1, 1], [2, 1], [3, 0]])
+    t.ok('a curve through points passes through them, does not overshoot, and is level beyond the ends', line(1) === 1 && line(2) === 1 && line(1.5) <= 1 + 1e-12 && line(-5) === 0 && line(9) === 0 && line(0.5) > 0.4 && line(0.5) < 0.7)
+  }
+  // a sheet spent by part: the part named finer gets more of it
+  {
+    const two = K.join(K.box({ size: [0.1, 0.1, 0.1], at: [-0.2, 0.05, 0] }).named('near'), K.box({ size: [0.1, 0.1, 0.1], at: [0.2, 0.05, 0] }).named('far'))
+    const share = (skin, shape, part) => shape.tris.filter(q => q.part === part).reduce((n, q) => n + Math.abs((q.uv[1][0] - q.uv[0][0]) * (q.uv[2][1] - q.uv[0][1]) - (q.uv[2][0] - q.uv[0][0]) * (q.uv[1][1] - q.uv[0][1])) / 2, 0)
+    const even = K.paintSkin(two, [], { size: 128 }), spent = K.paintSkin(two, [], { size: 128, fine: { near: 2 } })
+    const ratio = r => share(r.skin, r.shape, 'near') / share(r.skin, r.shape, 'far')
+    t.ok('two like parts share a sheet evenly; one painted twice as finely gets four times the sheet', Math.abs(ratio(even) - 1) < 0.15 && Math.abs(ratio(spent) - 4) < 0.6, ratio(even).toFixed(2) + ' and ' + ratio(spent).toFixed(2))
+  }
   // the second sheet: how each point leans, how rough it is, how much of it is metal
   {
     const plate = K.box({ size: [0.2, 0.01, 0.2], at: [0, 0.005, 0], material: 'steel' })
@@ -276,10 +302,17 @@ module.exports = async t => {
   t.ok('paintAsset paints as the asset asks', (() => {
     const def = { skin: { size: 128, unseen: 0.4 } }, built = { shape: two, wear: [], values: { seed: 1 }, eye: ahead }
     return K.paintAsset(def, built, { lens }).skin.scale > K.paintAsset(def, built).skin.scale && K.paintAsset({ skin: false }, built).skin === null && K.paintAsset({ skin: 64 }, built).skin.size === 64 && K.paintAsset(def, built, { size: 32 }).skin.size === 32
+      // a sheet sized by the level of detail it was built at
+      && K.paintAsset({ skin: { size: 128, far: 32 } }, Object.assign({}, built, { values: { seed: 1, detail: 'far' } })).skin.size === 32
   })())
   t.ok('an asset can have a far version', (() => {
     const r = K.makeRegistry(); r.asset('a', { settings: { w: { default: 1, min: 0, max: 2, note: '' } } }); r.part('a/b', ({ w }) => K.box({ size: [w, 1, 1] }).refine(0.3)); r.far('a', ({ w }) => K.box({ size: [w, 1, 1] }))
     return r.build('a', { w: 2 }, { far: true }).shape.triangles === 12 && r.build('a', { w: 2 }).shape.triangles > 12 && r.build('a', { w: 2 }, { far: true }).shape.bounds().size[0] === 2
+  })())
+  t.ok('a detail setting with a far choice is the far version, from the same parts', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { detail: { default: 'hero', options: { hero: 2, far: 0 }, note: '' } } }); r.part('a/b', ({ detail }) => K.box({ size: [1, 1, 1] }).refine(detail ? 0.3 : 9))
+    const far = r.build('a', {}, { far: true })
+    return far.shape.triangles === 12 && far.values.detail === 'far' && r.build('a').shape.triangles > 12
   })())
   t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
   }

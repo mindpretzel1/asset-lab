@@ -211,7 +211,7 @@ const LABUI = (() => {
   function reference(a) {
     const r = a && K.REGISTRY.assets[a.id].reference
     if (!r) return [el('p', { class: 'dim' }, a ? 'This asset has no reference yet.' : 'The hangar\'s own prop has no reference. Pick the library asset it is compared with to see one.')]
-    const dir = dirOf(a.id) + '/reference/', rows = K.checkDimensions(V.subject(V.fill(state)).shape, r).rows
+    const dir = dirOf(a.id) + '/reference/', rows = K.checkDimensions(V.subject(V.fill(state)).shape, r, null, set => K.buildAsset(a.id, Object.assign({}, state.set, set))).rows
     const list = (title, items) => items && items.length ? [el('h3', {}, title), el('ul', { class: 'plain' }, items.map(i => el('li', {}, i)))] : []
     return [
       el('h3', {}, 'Dimensions (metres)'),
@@ -234,7 +234,7 @@ const LABUI = (() => {
   // the checks that need no picture, on the model as it is set now
   function checks(a) {
     if (!a) return [el('p', { class: 'dim' }, 'The checks are for library assets.')]
-    const def = K.REGISTRY.assets[a.id], results = K.checkShape(V.subject(V.fill(state)).shape, def, K.BUDGETS, K.HERO_BUDGETS)
+    const def = K.REGISTRY.assets[a.id], results = K.checkShape(V.subject(V.fill(state)).shape, def, K.BUDGETS, K.HERO_BUDGETS, set => K.buildAsset(a.id, Object.assign({}, state.set, set)))
     if (a.eye) results.push(K.checkEye(V.eyeReport(Object.assign({}, state, { view: 'eye', cam: null })), def, a.eyes.map(n => ({ name: n, eye: def.eyes[n], report: V.eyeReport(Object.assign({}, state, { view: 'eye-' + n, cam: null, quick: true })) })), K.PLAY_BUDGET))
     return [
       el('h3', {}, 'Checks, on this seed and these settings'),

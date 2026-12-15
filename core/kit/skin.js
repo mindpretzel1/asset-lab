@@ -168,12 +168,14 @@ function _shadeField(tris) {
 /* Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
    seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
    part of which that eye sees is painted at `unseen` of the fineness of the rest.
+   fine: { part: share } spends it by part: a part named here is painted that many times as finely as one that is
+   not (2: twice as fine each way; 0.5: half). For an asset too big to be seen whole and close at once.
    -> { shape: the shape with a place on the sheet for every corner, skin: { size, pixels (RGBA, 0..255), surface, scale } }
    pixels are colours as a screen shows them (sRGB). Marks keep their own colour: they point at the white corner.
    surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
    is flat, 127 to a slope of one; a face that rises to the right or downward on the sheet is below 128), how rough
    it is, how much of it is metal. */
-function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null } = {}) {
+function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {}) {
   const index = [], tris = []
   shape.tris.forEach((t, i) => { if (!t.mark) { index.push(i); tris.push(t) } })
   let fine = null
@@ -182,6 +184,7 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     fine = new Float32Array(tris.length).fill(seen.unseen)
     for (const skip of [null, t => t.mat === 'glass']) for (const i of seenFrom({ tris }, seen.from, seen.lens, { width: 640, skip }).tri) if (i >= 0) fine[i] = 1
   }
+  if (byPart) { if (!fine) fine = new Float32Array(tris.length).fill(1); tris.forEach((t, i) => { if (byPart[t.part] !== undefined) fine[i] *= byPart[t.part] }) }
   const piece = _pieceIds(tris, true), { charts, scale } = _unwrap(tris, piece, size, fine)
   // ---- every point of the sheet that lies on the model: which triangle, and where on it ----
   const N = size * size, tri = new Int32Array(N).fill(-1), PX = new Float32Array(tris.length * 6)
@@ -351,8 +354,8 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
   return { shape: new Shape(out), skin: { size, pixels, surface, scale, charts: charts.length, pieces: pieceInfo.length, covered: count / N } }
 }
 
-/* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen } (see paintSkin),
-   or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
+/* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen, fine } (see
+   paintSkin), or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
    plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
    from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
    -> { shape, skin } (skin: null if the asset has none) */
@@ -360,5 +363,7 @@ function paintAsset(def, built, { lens = null, size, from = null } = {}) {
   if (def.skin === false) return { shape: built.shape, skin: null }
   const ask = typeof def.skin === 'object' ? def.skin : { size: def.skin }
   const seen = ask.unseen && built.eye && lens ? { from: from || built.eye, lens, unseen: ask.unseen } : null
-  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || ask.size, seen })
+  // a coarser choice of `detail` may have a smaller sheet of its own
+  const level = built.values.detail && ask[built.values.detail]
+  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || level || ask.size, seen, fine: ask.fine || null })
 }

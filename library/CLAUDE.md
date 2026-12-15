@@ -21,7 +21,11 @@ The oil drum is the example to copy.
   asset is held to:
   dimensions with sources, period photos, a checklist answered from the
   contact sheet, deviations made on purpose, and what was not confirmed.
-- The photos, beside it. They stay in the lab and never ship.
+- The photos, beside it. They stay in the lab and never ship. A drawing
+  of the real thing to scale can be registered there too (`drawings`:
+  which way each view looks, where the asset's origin falls in it, its
+  points to the metre); `node lab.js overlay <asset>` lays the model over
+  it. The B-17G has one.
 
 An asset folder has no notes file of its own: its asset file and reference
 describe it.
@@ -67,6 +71,15 @@ describe it.
   interior's `composition` picks between the ball as built and combat views
   drawn for one eye each. Name every other composition as a pose, so that
   it is checked too, and record every difference as a deviation.
+- `lathe()` closes a profile that does not start or end on the axis with a
+  flat end. A ring (a cowling, a tyre's bead) needs `open: true` and a
+  profile that returns to its first point, or its mouth is a disc.
+- A plate round a shaft cannot be a sheet: the shaft shows on both sides
+  of it. Draw the plate into the shaft's own outline (the B-17G's engine
+  and its baffle are one turned shape).
+- A bulkhead in a skin stands half a millimetre inside it, at a station
+  the skin has a frame at, with its rim cut back: touching, not crossing,
+  and not in the skin's plane.
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
 

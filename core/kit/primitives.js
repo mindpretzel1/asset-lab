@@ -142,6 +142,86 @@ function rod({ path, radius = 0.005, sides = 8, section, across, bends = 0, clos
   return new Shape(out)
 }
 
+// A skin through rings of points: a hull through its frames, a wing through its ribs, a cowling, a fairing.
+// rings: [[p, p, ...], ...], every ring the same number of points in the same order round. Each ring is joined to
+// the next by faces. closed: a ring is a loop (default); false for a strip (a door, a flat panel), which then
+// faces the way `facing` says.
+// ends: 'flat' closes the first and the last ring with a flat face (default), 'open' leaves them; or one for each
+// end: ['open', 'flat'].
+// faces: (i, j, middle) => what the face from ring i to ring i + 1, between points j and j + 1, is to be:
+// false leaves it out (a window opening, a wheel well), { colour, material } makes it of something else (a pane).
+// sharp: points round the ring where the skin has a crease (a wing's trailing edge, the corner of a flat-sided
+// cabin); sharpRings: rings at which it has one. Elsewhere it is smooth. inside: true turns the faces inward (a lining).
+function loft({ rings, closed = true, ends = 'flat', faces, sharp = [], sharpRings = [], inside = false, facing, colour = _PLAIN, material = 'paint' }) {
+  const n = rings.length, m = rings[0].length, out = []
+  for (const r of rings) if (r.length !== m) throw new Error('loft: every ring needs the same number of points (' + m + ' and ' + r.length + ')')
+  const mids = rings.map(r => v3scale(r.reduce((a, p) => v3add(a, p), [0, 0, 0]), 1 / m))
+  // a smoothing group for every patch between creases
+  const jOf = [], iOf = []
+  for (let j = 0, g = 0; j < m; j++) { if (sharp.includes(j)) g++; jOf.push(g) }
+  for (let i = 0, g = 0; i < n; i++) { if (sharpRings.includes(i)) g++; iOf.push(g) }
+  const patches = new Map(), group = (i, j) => { const k = iOf[i] + ':' + (closed && jOf[j] === jOf[m - 1] && !sharp.includes(0) ? jOf[0] : jOf[j]); if (!patches.has(k)) patches.set(k, _smoothGroup()); return patches.get(k) }
+  const last = closed ? m : m - 1
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < last; j++) {
+    const a = rings[i][j], b = rings[i][(j + 1) % m], c = rings[i + 1][(j + 1) % m], d = rings[i + 1][j], middle = v3scale(v3add(v3add(a, b), v3add(c, d)), 0.25)
+    const is = faces ? faces(i, j, middle) : true
+    if (is === false) continue
+    const axis = v3mid(mids[i], mids[i + 1]), want = closed ? q => v3scale(v3sub(q, axis), inside ? -1 : 1) : facing ? v3scale(facing, inside ? -1 : 1) : null
+    _quad(a, b, c, d, (is && is.colour) || colour, (is && is.material) || material, group(i, j), out, want)
+  }
+  const end = k => Array.isArray(ends) ? ends[k] : ends
+  if (closed) for (const [k, i, o] of [[0, 0, v3sub(mids[0], mids[1])], [1, n - 1, v3sub(mids[n - 1], mids[n - 2])]]) {
+    if (end(k) !== 'flat') continue
+    const sg = _smoothGroup(), want = v3scale(o, inside ? -1 : 1)
+    for (let j = 0; j < m; j++) _tri(mids[i], rings[i][j], rings[i][(j + 1) % m], colour, material, sg, out, want)
+  }
+  return new Shape(out)
+}
+// A ring for loft(): an oval in the plane square to z (a hull's frame), standing at `at`.
+// width: side to side. up, down: how far it reaches above and below `at` (an egg if they differ).
+// power: 2 is an ellipse; more makes it squarer (a slab-sided cabin is about 5).
+// angles: where its points are, in degrees from the top, going round toward +x; or sides: that many, evenly.
+function ovalRing({ at = [0, 0, 0], width, up, down = up, power = 2, sides = 24, angles }) {
+  const list = angles || Array.from({ length: sides }, (v, j) => j / sides * 360), e = 2 / power
+  return list.map(deg => {
+    const s = Math.sin(deg * DEG), c = Math.cos(deg * DEG)
+    return [at[0] + width / 2 * Math.sign(s) * Math.pow(Math.abs(s), e), at[1] + (c >= 0 ? up : down) * Math.sign(c) * Math.pow(Math.abs(c), e), at[2]]
+  })
+}
+// Half the thickness of a symmetric aerofoil (the NACA four-figure family: 0018 is thick 0.18) at a place along
+// its chord, both as shares of the chord. x: 0 at the leading edge, 1 at the trailing edge, where it closes.
+function aerofoil(thick, x) {
+  return 5 * thick * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x * x * x * x)
+}
+// The outline of a slice of such an aerofoil, for a wing's rib or for a control surface cut out of it:
+// [[back, up], ...] in metres, `back` measured from the leading edge. It runs from the back of the slice forward
+// over the top, round the front and back underneath: 2 * points + 1 of them if it starts at the leading edge.
+// chord: of the whole aerofoil. from, to: the slice, as shares of the chord. A slice that does not start at the
+// leading edge (an aileron, a rudder) gets a round nose there, about its hinge line.
+function aerofoilRing({ chord, thick, from = 0, to = 1, points = 12 }) {
+  const top = [], nose = []
+  // closer together toward the leading edge, where it turns fastest
+  for (let k = 0; k <= points; k++) { const x = k === points ? to : from + (to - from) * (from > 0 ? k / points : 1 - Math.cos(k / points * Math.PI / 2)); top.push([x * chord, aerofoil(thick, x) * chord]) }
+  if (from > 0) { const r = top[0][1]; for (const a of [60, 90, 120]) nose.push([from * chord - r * Math.sin(a * DEG) * 0.999, r * Math.cos(a * DEG)]) }
+  const upper = top.slice(from > 0 ? 0 : 1).reverse(), lower = top.slice(from > 0 ? 0 : 1).map(p => [p[0], -p[1]])
+  return upper.concat(from > 0 ? nose : [[0, 0]], lower)
+}
+// A smooth line through points: [[x, y], ...] with x rising -> a function of x. It passes through every point,
+// never overshoots between two of them, and is level beyond the ends. For a hull's width along its length.
+function curveThrough(points) {
+  const n = points.length, h = [], d = [], m = new Array(n).fill(0)
+  for (let k = 0; k < n - 1; k++) { h.push(points[k + 1][0] - points[k][0]); d.push((points[k + 1][1] - points[k][1]) / h[k]) }
+  for (let k = 1; k < n - 1; k++) if (d[k - 1] * d[k] > 0) { const w1 = 2 * h[k] + h[k - 1], w2 = h[k] + 2 * h[k - 1]; m[k] = (w1 + w2) / (w1 / d[k - 1] + w2 / d[k]) }
+  if (n > 1) { m[0] = d[0]; m[n - 1] = d[n - 2] }
+  return x => {
+    if (x <= points[0][0]) return points[0][1]
+    if (x >= points[n - 1][0]) return points[n - 1][1]
+    let k = 0; while (x > points[k + 1][0]) k++
+    const t = (x - points[k][0]) / h[k], t2 = t * t, t3 = t2 * t
+    return (2 * t3 - 3 * t2 + 1) * points[k][1] + (t3 - 2 * t2 + t) * h[k] * m[k] + (-2 * t3 + 3 * t2) * points[k + 1][1] + (t3 - t2) * h[k] * m[k + 1]
+  }
+}
+
 // A ball, or with radii [x, y, z] an egg.
 function ball({ at = [0, 0, 0], radius = 0.05, radii, sides = 12, rings = 6, colour = _PLAIN, material = 'paint' }) {
   const r = radii || [radius, radius, radius], out = [], smooth = _smoothGroup()

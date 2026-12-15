@@ -12,7 +12,9 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `join()`, and `shapeNormals()`, which makes the soft normals.
 - `primitives.js`: `lathe()`, `box()`, `rod()`, `ball()`, `disc()`, `dome()`, `pierced()`
   (part of a hollow ball, with openings), and `rounded()` for paths. Bevels
-  are built into `lathe()` and `box()`.
+  are built into `lathe()` and `box()`. For hulls and wings: `loft()` (a
+  skin through rings of points, with faces left out or glazed), its rings
+  `ovalRing()` and `aerofoilRing()`, `aerofoil()` and `curveThrough()`.
 - `deform.js`: `refine()`, `dent()`, `warp()`, `trim()`, as methods of a Shape.
 - `surface.js`: `grime()`, `rust()`, `mottle()` (soft washes of colour) and
   `marks()` (small crisp patches laid on the surface).
@@ -34,7 +36,8 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
   top of the file lists everything an asset may declare: `far()` for its
-  far version, `tier`, `poses`, `skin`, `layout` (measurements that
+  far version (or a setting named `detail` with a `far` choice, when every
+  level of detail comes from the same parts, as the B-17G's do), `tier`, `poses`, `skin`, `layout` (measurements that
   several parts share), `eyes` (other places to look from, by name, each a
   composition of the same asset for some moment of its use) and `sits` (where a man's joints are when he uses it).
 

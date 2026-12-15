@@ -11,6 +11,10 @@ figure, camera). The same state always gives the identical picture, and
   close-ups (an upper edge, and by the floor) and one is the painted skin
   laid flat.
 - `compare()`: two subjects under one camera, with a difference image.
+- `overlay()`: the asset's flat outline, in red, over each drawing of the
+  real thing that its reference registers (`drawings`): no perspective,
+  as a drawing has none. It shows at once what is too long, too high or
+  in the wrong place.
 - `tile()`: one picture. `frame()` draws it into the renderer's canvas.
 - Some views are from inside the asset, for one that declares an `eye`:
   `eye` is the game's own camera in play, standing at that eye (its lens and
@@ -24,6 +28,12 @@ figure, camera). The same state always gives the identical picture, and
 - `hide` in a state leaves parts out, to see behind a wall. An asset can
   name its own sheet tiles (`sheet`, where it declares itself).
 - `far: true` in a state shows the asset's far version.
+- A camera stands far enough back to fit the whole subject, and `zoom`
+  shortens that, but never to inside the subject's own bounding sphere. A
+  close-up of a part of something large (an aircraft's nose) gives `dist`
+  instead: metres from what it looks at. `camera()` does both.
+- A host may have walls: `cameraFor()` hands every camera to the host's
+  `indoors()`, which may bring it inside them.
 - `look()` and `differ()`: numbers read from pictures, for the checks.
 - `eyeReport()`: what the asset's eye sees, in numbers, through the game's
   lens (the work is done by `eyeReport()` in `core/checks/eye.js`).

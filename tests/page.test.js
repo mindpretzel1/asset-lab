@@ -16,12 +16,14 @@ module.exports = async t => {
   t.ok('a link restores asset, part, light, film, mode, figure, camera and settings', s.asset === 'enamel-mug' && s.part === 'handle' && s.show === 'alone' && s.light === 'neutral' && s.film === false && s.mode === 'flat' && s.man === 'standing' && s.cam.yaw === 120 && s.set.wear === 0.8 && s.set.seed === 4, JSON.stringify(s))
   t.ok('the address still says the same', await page.evaluate(() => location.hash) === link, await page.evaluate(() => location.hash))
   t.ok('the controls show it', await page.$eval('#light', e => e.value) === 'neutral' && !(await page.$eval('#film', e => e.checked)) && await page.$eval('#view-name', e => e.value) === 'free' && await page.$eval('#mode .on', e => e.dataset.mode) === 'flat')
-  t.ok('a link to something that does not exist opens the first asset', await page.evaluate(() => { location.hash = '#a=no-such-thing'; return new Promise(r => setTimeout(() => r(LABUI.state().asset), 300)) }) === 'enamel-mug')
+  // the first asset is the first in the alphabet, whichever that is
+  const first = await page.evaluate(() => LAB.REGISTRY.list()[0])
+  t.ok('a link to something that does not exist opens the first asset', await page.evaluate(() => { location.hash = '#a=no-such-thing'; return new Promise(r => setTimeout(() => r(LABUI.state().asset), 300)) }) === first)
   await settled()
 
   // ---- the tree comes from the folders ----
   const names = await tree()
-  t.ok('the tree lists the library and the hangar\'s own props', ['folding-chair', 'hurricane-lamp', 'oil-drum', 'wooden-crate', 'hangar-drum', 'hangar-chair'].every(n => names.includes(n)) && names.includes('*enamel-mug'), names.join(' '))
+  t.ok('the tree lists the library and the hangar\'s own props', ['folding-chair', 'hurricane-lamp', 'oil-drum', 'wooden-crate', 'hangar-drum', 'hangar-chair'].every(n => names.includes(n)) && names.includes('*' + first), names.join(' '))
   await page.click('#tree button:has-text("oil-drum")'); await settled()
   s = await state()
   t.ok('a click on a folder shows the assembly', s.asset === 'oil-drum' && s.part === null && (await tree()).join().includes('*oil-drum,body,bungs'), (await tree()).join())

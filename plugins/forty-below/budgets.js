@@ -15,4 +15,7 @@ const BUDGETS = [
 const HERO_BUDGETS = {
   'turret-interior': { triangles: 60000, far: 1500, sheet: 4096 },
   'twin-fifties': { triangles: 40000, far: 800, sheet: 2048 },
+  // The bomber is seen at every distance: the hero in the hangar and the cinematics, `mid` for each ship of the
+  // formation (ten or more on screen), `far` for one a long way off. docs/round-5 says how they were set.
+  b17g: { triangles: 150000, mid: 9000, far: 1500, sheet: 4096 },
 }

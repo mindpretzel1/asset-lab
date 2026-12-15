@@ -14,7 +14,7 @@ function geometry(K, id) {
   const def = K.REGISTRY.assets[id]
   let first = null
   for (const seed of SEEDS) {
-    const results = K.checkShape(K.buildAsset(id, { seed }).shape, def, K.BUDGETS, K.HERO_BUDGETS)
+    const results = K.checkShape(K.buildAsset(id, { seed }).shape, def, K.BUDGETS, K.HERO_BUDGETS, set => K.buildAsset(id, Object.assign({ seed }, set)))
     if (!first) { first = results; continue }
     for (const r of results) if (!r.pass) {
       const mine = first.find(f => f.check === r.check)

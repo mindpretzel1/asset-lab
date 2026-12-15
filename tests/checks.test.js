@@ -58,6 +58,11 @@ module.exports = async t => {
   t.ok('a tighter tolerance can be asked for', !result(drum.scale([1, 1.05, 1]), ref([{ name: 'height', measure: 'height', value: 0.876, tolerance: 0.02, source: 1 }]), 'dimensions').pass)
   t.ok('a dimension can be set against the scale figure', result(box({ size: [0.4, 0.43, 0.4], base: [0, 0, 0] }), ref([{ name: 'seat', measure: 'height', landmark: 'seat', source: 1 }]), 'dimensions').pass)
   t.ok('no measured dimension at all is a failure', !result(drum, ref([{ name: 'wall', value: 0.001, source: 1 }]), 'dimensions').pass)
+  // a row measured with settings of its own: the shape is built again for it
+  const tall = { reference: { dimensions: [{ name: 'height, extended', measure: 'height', value: 1.76, set: { extended: true }, source: 1 }] } }
+  const built = checkShape(drum, tall, K.BUDGETS, undefined, set => ({ shape: drum.scale([1, set.extended ? 2 : 1, 1]) })).find(r => r.check === 'dimensions')
+  t.ok('a dimension can be measured with settings of its own', built.pass, built.summary)
+  t.ok('  and without a way to build it, it is only listed', !checkShape(drum, tall, K.BUDGETS).find(r => r.check === 'dimensions').pass)
   t.throws('an unknown everyday size is refused', () => result(drum, ref([{ name: 'h', measure: 'height', like: 'unicorn' }]), 'dimensions'))
 
   // ---- triangles ----
@@ -165,5 +170,14 @@ module.exports = async t => {
     t.ok('a seeds finding the reference allows is not a problem; one it does not allow is', found[0].allowed === true && bad.some(f => f.key === 'seeds: 2 3') && !bad.some(f => f.key === 'seeds: 1 3'))
     t.ok('an allowance for a seeds finding that was not found is stale', bad.some(f => f.key === 'stale: seeds: 1 2'))
     t.ok('an allowance for another picture check is left to that check', !bad.some(f => f.key.includes('dark')))
+  }
+  // a middle version: the `mid` choice of a setting named `detail`, held to its own budget
+  {
+    const full = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 24, rings: 12 }), mid = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 12, rings: 6 }), small = K.box({ size: [1, 1, 1], at: [0, 0.5, 0] })
+    const def = { id: 'thing', tier: 'hero', far: () => small, settings: { detail: { default: 'full', options: { full: 2, mid: 1 } } } }
+    const build = (set, o) => ({ shape: o && o.far ? small : set.detail === 'mid' ? mid : full })
+    const ok = K.checkVersions(build, def, { thing: { triangles: 1000, mid: 200, far: 20, sheet: 1024 } }), over = K.checkVersions(build, def, { thing: { triangles: 1000, mid: 100, far: 20, sheet: 1024 } })
+    t.ok('an asset with a mid choice of `detail` has its middle version checked', ok.some(r => r.check === 'mid version' && r.pass) && ok.some(r => r.check === 'far version' && r.pass), ok.map(r => r.check + ' ' + r.pass).join(', '))
+    t.ok('  and held to its own budget', over.some(r => r.check === 'mid version' && !r.pass && r.findings[0].key === 'mid: triangles'))
   }
 }

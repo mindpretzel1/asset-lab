@@ -606,3 +606,70 @@ are parked as they are.
 The skin's grids of boxes are now sized to the shape, for assets tens of
 metres long. Nothing changes for one under seven metres.
 
+
+### 2026-12-15: The B-17G is built to one spec sheet, and its station zero is the nose tip
+
+`docs/round-5/SPEC.md` holds every number `library/b17g/` is built from,
+with how each was got. Two research files lie beside it as written.
+
+Our ship is the block its serial says, B-17G-40-BO: natural metal, waist
+windows opposite each other, the "stinger" tail. The research found that
+the real 42-97163 flew with the 379th Bomb Group, not the 91st. The model
+follows the game's `MARKINGS.md` all the same; changing the serial or the
+unit is the game's call, and is listed in the round's report.
+
+Stations are metres aft of the nose tip, taken from the three-view. The
+manuals' own datum would put the wing 0.84 m further aft; the three-view
+is believed because the one clearance that was read (70 in from propeller
+to leading edge) fits it and not the other. No station diagram was found
+to settle it.
+
+The three-view (Kaboldy, Wikimedia Commons) is at two scales, 109.6
+points to the metre along the aircraft and 101.8 across, and its landing
+gear is drawn short. It is used for shape and for stations, never for a
+height on the ground.
+
+
+### 2026-12-15: The B-17G is blocked out whole before any part is detailed
+
+`library/b17g/` holds every part of the aircraft at its size and place,
+rough. Detail follows part by part, nearest the camera first. What was
+decided on the way:
+
+- **One source for three levels of detail.** A setting named `detail`
+  (hero, mid, far) is handed to every part, which picks its own fineness
+  or leaves itself out. The registry takes a `far` choice of that setting
+  as the asset's far version, so no second model can drift from the first.
+- **Budgets**, first guesses, in `plugins/forty-below/budgets.js`: 150,000
+  triangles for the hero, 9,000 for a ship in the formation, 1,500 for one
+  a long way off; the block-out uses 29,292, 8,098 and 1,038.
+- **An aircraft stands where the game's bomber stands.** Under the hangar
+  lights anything wider than 12 m is put on the centre line, nose to the
+  doors, and the camera is kept inside the walls with a wider lens. The
+  three-view tiles use the neutral light: no room holds a camera far
+  enough back to see 32 m of aircraft undistorted.
+- **A close-up may give its distance in metres** (`dist`). The viewer
+  never brought a camera inside a subject's bounding sphere, which is
+  right for a prop and wrong for the nose of an aircraft.
+- **A dimension row may have settings of its own** (`set`): the aircraft
+  is drawn parked, tail down, and its length is a flying-attitude number.
+- **Main legs**: axle at station 5.75 (the drawing), hinge at 6.34, swing
+  of 60 degrees up and forward. The hinge and the swing are guesses that
+  put the wheel where photographs show it, half out of the nacelle.
+- **Waist windows are glazed**, in a three-pane frame, as two photographed
+  aircraft of the block have them; the spec sheet said open, and is
+  corrected.
+- **Waist windows stand at stations 12.8 to 13.8**, where the drawing has
+  the left one. The first block-out had them a metre forward, at the
+  drawing's right one, which is where the later staggered ships moved it
+  to. The overlay showed it.
+- **Where the manual and the three-view disagree on the wing, the manual
+  stands.** The drawing gives a tip chord of about 2.1 m, the manual 2.718.
+  The stated wing area, the aileron's area and the aileron's chord all fit
+  the manual's figure and not the drawing's. The same goes for the
+  tailplane. `node lab.js overlay b17g` shows both, so the difference is in
+  plain sight.
+- **The seeds check is allowed by a named deviation** until the finish is
+  painted. It cannot be forgotten: the allowance itself fails the check as
+  soon as two seeds differ.
+

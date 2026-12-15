@@ -1,0 +1,47 @@
+// The tailplane: two halves, each from inside the hull to its tip, stopping at the elevator's hinge line.
+part('b17g/tailplane', ({ tailplane, detail }) => {
+  const points = [2, 4, 8][detail], [from, to] = tailplane.elevators, tip = tailplane.span
+  const between = (a, b, n) => Array.from({ length: n + 1 }, (v, k) => a + (b - a) * k / n)
+  const cut = u => ({ points, to: tailplane.elevatorHinge(u) })
+  const rings = detail === 0
+    ? [tailplane.root, tip - 0.6, tip].map(u => tailplane.ring(u, { points }))
+    : [tailplane.ring(tailplane.root, cut(tailplane.root)), ...between(from, to, [0, 2, 6][detail]).map(u => tailplane.ring(u, cut(u))), ...[to, tip - 0.25, tip - 0.08, tip].map(u => tailplane.ring(u, { points }))]
+  const right = loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' })
+  return join(right, right.mirror('x'))
+})
+
+// The elevators: fabric covered. The column pulled back lifts them.
+part('b17g/elevators', ({ tailplane, detail, elevators }) => {
+  if (!detail) return join()
+  const [from, to] = tailplane.elevators, n = [0, 2, 6][detail], points = [0, 2, 4][detail]
+  const stations = Array.from({ length: n + 1 }, (v, k) => from + 0.01 + (to - from - 0.02) * k / n)
+  const right = loft({ rings: stations.map(u => tailplane.hinged(u, { from: tailplane.elevatorHinge(u), points, turned: -elevators })), colour: colour('#a3a6a8'), material: 'paint' })
+  return join(right, right.mirror('x'))
+})
+
+// The fin, from inside the hull to its round top, stopping at the rudder's hinge line.
+part('b17g/fin', ({ fin, detail }) => {
+  const points = [2, 4, 8][detail], [from, to] = fin.rudder
+  const between = (a, b, n) => Array.from({ length: n + 1 }, (v, k) => a + (b - a) * k / n)
+  const cut = u => ({ points, to: fin.rudderHinge(u) })
+  const rings = detail === 0
+    ? [fin.foot, 2.0, 3.6, 4.4, fin.top].map(u => fin.ring(u, { points }))
+    : [fin.ring(fin.foot, cut(from)), ...between(from, to, [0, 4, 10][detail]).map(u => fin.ring(u, cut(u))), ...[to, 4.45, 4.58, 4.66, fin.top].map(u => fin.ring(u, { points }))]
+  return loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' })
+})
+
+// The rudder: fabric covered.
+part('b17g/rudder', ({ fin, detail, rudder }) => {
+  if (!detail) return join()
+  const [from, to] = fin.rudder, n = [0, 4, 10][detail], points = [0, 2, 4][detail]
+  const stations = Array.from({ length: n + 1 }, (v, k) => from + 0.01 + (to - from - 0.02) * k / n)
+  return loft({ rings: stations.map(u => fin.hinged(u, { from: fin.rudderHinge(u), points, turned: -rudder })), colour: colour('#a3a6a8'), material: 'paint' })
+})
+
+// The dorsal fin: a long low fairing from behind the radio room up into the fin's leading edge.
+part('b17g/dorsal fin', ({ hull, fin, detail }) => {
+  const stations = [[10.8, 13.5, 16.24], [10.8, 12.0, 13.5, 15.0, 16.24], [10.8, 11.3, 12.0, 12.8, 13.5, 14.2, 15.0, 15.7, 16.0, 16.24]][detail]
+  // each section is a narrow arch standing on the hull, its foot inside the skin
+  const arch = s => { const top = fin.dorsal(s), foot = hull.crown(s) - 0.08, w = 0.05 + 0.1 * (s - 10.8) / 5.4; return [[-w, foot, -s], [-w * 0.5, (top + foot) / 2, -s], [0, top, -s], [w * 0.5, (top + foot) / 2, -s], [w, foot, -s]] }
+  return loft({ rings: stations.map(arch), sharp: [2], colour: colour('#b3b7bb'), material: 'aluminium' })
+})
