@@ -22,14 +22,15 @@ part('b17g/nacelles', ({ engines, detail }) => {
 })
 
 // The ring cowl, and the ring of cowl flaps behind it. Built about a thrust line that points along +z.
-part('b17g/cowlings', ({ engines, detail }) => {
+part('b17g/cowlings', ({ engines, detail, cowlFlaps }) => {
   if (!detail) return join()                                                  // a long way off it is part of the nacelle
   const sides = [0, 12, 28][detail]
   // [radius, metres ahead of the propeller's plane]: the lip, the outside, back up the inside, and round to the lip
   const outline = [[0.5, -0.27], [0.53, -0.2], [0.6, -0.18], [0.69, -0.24], [0.735, -0.42], [0.735, -1.05], [0.715, -1.05], [0.715, -0.45], [0.67, -0.3], [0.56, -0.27], [0.5, -0.27]]
   const ring = lathe({ profile: outline, open: true, sides, colour: colour('#b3b7bb'), material: 'aluminium' })
-  // the cowl flaps are hinged to its back edge
-  const flaps = lathe({ profile: [[0.735, -1.05], [0.74, -1.28]], open: true, sides, colour: colour('#a9adb1'), material: 'aluminium' })
+  // the cowl flaps are hinged to its back edge and open outward, all together
+  const open = cowlFlaps * Math.PI / 180, FLAP = 0.23
+  const flaps = lathe({ profile: [[0.735, -1.05], [0.74 + FLAP * Math.sin(open), -1.05 - FLAP * Math.cos(open)]], open: true, sides, colour: colour('#a9adb1'), material: 'aluminium' })
   const one = join(ring, flaps).turn({ x: 90 })
   return join(engines.map(e => one.move([e.x, e.y, -e.disc])))
 })
@@ -48,7 +49,7 @@ part('b17g/engines', ({ engines, detail }) => {
 })
 
 // The propellers: Hamilton Standard Hydromatic, three paddle blades, 11 ft 7 in across.
-part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn }) => {
+part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn, running }) => {
   if (!detail) return join()                                                  // a long way off they are a blur
   const R = 3.531 / 2, black = colour('#1b1c1d'), around = [4, 6, 10][detail], along = [3, 5, 9][detail]
   const hub = lathe({ profile: [[0, 0.33], [0.06, 0.31], [0.11, 0.22], [0.13, 0.05], [0.13, -0.2], [0, -0.2]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
@@ -64,5 +65,17 @@ part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn }) => {
     colour: black, material: 'painted aluminium',
   })
   const one = angle => join(hub, [0, 120, 240].map(a => blade(angle).turn({ z: a + propTurn })))
-  return join(engines.map(e => one(feathered === e.number ? 88 : pitch).move([e.x, e.y, -e.disc])))
+  // Running, the blades are a blur (a part of its own, below). The hub is then in two halves that each end inside
+  // the blur's lens: one shaft through it would show on both sides of it.
+  const nose = lathe({ profile: [[0, 0.33], [0.06, 0.31], [0.11, 0.22], [0.13, 0.05], [0.13, 0.004], [0, 0.004]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
+  const back = lathe({ profile: [[0, -0.004], [0.125, -0.004], [0.125, -0.2], [0, -0.2]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
+  return join(engines.map(e => (running && feathered !== e.number ? join(nose, back) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])))
+})
+
+// A running propeller: a thin lens of smoked glass out to the blades' tips. All glass, so that the game draws it
+// as it draws a canopy: seen through.
+part('b17g/propeller blur', ({ engines, detail, feathered, running }) => {
+  if (!detail || !running) return join()
+  const blur = lathe({ profile: [[0, 0.012], [3.531 / 2, 0.003], [3.531 / 2, -0.003], [0, -0.012]], sides: [0, 16, 36][detail], colour: colour('#55554f'), material: 'glass' }).turn({ x: 90 })
+  return join(engines.filter(e => feathered !== e.number).map(e => blur.move([e.x, e.y, -e.disc])))
 })

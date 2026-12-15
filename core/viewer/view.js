@@ -115,7 +115,7 @@ const LABVIEW = (() => {
     const def = !state.cam && state.view === 'close-up' && state.closeup ? state.closeup : null
     if (def) Object.assign(v, def)
     const R = K.v3len(focus.size) / 2, lens = 0.2
-    const at = K.v3add(def && def.at ? def.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
+    const at = K.v3add(v.at ? v.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
     let dist = R * 1.06 / Math.sin(Math.atan(lens * Math.min(1, aspect))) / v.zoom, tanY = lens
     const least = R + host.nearest
     // a view that gives `dist` stands that many metres from what it looks at: a part of something too big to be

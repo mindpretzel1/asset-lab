@@ -17,13 +17,22 @@ part('b17g/main gear', ({ landing, detail, gear }) => {
   return join(one(1), one(-1))
 })
 
-part('b17g/tail wheel', ({ hull, landing, detail, gear }) => {
+// The tail wheel: an oleo strut hung from the bulkhead ahead of its well, with a fork below the belly that
+// castors about the strut's foot; the whole swings up and back into the hull.
+part('b17g/tail wheel', ({ hull, landing, detail, gear, tailWheelTurn }) => {
   if (!detail && gear < 1) return join()
-  const t = landing.tail, sides = [8, 10, 20][detail], top = [0, t.pivot[1], -t.pivot[0]], axle = [0, t.axle, -t.station]
-  const fork = (detail ? [-0.1, 0.1] : [0]).map(x => rod({ path: [v3add(top, [x, 0, 0]), v3add(axle, [x, 0, 0])], radius: 0.035, sides: detail ? 6 : 4, colour: colour('#8e9194'), material: 'steel' }))
-  const tyre = lathe({ profile: detail ? [[0, -0.09], [0.24, -0.1], [0.31, -0.06], [t.radius, 0], [0.31, 0.06], [0.24, 0.1], [0, 0.09]] : [[0, -0.08], [t.radius, -0.08], [t.radius, 0.08], [0, 0.08]], sides, colour: colour('#1d1d1e'), material: 'rubber' }).turn({ z: 90 }).move(axle)
-  // what it hangs from: the pivot's cross tube, on a post that stands on the hull's bottom frame
-  const mount = detail ? [rod({ path: [v3add(top, [-0.15, 0, 0]), v3add(top, [0.15, 0, 0])], radius: 0.04, sides: 6, colour: colour('#8e9194'), material: 'steel' }),
-    rod({ path: [top, [0, hull.belly(t.pivot[0]) - 0.03, -t.pivot[0]]], radius: 0.03, sides: 6, colour: colour('#8e9194'), material: 'steel' })] : []
-  return join(mount, join(fork, tyre).turn({ x: t.swing * (1 - gear) }, top))
+  const t = landing.tail, sides = [8, 10, 20][detail], steel = colour('#8e9194'), top = [0, t.pivot[1], -t.pivot[0]], axle = [0, t.axle, -t.station]
+  const tube = (from, to, radius) => rod({ path: [from, to], radius, sides: detail ? 6 : 4, colour: steel, material: 'steel' })
+  // the tyre, with the ends of its axle drawn into its own outline: they end inside the fork's legs
+  const tyre = lathe({ profile: detail ? [[0, -0.14], [0.03, -0.14], [0.03, -0.09], [0.24, -0.1], [0.31, -0.06], [t.radius, 0], [0.31, 0.06], [0.24, 0.1], [0.03, 0.09], [0.03, 0.14], [0, 0.14]] : [[0, -0.08], [t.radius, -0.08], [t.radius, 0.08], [0, 0.08]], sides, colour: colour('#1d1d1e'), material: 'rubber' }).turn({ z: 90 }).move(axle)
+  // a long way off: one leg and the wheel
+  if (!detail) return join(tube(top, axle, 0.035), tyre)
+  // the strut's foot is below the belly, 62% of the way to the axle; the fork's crown is there
+  const foot = v3lerp(top, axle, 0.62), strut = tube(top, v3lerp(top, axle, 0.73), 0.045)
+  // the crown is in two halves that each start inside the strut: one bar through it would show on both sides
+  const fork = join([-1, 1].map(x => tube(v3add(foot, [-x * 0.01, 0, 0]), v3add(foot, [x * 0.175, 0, 0]), 0.035)), [-0.145, 0.145].map(x => tube(v3add(foot, [x, 0, 0]), v3add(axle, [x, -0.03, 0]), 0.03)), tyre)
+  // what it hangs from: the pivot's cross tube, on an arm from the bulkhead at the front of the well
+  const well = hull.openings.find(o => o.name === 'tail wheel well')
+  const mount = [tube(v3add(top, [-0.15, 0, 0]), v3add(top, [0.15, 0, 0]), 0.04), tube(top, [0, t.pivot[1], -(well.from + 0.01)], 0.03)]
+  return join(mount, join(strut, fork.turn({ y: -tailWheelTurn }, foot)).turn({ x: t.swing * (1 - gear) }, top))
 })

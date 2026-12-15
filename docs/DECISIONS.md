@@ -707,3 +707,46 @@ markings the game's `MARKINGS.md` gives. Exhaust and oil stains follow.
   main wheels now swing up and forward to sit half out of the inboard
   nacelles, and the tail wheel swings up into the hull.
 
+
+### 2026-12-15: A moving part is clip-checked against the asset as built
+
+The brief asked for every moving part of the B-17G to be clipping-checked.
+The poke-through check could not do it: a wheel folded into a wall, or a
+gun barrel through the frame of its window, ends inside what it enters and
+so reads as a joint.
+
+- **Each pose is compared with the asset as built**, part with part
+  (`checkPoses()`). No part may be more than 10 mm deeper inside another,
+  closed, piece than it is as built; and two parts that do not pass
+  through each other as built may not do so moved. Reason: a joint is as
+  deep moved as it is built, so only what the movement itself pushes in is
+  found. An absolute rule would flag every joint.
+- **Depth is measured only into a closed piece.** A first version measured
+  how far an edge stood either side of the face it crossed. It reported
+  400 mm for a door 50 mm into a wall, because the wall's own diagonal
+  crossed the door. Dropped for the depth of the deepest corner.
+- **What it found on the B-17G at once**, all fixed in the model rather
+  than allowed: the control surfaces shared corners with the wing and tail
+  (one piece, never checked) and turned into them, so they now turn in a
+  hollow on hinge arms; the folded main tyre cut the cowl flaps, so the
+  legs' pin moved to the wing's lower skin (`trunnion`); the open bomb
+  doors swung into the wing root, because the wing's underside passes
+  below where the doors were hinged, so the bay is now narrower (153 to
+  207 degrees round the hull) and the wing's end rib is its side wall;
+  the top turret's guns cut the roof at 0 elevation, so their trunnions
+  are 12 cm above it; the waist guns met their windows' sills at 60 down,
+  so their travel is 50 down and their pivot is 4 cm inside the pane; the
+  cheek guns' travel is 25 either way, not 35; a pilot's seat back stood
+  through the cockpit's side window; the castored tail wheel's fork cut
+  the belly, so it is now a strut with a fork below the belly, in a well.
+- **Three things are allowed, each by name**: the main tyres' tops inside
+  the wing (no wheel well is cut in the solid nacelle), the top turret's
+  guns moving inside their dome, and the hand guns through their panes.
+- **Limits recorded**: it compares parts, so it sees nothing inside one
+  part, and nothing in a pair already deep in each other as built. The
+  poses are single positions, not sweeps: a clip half way through a
+  travel is only found if a pose stops there (`gear half way` does).
+- **Moving parts added so that they could be checked**: cowl flaps, entry
+  door, a blur for a running propeller, travel for the waist, cheek and
+  radio room guns, the tail wheel's castor. Ranges not found in a source
+  are in `docs/round-5/research/details.md` as recalled, and stay marked so.

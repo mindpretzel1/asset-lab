@@ -1,12 +1,15 @@
-// The tailplane: two halves, each from inside the hull to its tip, stopping at the elevator's hinge line.
+// The tailplane: two halves, each from inside the hull to its tip, stopping at the elevator's hinge line in a
+// hollow the elevator's nose turns in.
 part('b17g/tailplane', ({ tailplane, detail }) => {
   const points = [2, 4, 8][detail], [from, to] = tailplane.elevators, tip = tailplane.span
   const between = (a, b, n) => Array.from({ length: n + 1 }, (v, k) => a + (b - a) * k / n)
-  const cut = u => ({ points, to: tailplane.elevatorHinge(u) })
+  const cut = u => ({ points, hollow: true, to: tailplane.elevatorHinge(u) })
   const rings = detail === 0
     ? [tailplane.root, tip - 0.6, tip].map(u => tailplane.ring(u, { points }))
-    : [tailplane.ring(tailplane.root, cut(tailplane.root)), ...between(from, to, [0, 2, 6][detail]).map(u => tailplane.ring(u, cut(u))), ...[to, tip - 0.25, tip - 0.08, tip].map(u => tailplane.ring(u, { points }))]
-  const right = loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' })
+    : [tailplane.ring(tailplane.root, cut(tailplane.root)), ...between(from, to, [0, 2, 6][detail]).map(u => tailplane.ring(u, cut(u))), ...[to, tip - 0.25, tip - 0.08, tip].map(u => tailplane.ring(u, { points, hollow: true }))]
+  // three hinge arms carry each elevator
+  const arms = detail < 2 ? [] : [0.9, 3.3, 5.7].map(u => rod({ path: tailplane.arm(u, tailplane.elevatorHinge(u)), radius: 0.012, sides: 5, colour: colour('#8e9194'), material: 'steel' }))
+  const right = join(loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' }), arms)
   return join(right, right.mirror('x'))
 })
 
@@ -19,15 +22,17 @@ part('b17g/elevators', ({ tailplane, detail, elevators }) => {
   return join(right, right.mirror('x'))
 })
 
-// The fin, from inside the hull to its round top, stopping at the rudder's hinge line.
+// The fin, from inside the hull to its round top, stopping at the rudder's hinge line in a hollow for its nose.
 part('b17g/fin', ({ fin, detail }) => {
   const points = [2, 4, 8][detail], [from, to] = fin.rudder
   const between = (a, b, n) => Array.from({ length: n + 1 }, (v, k) => a + (b - a) * k / n)
-  const cut = u => ({ points, to: fin.rudderHinge(u) })
+  const cut = u => ({ points, hollow: true, to: fin.rudderHinge(u) })
   const rings = detail === 0
     ? [fin.foot, 2.0, 3.6, 4.4, fin.top].map(u => fin.ring(u, { points }))
-    : [fin.ring(fin.foot, cut(from)), ...between(from, to, [0, 4, 10][detail]).map(u => fin.ring(u, cut(u))), ...[to, 4.45, 4.58, 4.66, fin.top].map(u => fin.ring(u, { points }))]
-  return loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' })
+    : [fin.ring(fin.foot, cut(from)), ...between(from, to, [0, 4, 10][detail]).map(u => fin.ring(u, cut(u))), ...[to, 4.45, 4.58, 4.66, fin.top].map(u => fin.ring(u, { points, hollow: true }))]
+  // three hinge arms carry the rudder
+  const arms = detail < 2 ? [] : [1.3, 2.6, 3.9].map(u => rod({ path: fin.arm(u, fin.rudderHinge(u)), radius: 0.012, sides: 5, colour: colour('#8e9194'), material: 'steel' }))
+  return join(loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' }), arms)
 })
 
 // The rudder: fabric covered.

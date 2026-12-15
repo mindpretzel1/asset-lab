@@ -103,6 +103,28 @@ module.exports = async t => {
   t.ok('  the shape checks leave it to the poses', !K.checkShape(block(), { poses: [{ name: 'raised', set: {} }], reference: { deviations: [{ what: 'x', allows: ['raised: poke: rod > block'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
   t.ok('poses that are sound pass', versions({ id: 'p', poses: [{ name: 'as built', set: {} }] }, null)[0].pass)
 
+  // ---- a moving part must not be pushed into what is beside it ----
+  // a door that stands 10 mm into a wall as built (a joint), and how far it goes in when it moves
+  const doorway = (def, rest = 0.19) => K.checkVersions(set => ({ shape: join(box({ size: [1, 1, 0.1], at: [0, 0.5, 0] }).named('wall'), box({ size: [0.2, 0.2, 0.3], at: [0, 0.5, (set && set.at) || rest] }).named('door')) }), def, budget)[0]
+  const moves = (at, allows = []) => doorway({ id: 'p', poses: [{ name: 'pushed', set: { at } }], reference: { deviations: [{ what: 'x', allows }] } })
+  t.ok('a part pushed 40 mm deeper into another than it is built is caught', keys(moves(0.15)) === 'pushed: clip: door + wall', keys(moves(0.15)))
+  t.ok('  and the finding says how deep, and how deep it is as built', /are 50 mm into each other.*\(10(\.0)? mm as built\)/.test(moves(0.15).findings[0].text), moves(0.15).findings[0].text)
+  t.ok('5 mm deeper is a joint that gives', moves(0.185).pass)
+  t.ok('pulled out of its joint, it is no clip', !/clip/.test(keys(moves(0.25))))
+  t.ok('a deviation can allow a clip in one pose', moves(0.15, ['pushed: clip: door + wall']).pass)
+  t.ok('  or in every pose', moves(0.15, ['clip: door + wall']).pass)
+  t.ok('  and that one goes stale when no pose finds it', keys(moves(0.185, ['clip: door + wall'])) === 'stale: clip: door + wall', keys(moves(0.185, ['clip: door + wall'])))
+  t.ok('  the shape checks leave it to the poses', !K.checkShape(block(), { poses: [{ name: 'pushed', set: {} }], reference: { deviations: [{ what: 'x', allows: ['clip: door + wall'] }] } }, K.BUDGETS, K.HERO_BUDGETS).find(r => r.check === 'deviations'))
+  t.ok('what goes right through is said once, as that', keys(posed[0]) === 'raised: poke: rod > block')
+  const appears = K.checkVersions(set => ({ shape: join(box({ size: [1, 1, 0.1], at: [0, 0.5, 0] }).named('wall'), set && set.peg ? box({ size: [0.1, 0.1, 0.3], at: [0, 0.5, 0.12] }).named('peg') : []) }), { id: 'p', poses: [{ name: 'pegged', set: { peg: 1 } }] }, budget)[0]
+  t.ok('a part that only the pose has is held to nothing as built', appears.pass, keys(appears))
+  // a gun in a shell with an open mouth: it ends inside the shell, so through the wall is no poke-through
+  const shell = () => lathe({ profile: [[0.3, 0], [0.3, 1]], open: true, sides: 16 }).named('shell')
+  const gunned = to => K.checkVersions(set => ({ shape: join(shell(), rod({ path: [[0, 0.5, 0], (set && set.to) || [0, 1.5, 0]], radius: 0.02, sides: 6 }).named('gun')) }), { id: 'p', poses: [{ name: 'swung', set: { to } }] }, budget)[0]
+  t.ok('a gun swung through the wall it stands inside is caught', /swung: clip: gun \+ shell/.test(keys(gunned([0.8, 0.9, 0]))) && !/poke/.test(keys(gunned([0.8, 0.9, 0]))), keys(gunned([0.8, 0.9, 0])))
+  t.ok('  and the finding says they pass through each other', gunned([0.8, 0.9, 0]).findings.some(f => /pass through each other, at \[0\.\d+, 0\.\d+, .*as built they do not/.test(f.text)))
+  t.ok('  swung within the mouth, it is not', !/clip/.test(keys(gunned([0.15, 1.5, 0]))), keys(gunned([0.15, 1.5, 0])))
+
   // ---- a big piece is searched by where its triangles are: the answers must not change ----
   const ballShape = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 48, rings: 24 }).named('ball'), spike = (y0, y1) => rod({ path: [[0, y0, 0], [0, y1, 0]], radius: 0.02, sides: 8 }).named('spike')
   t.ok('a spike right through a fine ball is caught', keys(result(join(ballShape, spike(-0.2, 1.2)), {}, 'poke-through')) === 'poke: spike > ball')

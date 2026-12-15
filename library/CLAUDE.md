@@ -85,6 +85,18 @@ describe it.
 - A bulkhead in a skin stands half a millimetre inside it, at a station
   the skin has a frame at, with its rim cut back: touching, not crossing,
   and not in the skin's plane.
+- A hinged surface turns in a hollow in what carries it, on arms: built
+  as one section cut in two at the hinge line, the two share corners and
+  are one piece that is never checked (`library/b17g/asset.js`, `ring()`
+  and `hinged()`).
+- A door or a pane is a piece of its own, half a millimetre inside the
+  skin's opening. Sharing the opening's corners it is one piece with the
+  skin, and what goes through it goes unnoticed.
+- A part that is all glass is drawn as glass; one that is glass and
+  metal is drawn as metal. A turret's dome and its guns are two parts.
+- Name a pose for each end of every moving part's travel, in the company
+  it keeps there. Two settings at their limits together may reach where
+  neither does alone (a waist gun full down and full forward).
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
 

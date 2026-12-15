@@ -39,6 +39,9 @@ reference('b17g', {
   ],
   deviations: [
     { what: 'Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.' },
+    { what: 'The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.', allows: ['poke: hand guns > glazing'] },
+    { what: 'The top turret\'s guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.', allows: ['clip: top turret + top turret dome'] },
+    { what: 'The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing\'s leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing\'s skin, out of sight within the nacelle. Half the tyre shows below, as it should.', allows: ['clip: main gear + wings'] },
   ],
   unconfirmed: [
     'Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing\'s height on the hull, cowling and nacelle sizes, the fin\'s outline, turret and window sizes, where the main legs are hinged.',

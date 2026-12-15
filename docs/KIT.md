@@ -515,7 +515,7 @@ deviation in the asset's reference can allow, as  allows: ['poke: handle > cup']
 
 ### `pieces(shape)`
 
-The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b]], box, triangles }]. Marks are left out.
+The pieces of a shape: [{ part, tris: [[p0, p1, p2]], edges: [[a, b, uses]], closed, box, triangles }]. Marks are left out.
 
 ### `checkAttached(ps, meet, allows)`
 
@@ -558,12 +558,6 @@ findings of a picture check, with those the asset's reference allows marked, and
 The far version: what is drawn when the asset is too far off for its detail to show. It must be small, and fill
 the same space as the full one, so that swapping one for the other moves nothing.
 A hero asset must have one. full, far: the two shapes (far: null if the asset has none).
-
-### `checkPoses(shapes, def)`
-
-Poses: an asset with moving parts names the positions it must be sound in, as
-  poses: [{ name: 'guns full down', set: { elevation: -90 } }]
-Each is built, and must hold together and poke through nothing. shapes: [{ name, shape }].
 
 ### `SITS_FIT`
 
