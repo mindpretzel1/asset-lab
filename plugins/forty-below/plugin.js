@@ -46,6 +46,8 @@ module.exports = {
   // run in the page after the game's files, in the game's scope
   // the game itself in play, for before and after: the module that opens it, and the files a picture of it depends on
   // budget: where what the game's own view covers is kept (written by  node lab.js budget)
-  play: { module: 'plugins/forty-below/play.js', budget: 'plugins/forty-below/play-budget.js', files: ['plugins/forty-below/play.js', 'plugins/forty-below/in-play.js', 'plugins/forty-below/pack.js'] },
-  page: ['plugins/forty-below/pack.js', 'plugins/forty-below/adapter.js', 'plugins/forty-below/lights.js', 'plugins/forty-below/legacy.js'],
+  play: { module: 'plugins/forty-below/play.js', budget: 'plugins/forty-below/play-budget.js', files: ['plugins/forty-below/play.js', 'plugins/forty-below/in-play.js', 'plugins/forty-below/baked-model.js', 'plugins/forty-below/pack.js'] },
+  // an asset as data the game carries, in the format of the game's own src/baked files (node lab.js bake)
+  bake: { module: 'plugins/forty-below/bake.js' },
+  page: ['plugins/forty-below/baked-model.js', 'plugins/forty-below/pack.js', 'plugins/forty-below/adapter.js', 'plugins/forty-below/lights.js', 'plugins/forty-below/legacy.js'],
 }

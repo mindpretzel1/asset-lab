@@ -176,6 +176,12 @@ async function budget(a) {
   console.log(p.play.budget + ' written: the game\'s own view covers ' + (r.solid * 100).toFixed(1) + '% of the frame and ' + (r.middle.solid * 100).toFixed(1) + '% of its middle')
   return 0
 }
+// An asset as data the game can carry. The format is the game's own, so the game plugin does it (its `bake`).
+function bake(a) {
+  const p = require('./files').plugin()
+  if (!p || !p.bake) throw new Error('the game plugin does not bake')
+  return require(path.join(ROOT, p.bake.module)).command(a, loadLab())
+}
 
 // runs in a page: pictures side by side under one heading, each with a caption, `columns` to a row (all in one row
 // unless given). -> { png, changed: how much of the second differs from the first }
@@ -194,4 +200,4 @@ async function sideBySide([urls, captions, head, columns]) {
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
 }
 
-module.exports = { list, render, compare, overlay, inplay, eye, budget, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+module.exports = { list, render, compare, overlay, inplay, eye, budget, bake, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
