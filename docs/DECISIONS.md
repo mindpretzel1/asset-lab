@@ -918,3 +918,42 @@ both pages: the lab says where its camera stood, and the game's own page
 is given the same through `HG.view`, which the game already honours. The
 game's checkout was only read and opened.
 
+
+### 2026-12-15: The B-17G's wings and fin come in lengths that can be shot away
+
+The brief asks for panels that can be shot away. Each wing is now three
+parts and the fin two, so a game can leave one off:
+
+- `wings` is the inner wing of both sides, with the nacelles, tanks and
+  flaps: it is never shot away. `left outer wing` and `right outer wing`
+  start at the flap's end (8.58 m out); `left wing tip` and
+  `right wing tip` start at the aileron's end (14.76 m). `fin top` is the
+  fin above the rudder's top hinge.
+- **Each length is closed at both ends and stands half a millimetre from
+  the next.** The first try shared a rib's corners between two lengths.
+  That made them one piece that was not closed, so the checks no longer
+  knew the wing's inside, and the allowance for the folded tyre matched
+  nothing: the stale-allowance rule is what caught it. Half a millimetre
+  is far under what a picture shows and keeps each length a solid of its
+  own, with a cap where it breaks.
+- **`break` hooks say what goes with what.** `break: right outer wing`
+  takes the outer wing, its aileron and its tip; `break: right wing tip`
+  the tip alone; `break: fin top` the fin's top. Each hook is at the
+  joint, for the smoke and the torn edge.
+- **The middle version keeps the tip on the outer wing** (two lengths a
+  side): the extra rib would put it over its 9,000. A long way off the
+  wing is one piece.
+- **The stabilisers' tips are not split.** The tailplane's span is one of
+  the measured dimensions and is read from one part; splitting it needs
+  the measure to read several, and a stabiliser's tip is a small thing to
+  lose. Left for a later pass.
+- **The split found a real clip that had been hidden.** The flap's end
+  shared corners with the wing at its hinge, so the two were one piece
+  and never checked against each other. Lowered, the flap swings 51 mm
+  outboard, because its hinge is swept, into the outer wing's end rib.
+  The flap now stops 56 mm short of the joint, and its front edge stands
+  half a millimetre behind the recess's edge, so it is a piece of its own
+  and is checked in every pose.
+
+Paint did not change: the finish looks a length up by what it is a length
+of, so a sheet line or a marking runs across a joint as before.

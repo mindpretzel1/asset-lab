@@ -128,10 +128,12 @@ function _surface({ at, back, up }) {
       const o = at(u), hinge = from * o.chord, r = half(o, from)
       return [place(o, hinge - 1.07 * r - 0.06, 0.004), place(o, hinge - 0.35 * r, 0.004)]
     },
-    // A split flap: a plate that is the underside of the section behind `from`, hinged at its front edge.
+    // A split flap: a plate that is the underside of the section behind `from`, hinged at its front edge. That
+    // edge stands half a millimetre behind the recess's own edge: on the same line, the skin's edge would run
+    // exactly through the corner of the plate's end, and a check could read that either way.
     flap(u, { from, turned = 0 }) {
       const o = at(u), f = [from, (from + 1) / 2, 1], thick = [0.045, 0.026, 0.006]
-      const under = f.map(x => [x * o.chord, -Math.max(half(o, x), 0.014)]), hinge = under[0]
+      const under = f.map((x, k) => [x * o.chord + (k ? 0 : 0.0005), -Math.max(half(o, x), 0.014)]), hinge = under[0]
       const over = f.map((x, k) => [x * o.chord + (k ? 0 : 0.006), Math.min(under[k][1] + thick[k], roof(o, x) - 0.004)])
       return over.concat(under.slice().reverse()).map(p => turn(o, hinge, turned, p))
     },
@@ -269,14 +271,25 @@ function _hooks(settings) {
     list.push({ name: 'propeller ' + e.number, kind: 'propeller', at: [e.x, e.y, -e.disc], aim: [0, 0, 1], radius: _PROPELLER / 2, blades: 3, tipped: true, turning, in: 'propeller ' + e.number })
   }
   // the fuel tanks between the spars: where a wing burns
-  for (const [name, u] of [['left outer tanks', -8.6], ['left inner tanks', -4.9], ['right inner tanks', 4.9], ['right outer tanks', 8.6]]) {
+  for (const [name, u] of [['left outer tanks', -8.0], ['left inner tanks', -4.9], ['right inner tanks', 4.9], ['right outer tanks', 8.0]]) {
     const at = _wing.point(Math.abs(u), 0.4, 1)
     list.push({ name: 'fire: ' + name, kind: 'fire', at: [Math.sign(u) * at[0], at[1], at[2]], aim: [0, 0.3, -1], on: 'wings' })
   }
   // lamps: red on the left tip, green on the right, white on the tail
   const tip = _wing.point(_HALF_SPAN - 0.12, 0.3, 1)
-  list.push({ name: 'lamp: left wing tip', kind: 'lamp', colour: '#ff2a1a', at: [-tip[0], tip[1], tip[2]], aim: [-1, 0, 0], on: 'wings' })
-  list.push({ name: 'lamp: right wing tip', kind: 'lamp', colour: '#1aff5a', at: tip, aim: [1, 0, 0], on: 'wings' })
+  const tipOf = side => settings.detail > 1 ? side + ' wing tip' : settings.detail ? side + ' outer wing' : 'wings'
+  list.push({ name: 'lamp: left wing tip', kind: 'lamp', colour: '#ff2a1a', at: [-tip[0], tip[1], tip[2]], aim: [-1, 0, 0], on: tipOf('left') })
+  list.push({ name: 'lamp: right wing tip', kind: 'lamp', colour: '#1aff5a', at: tip, aim: [1, 0, 0], on: tipOf('right') })
+  // Where she comes apart when a length of wing or the fin's top is shot away: the joint, the way the lost piece
+  // lay, and every part that goes with it. (Control surfaces, doors, cowlings, propellers and guns are parts of
+  // their own already, and come off by name.)
+  if (settings.detail) for (const [side, sign] of [['left', -1], ['right', 1]]) {
+    const joint = _wing.point(_wing.flaps[1], 0.4, 1), end = _wing.point(_wing.ailerons[1], 0.4, 1), mine = name => side + ' ' + name
+    list.push({ name: 'break: ' + mine('outer wing'), kind: 'break', at: [sign * joint[0], joint[1], joint[2]], aim: [sign, 0, 0], on: mine('outer wing'),
+      takes: settings.detail > 1 ? [mine('outer wing'), mine('aileron'), mine('wing tip')] : [mine('outer wing'), mine('aileron')] })
+    if (settings.detail > 1) list.push({ name: 'break: ' + mine('wing tip'), kind: 'break', at: [sign * end[0], end[1], end[2]], aim: [sign, 0, 0], on: mine('wing tip'), takes: [mine('wing tip')] })
+  }
+  if (settings.detail > 1) list.push({ name: 'break: fin top', kind: 'break', at: _fin.point(_fin.rudder[1], 0.4, 1), aim: [0, 1, 0], on: 'fin top', takes: ['fin top'] })
   list.push({ name: 'lamp: tail', kind: 'lamp', colour: '#ffffff', at: [0, _hull.top(21.9), -21.9], aim: [0, 0.3, -1], on: 'fuselage' })
   // where the bombs leave: the middle of the bay, at the belly
   list.push({ name: 'bombs away', kind: 'drop', at: [0, -1.0, -6.55], aim: [0, -1, 0], in: 'bulkheads' })

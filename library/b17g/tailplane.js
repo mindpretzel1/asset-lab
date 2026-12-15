@@ -34,7 +34,12 @@ part('b17g/fin', ({ fin, detail }) => {
     : [fin.ring(fin.foot, cut(from)), ...between(from, to, [0, 4, 10][detail]).map(u => fin.ring(u, cut(u))), ...[to, 4.45, 4.58, 4.66, fin.top].map(u => fin.ring(u, { points, hollow: true }))]
   // three hinge arms carry the rudder
   const arms = detail < 2 ? [] : [1.3, 2.6, 3.9].map(u => rod({ path: fin.arm(u, fin.rudderHinge(u)), radius: 0.012, sides: 5, colour: colour('#8e9194'), material: 'steel' }))
-  return join(loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' }), arms)
+  const skin = rings => loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' })
+  if (detail < 2) return join(skin(rings), arms)
+  // the hero's fin is in two lengths, so that its top above the rudder can be shot away. They stand half a
+  // millimetre apart, each closed (see the wings)
+  const cap = rings.length - 5
+  return { fin: join(skin(rings.slice(0, cap + 1)), arms), 'fin top': skin([fin.ring(to + 0.0005, { points, hollow: true }), ...rings.slice(cap + 1)]) }
 })
 
 // The rudder: fabric covered. It turns about its hinge line, which leans back with the fin.

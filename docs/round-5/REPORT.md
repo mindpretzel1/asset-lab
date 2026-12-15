@@ -6,12 +6,12 @@
 
 - **A whole B-17G exists**, built to a spec sheet, lying on a three-view
   drawing of the real aircraft, in three versions from one source: hero
-  (42,454 triangles), middle (8,940) and far (906).
+  (42,738 triangles), middle (8,940) and far (906).
 - **Every stage was reached; none is finished.** Each part had one detail
   pass, not two. The nose, engines and cockpit are furthest on. The waist,
   radio room and tail gunner's place are empty inside, the landing gear is
   a leg and a wheel, and there are no exhaust pipes.
-- **Everything that moves, moves, and is proved**: 34 moves and 33 hooks,
+- **Everything that moves, moves, and is proved**: 34 moves and 38 hooks,
   checked at both ends of every travel and in 11 named poses. The game is
   told the pivot and axis of each part, so it can turn them itself.
 - **The game's own bomber is the wrong shape in ways the player will
@@ -95,15 +95,21 @@ things:
 - **Every move is a true turn**: the ship is built at both ends of each
   setting, and each part must be where turning it about its pivot puts
   it, to a millimetre. 34 moves.
-- **Every hook stays on its part** in every pose: 33 hooks (13 muzzles,
-  engines, fires, propellers, lamps, bomb release).
+- **Every hook stays on its part** in every pose: 38 hooks (13 muzzles,
+  engines, fires, propellers, lamps, bomb release, five break points).
 
 Three things are allowed by name: the hand-held guns pass through their
 window panes, the top turret's guns move inside the dome, and the folded
 main tyres' tops are inside the wing (no wheel well is cut).
 
-Not yet parts that can be shot away: wing tips, outer panels, the fin's
-top, the stabilisers' tips.
+**Parts that can be shot away** (added after the first report): each
+outer wing with its aileron, each wing tip, and the fin's top are parts of
+their own, each closed where it breaks, with a `break` hook that names
+what goes with it. The control surfaces, doors, cowlings, propellers and
+guns were parts already. Not split: the stabilisers' tips. Splitting the
+wing also uncovered a real clip: the lowered flap swung 51 mm into the
+outer wing's end rib. It is fixed, and the flap is now checked against the
+wing in every pose.
 
 ## Levels of detail and the formation
 
@@ -111,7 +117,7 @@ top, the stabilisers' tips.
 
 | Version | For | Budget | Used | Sheet | The game's today |
 | --- | --- | --- | --- | --- | --- |
-| hero | hangar, cinematics, our ship | 150,000 | 42,454 | 2048 (4096 final) | 10,042 |
+| hero | hangar, cinematics, our ship | 150,000 | 42,738 | 2048 (4096 final) | 10,042 |
 | mid | each formation ship | 9,000 | 8,940 | 1024 | 4,866 |
 | far | a ship a long way off | 1,500 | 906 flying, 1,038 parked | 256 | 1,404 |
 
@@ -146,7 +152,7 @@ research behind it is in `docs/round-5/research/`.
 | 1. Research and plan | done: block, spec sheet, overlay |
 | 2. The whole plane, rough | done, checked against the drawing |
 | 3. Detail | one pass each on nose, engines, cockpit, skin, wings, tail; turrets and bay from the block-out; gear plain |
-| 4. Moving parts and hooks | done and checked; shoot-away sections not started |
+| 4. Moving parts and hooks | done and checked; outer wings, wing tips and fin top can be shot away, the stabilisers' tips not yet |
 | 5. Materials and finish | one pass: metal by sheet, anti-glare, boots, glass, wear, oil and exhaust stains |
 | 6. Levels and formation | three versions, seeded ships, budgets; integration written, not built |
 
@@ -211,5 +217,5 @@ is bearable. It needs the bake command, which is the first thing to build
 here.
 
 After that, in the lab: the markings left off for the game to draw, the
-exhaust pipes, the sections that can be shot away, the empty
-compartments, and the 4096 bake.
+exhaust pipes, the empty compartments, the stabilisers' tips as parts,
+and the 4096 bake.

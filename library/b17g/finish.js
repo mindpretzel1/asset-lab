@@ -9,7 +9,10 @@ finish('b17g', settings => {
   // the game's own marking colours (game:src/models/b17.js, USC)
   const BLUE = colour('#1b2b50'), WHITE = colour('#dfdfd8'), OLIVE = colour('#4c4e36'), RED = colour('#a3231a'), RUBBER = colour('#0f0f10'), BLACK = colour('#101011'), YELLOW = colour('#d9a514')
   // a part that is one of a pair, or one of four, by what it is: 'left flap' is a 'flap', 'cowling 3' a 'cowling'
-  const is = (c, ...names) => names.includes(c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''))
+  // and a length of a wing or of the fin that can be shot away is painted as the wing or the fin it is a length of
+  const LENGTHS = { 'outer wing': 'wings', 'wing tip': 'wings', 'fin top': 'fin' }
+  const kind = c => { const name = c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''); return LENGTHS[name] || name }
+  const is = (c, ...names) => names.includes(kind(c))
   const metal = c => is(c, 'fuselage', 'wings', 'flap', 'tailplane', 'fin', 'dorsal fin', 'nacelles', 'cowling', 'bomb door', 'chin turret')
   // paint over metal: the colour, dull, and no longer a mirror
   const coat = (c, col, rough = 0.85) => { c.col[0] = col[0]; c.col[1] = col[1]; c.col[2] = col[2]; c.metal = 0; c.rough = rough }
@@ -41,7 +44,7 @@ finish('b17g', settings => {
   }
   const where = c => is(c, 'wings', 'flap', 'aileron') ? onSurface(wing, c, Math.abs(c.q[0]), v3dot(c.m, wing.up))
     : is(c, 'tailplane', 'elevator') ? onSurface(tailplane, c, Math.abs(c.q[0]), c.m[1])
-      : c.part === 'fin' || c.part === 'rudder' ? onSurface(fin, c, c.q[1], c.m[0]) : null
+      : kind(c) === 'fin' || c.part === 'rudder' ? onSurface(fin, c, c.q[1], c.m[0]) : null
   const engineAt = c => engines.reduce((best, e) => Math.abs(c.q[0] - e.x) < Math.abs(c.q[0] - best.x) ? e : best)
 
   // ---- bare metal, sheet by sheet ----
@@ -79,8 +82,8 @@ finish('b17g', settings => {
     } else {
       const w = where(c)
       if (!w) return
-      const rib = c.part === 'fin' ? 0.55 : 0.76, i = Math.floor(w.out / rib), fi = w.out / rib - i, s = between(spars, w.f)
-      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (c.part === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), Math.min(fi, 1 - fi) * rib, Math.min(s.lo, s.hi) * w.chord, fi, s.f)
+      const rib = kind(c) === 'fin' ? 0.55 : 0.76, i = Math.floor(w.out / rib), fi = w.out / rib - i, s = between(spars, w.f)
+      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (kind(c) === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), Math.min(fi, 1 - fi) * rib, Math.min(s.lo, s.hi) * w.chord, fi, s.f)
     }
   } }
 
@@ -116,13 +119,13 @@ finish('b17g', settings => {
     const w = where(c)
     if (!w) return
     const back = w.f * w.chord                                                  // metres back from the leading edge
-    if (c.part === 'wings') {
+    if (kind(c) === 'wings') {
       const booted = (w.out > 1.35 && w.out < 2.2) || (w.out > 3.9 && w.out < 5.7) || (w.out > 7.4 && w.out < 14.9)
       if (booted && back < 0.3) { coat(c, RUBBER, 0.72); c.high += 1.2 }
       // a walkway on top beside the hull, from the front spar back to the flap
       if (w.top && w.out > 1.22 && w.out < 1.72 && w.f > 0.12 && w.f < 0.84) coat(c, RUBBER, 0.95)
     } else if (c.part === 'tailplane') { if (w.out > 0.55 && w.out < 5.9 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
-    else if (c.part === 'fin') { if (w.out > 2.2 && w.out < 4.2 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
+    else if (kind(c) === 'fin') { if (w.out > 2.2 && w.out < 4.2 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
   } }
 
   // ---- the national insignia ----
@@ -168,7 +171,7 @@ finish('b17g', settings => {
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) {
       const foot = hull.middle(starOnHull.station) + 0.08 - CODE / 2
       if (lettered && (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12))) coat(c, drab ? PALE : BLACK, 0.8)
-    } else if (c.part === 'fin' || c.part === 'rudder') {
+    } else if (kind(c) === 'fin' || c.part === 'rudder') {
       if (c.q[1] > fin.top - 1.15) return coat(c, RED, 0.75)
       if (Math.abs(c.m[0]) < 0.3) return
       const x = c.station - finMark.station, y = c.q[1] - finMark.foot
@@ -204,7 +207,7 @@ finish('b17g', settings => {
     if (c.part === 'engines') {
       const e = engineAt(c), r = Math.hypot(c.q[0] - e.x, c.q[1] - e.y)
       if (r > 0.31 && r < 0.72 && c.station > e.disc + 0.5 && c.station < e.disc + 0.75) { const f = r / 0.035 - Math.floor(r / 0.035); c.high += f < 0.5 ? 0.5 : -0.5; if (f >= 0.5) { c.col[0] *= 0.7; c.col[1] *= 0.7; c.col[2] *= 0.7 } }
-    } else if (c.part === 'wings') {
+    } else if (kind(c) === 'wings') {
       const w = where(c), out = INTAKES.find(u => Math.abs(w.out - u) < 0.2)
       if (out && w.f < 0.035 && Math.abs(c.m[2]) > 0.55 && Math.pow((w.out - out) / 0.2, 2) + Math.pow(w.f / 0.035, 2) < 1) { coat(c, BLACK, 0.9); c.high -= 1.5 }
     }
@@ -235,12 +238,12 @@ finish('b17g', settings => {
       else if (d[2] < -0.35 && Math.abs(d[0]) < 0.5 && d[1] > -0.35 && d[1] < 0.8 && (edgeOf(Math.abs(d[0]), 0.5, 9, 0.03) || edgeOf(d[1], -0.35, 0.8, 0.03))) { c.col[0] *= 0.45; c.col[1] *= 0.45; c.col[2] *= 0.45; c.high -= 0.5 }   // the door
       return
     }
-    const kind = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = kind && TABS[kind]
-    if (tab && (kind !== 'aileron' || c.part === 'left aileron')) {
+    const surface = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = surface && TABS[surface]
+    if (tab && (surface !== 'aileron' || c.part === 'left aileron')) {
       const w = where(c)
       if (w.out > tab[0] - 0.012 && w.out < tab[1] + 0.012 && w.f > tab[2] - 0.006 && (edgeOf(w.out, tab[0], tab[1], 0.012) || Math.abs(w.f - tab[2]) < 0.006)) { c.col[0] *= 0.4; c.col[1] *= 0.4; c.col[2] *= 0.4; c.high -= 0.5 }
     }
-    if (c.part === 'wings') {
+    if (kind(c) === 'wings') {
       const w = where(c)
       if (w.top) for (const [out, f] of CAPS) { const r = Math.hypot(w.out - out, (w.f - f) * w.chord); if (r < 0.075) { if (r < 0.05) coat(c, RED, 0.5); else { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 } c.high += r < 0.05 ? 0.6 : -0.4 } }
       // the tip lamps: red on the left, green on the right, in the leading edge of the tip

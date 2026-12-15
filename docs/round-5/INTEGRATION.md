@@ -18,8 +18,8 @@ Measured flying, wheels up, 15 December:
 
 | | Lab: triangles | distinct corners | parts | sheet | builds in | paints in | Game today |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| hero | 42,454 | 36,570 | 54 | 2048 (4096 for the final bake) | 0.14 s | 11 s at 2048 | its own ship: 10,042 |
-| mid | 8,940 | 8,694 | 44 | 1024 | 0.03 s | 2.4 s | a formation ship: 4,866 |
+| hero | 42,738 | 36,821 | 59 | 2048 (4096 for the final bake) | 0.14 s | 11 s at 2048 | its own ship: 10,042 |
+| mid | 8,940 | 8,718 | 46 | 1024 | 0.03 s | 2.4 s | a formation ship: 4,866 |
 | far | 906 | 865 | 8 | 256 | under 0.01 s | 0.35 s | the distant one: 1,404 |
 
 The game's numbers are its meshes' own (`MODELS.b17own`, `b17nmf`,
@@ -166,13 +166,20 @@ opening, with the bay, its bulkheads, racks and bombs behind them, and
 the check holds them clear of the wing root and the ball turret at every
 angle. No cut-out is needed.
 
-**Not yet parts**: wing tips, outer wing panels, the fin's top and the
-stabilisers' tips, to be shot away. The control surfaces, doors, cowlings,
-propellers and every gun are parts now and can be taken off.
+**Parts that can be shot away.** The control surfaces, doors, cowlings,
+propellers and every gun are parts and can be taken off. So are the
+lengths of the wing and fin: `left outer wing`, `right outer wing`,
+`left wing tip`, `right wing tip` and `fin top`. Each is closed where it
+breaks, so leaving one off shows a rib, not a hole, and stands half a
+millimetre from the next. A `break` hook at each joint lists in `takes`
+the parts that go together (an outer wing takes its aileron and its tip).
+The middle version has the outer wings only, with the tip on them; the
+far version's wing is one piece. `wings` (the inner wing with the
+nacelles) and `fin` stay. Not yet parts: the stabilisers' tips.
 
 ## Hooks: where the game hangs things
 
-`hooks` in the same file; 33 of them, each held to its part in every pose
+`hooks` in the same file; 38 of them, each held to its part in every pose
 by the check. They are in the ship's own frame as built with the settings
 given, so a hook on a part that turns must be turned with it (a muzzle
 goes with its gun: the same move).
@@ -185,6 +192,7 @@ goes with its gun: the same move).
 | `propeller` | `propeller 1` to `propeller 4`: place, facing, radius 1.77, three blades, yellow tips, turning or not | the game's own whirling disc (`propDisc`, `drawProps`) |
 | `lamp` | wing tips (red, green), tail (white) | navigation lamps |
 | `drop` | `bombs away` | where the bombs leave |
+| `break` | `break: left outer wing`, `break: right outer wing`, `break: left wing tip`, `break: right wing tip`, `break: fin top`: the joint, and `takes`, the parts that go | a length shot away: which parts to stop drawing, and where the torn edge and smoke are |
 
 The lab draws the propeller discs through the game's own shader at these
 hooks, so its pictures of running engines are what the game would show.
@@ -263,7 +271,7 @@ an edge, which should cover it.
   reachable: the cowlings, nacelles and turrets are where it would come
   from, and the far version (906) already stands in beyond a few hundred
   metres.
-- **The hero is four times the game's own ship** and has 54 parts. In the
+- **The hero is four times the game's own ship** and has 59 parts. In the
   hangar and the cinematics that is one ship; in play, our own ship seen
   from the turret is mostly wing and nacelle, and the bake could leave
   out what the gunner can never see.

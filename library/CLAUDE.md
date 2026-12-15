@@ -107,5 +107,10 @@ describe it.
   asset's `layout`: `library/b17g/asset.js` has its guns there.
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
+- A skin in lengths that can come off (the B-17G's `left outer wing`,
+  `fin top`): close each length at both ends and stand it half a
+  millimetre from the next. Sharing a rib's corners, two lengths are one
+  piece that is not closed, and nothing is checked against its inside.
+  The same goes for a flap's end at a rib: stop it short.
 
 Test: `node lab.js test assets`.
