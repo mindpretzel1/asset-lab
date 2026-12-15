@@ -36,6 +36,21 @@ Pick an asset in the tree, turn it, change its settings, read its source and
 its reference, run its checks, compare it with the hangar's own prop, and
 copy a link to exactly what you see.
 
+## The app
+
+On a Windows PC the lab opens like any program: `docs/SETUP.md` is the
+guide (install Git and Node, run one setup file, double-click the icon).
+Anywhere else:
+
+```bash
+node lab.js app
+```
+
+starts a small local server in the background and opens the page in a
+window of its own. It fetches the latest version of both repos at each
+start, runs the lab's own commands from buttons, and keeps reviews as files
+in a folder beside the repos. It never commits or pushes.
+
 ## The command line
 
 ```bash
@@ -72,6 +87,7 @@ runs the tests. Run it before every commit.
 | `library/` | the assets, one folder each; `docs/ASSETS.md` lists them |
 | `core/kit/` | the modelling kit; `docs/KIT.md` is its reference |
 | `core/checks/` | the automated checks |
+| `core/app/`, `windows/` | the app: its server, and the two files Windows runs |
 | `plugins/forty-below/` | everything specific to the game; `STYLE.md` there is its taste |
 | `docs/DECISIONS.md` | what was decided and why |
 | `docs/round-1/REPORT.md` | what the first round built and found |

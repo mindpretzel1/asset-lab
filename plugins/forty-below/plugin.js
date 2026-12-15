@@ -12,6 +12,9 @@ module.exports = {
   id: 'forty-below',
   dir: 'plugins/forty-below',
   gameDir,
+  // where the game's checkout comes from, for the app's setup on a person's own computer. It is private: the first
+  // clone asks them to sign in to GitHub.
+  gameRepo: 'https://github.com/mindpretzel1/ball-turret-test.git',
   hasGame: () => fs.existsSync(path.join(gameDir(), 'src', 'build-order.txt')),
   gameCommit: () => execFileSync('git', ['-C', gameDir(), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
   // the game as it stands in its checkout: its commit and whatever is changed and not yet committed there. A picture

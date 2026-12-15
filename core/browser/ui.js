@@ -21,7 +21,8 @@ const LABUI = (() => {
   // ---- drawing ----
   let waiting = 0, wantQuick = false
   function draw(quick) {
-    const box = $('view').getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // as many picture points to a screen point as the quality allows (the game's own table says how many)
+    const box = $('view').getBoundingClientRect(), q = V.quality(), dpr = Math.min(window.devicePixelRatio || 1, q.sharpness) * q.share
     const w = Math.max(64, Math.round(box.width * dpr)), h = Math.max(64, Math.round(box.height * dpr))
     try { lastInfo = V.frame(Object.assign({}, state, { quick }), w, h); facts() } catch (e) { $('facts').textContent = e.message; $('facts').classList.add('fail') }
   }
@@ -105,6 +106,9 @@ const LABUI = (() => {
     $('game').onchange = e => change({ game: e.target.checked })
     $('man').onchange = e => change({ man: e.target.value }, { slow: true, panel: false })
     $('view-name').onchange = e => { if (e.target.value !== 'free') change({ view: e.target.value, cam: null }) }
+    for (const level of V.qualities) $('quality').append(el('option', { value: level }, level[0].toUpperCase() + level.slice(1)))
+    $('quality').value = V.quality().level
+    $('quality').onchange = e => { V.quality(e.target.value); LABAPP.remember({ quality: e.target.value }); soon(false) }
     $('copy-link').onclick = copyLink
     $('save-picture').onclick = () => slowly(() => { const box = $('view').getBoundingClientRect(); save(V.tile(state, Math.round(box.width), Math.round(box.height)), state.asset) })
     $('save-sheet').onclick = () => slowly(() => save(V.sheet(state, { tile: 384 }), state.asset + '.sheet'))
@@ -241,6 +245,7 @@ const LABUI = (() => {
       el('table', {}, results.map(r => el('tr', {}, el('td', { class: r.pass ? 'pass' : 'fail' }, r.pass ? 'pass' : 'FAIL'), el('td', {}, el('b', {}, r.check), el('br'), r.summary,
         r.findings.map(f => el('div', { class: f.allowed ? 'dim' : 'fail' }, (f.allowed ? 'allowed: ' : '') + f.text)))))),
       el('p', { class: 'dim' }, 'The command line runs these for seeds 1, 2 and 3, and more: brightness against the hangar\'s own props, whether seeds look different, the far version and the poses: ', el('code', {}, 'node lab.js check ' + a.id)),
+      ran({ command: 'check', asset: a.id }, 'Run every check', 'The full run, on this computer. A big asset takes a few minutes.'),
     ]
   }
 
@@ -258,7 +263,37 @@ const LABUI = (() => {
         : el('p', { class: 'dim' }, 'The hangar has no prop of this kind.'),
       el('h3', {}, 'All views at once'),
       el('p', {}, el('button', { onclick: () => slowly(() => show(V.sheet(state, { tile: 320 }))) }, 'Show the contact sheet')),
+      ran({ command: 'sheet', link: V.link(Object.assign({}, state, { part: null, cam: null })) }, 'Render the contact sheet', 'The same sheet as a session sees: made by the lab\'s own command, as this view is set and lit.'),
+      old ? ran({ command: 'compare', asset: a.id }, 'Render the comparison', 'With the previous version, made by the lab\'s own command.') : null,
     ]
+  }
+
+  // ---- the lab's own commands, run on this computer by the app's server: a button, what it said, and its pictures.
+  // Opened as a plain file there is no server, and no button. ----
+  const runs = {}                                       // what each command last said, kept while the page is open
+  function ran(request, label, note) {
+    if (!LABAPP.on) return null
+    const key = JSON.stringify(request), box = el('div', {})
+    const fill = () => {
+      const r = runs[key] || {}
+      box.textContent = ''
+      box.append(el('p', {}, el('button', { disabled: !!r.busy, onclick: go }, r.busy ? 'Working\u2026 ' + Math.round(r.busy) + ' s' : label), ' ', el('small', {}, note)))
+      if (r.output) box.append(el('pre', { class: 'ran ' + (r.code ? 'fail' : '') }, r.output.trim()))
+      for (const f of r.files || []) box.append(el('p', {}, el('button', { onclick: () => showFile(f.url) }, 'Show ' + f.name)))
+    }
+    async function go() {
+      runs[key] = { busy: 0.1 }; fill()
+      try { const job = await LABAPP.run(request, j => { runs[key] = j.done ? j : { busy: j.seconds || 0.1 }; fill() }); if (job.files.length) showFile(job.files[0].url) }
+      catch (e) { runs[key] = { output: e.message, code: 1 }; fill() }
+    }
+    fill()
+    return box
+  }
+  // a picture the server made, laid over the model like the page's own
+  function showFile(url) {
+    const img = new Image()
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); show(c) }
+    img.src = url
   }
 
   // ---- a picture laid over the model (a comparison, a sheet, the skin) ----
@@ -279,6 +314,12 @@ const LABUI = (() => {
 
   buildControls(); hands()
   window.addEventListener('hashchange', () => { if (location.hash !== V.link(state)) fromLink() })
-  fromLink()
+  // The quality this computer was last set to, then the first picture. A window starts at medium: it is smooth on
+  // a laptop's graphics, and High is one click away.
+  LABAPP.remembered.then(place => {
+    const level = V.qualities.includes(place.quality) ? place.quality : V.qualities.includes('medium') ? 'medium' : V.quality().level
+    V.quality(level); $('quality').value = level
+    fromLink()
+  })
   return { state: () => state, change, choose, overlay: () => overlay }
 })()

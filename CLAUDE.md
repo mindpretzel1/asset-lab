@@ -34,7 +34,8 @@ never changes that repo.
 | `core/` | the lab itself; nothing in it knows about a particular game |
 | `core/kit/` | the modelling kit; `docs/KIT.md` is its generated reference |
 | `plugins/forty-below/` | everything specific to the game; `plugins/forty-below/STYLE.md` is its taste |
-| `docs/` | deeper notes; `docs/DECISIONS.md` is the dated log |
+| `windows/` | the two files Windows runs: the setup, and what the shortcut starts |
+| `docs/` | deeper notes; `docs/DECISIONS.md` is the dated log; `docs/SETUP.md` puts the app on a PC |
 | `tests/` | `node lab.js test` |
 
 ## Commands

@@ -400,6 +400,8 @@ const LABVIEW = (() => {
   }
 
   return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, overlay, look, differ, pick, eyeReport, link, unlink, catalogue, legacy,
+    // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
+    quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
     // for the command line: pictures as PNG data
     png: canvas => canvas.toDataURL('image/png'), canvas: host.canvas }
 })()

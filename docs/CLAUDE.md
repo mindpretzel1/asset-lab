@@ -11,6 +11,8 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
 - `COMMANDS.md`: generated from the command table in `lab.js`. Do not edit.
 - `ASSETS.md`: the assets, their settings and how they measure, generated
   from `library/`. Do not edit.
+- `SETUP.md`: for a person, not a session: how to put the app on a
+  Windows PC, the checklist to try, and what to send back if a step fails.
 - `round-1/`: the report on round 1 and its before and after stills. A dated
   record.
 - `round-2/`: the hero assets: report, research, and the first integration

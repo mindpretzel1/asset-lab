@@ -11,8 +11,14 @@ the code for each is here.
 - `build.js`: `build()` makes the page as text. `fingerprint()` is what a
   picture depends on; `previousVersion()` finds an asset's earlier source
   in git.
-- `page.js`: `labPage()` opens the built page in headless Chromium, once,
-  and runs viewer calls in it. Needs Playwright; nothing else here does.
+- `page.js`: `labPage()` opens the built page in a headless browser, once,
+  and runs viewer calls in it. With Playwright installed it drives
+  Playwright's Chromium; without (a person's own PC, where the app's
+  buttons run these commands) it drives the Edge or Chrome that is there.
+- `browser.js`: `findBrowser()` finds that Edge or Chrome, and holds the
+  arguments for the app's window and for a headless page.
+- `cdp.js`: `cdpPage()`, the headless page without Playwright: the
+  browser's own remote-control protocol over Node's built-in WebSocket.
 - `commands.js`: `list`, `render`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
   command is in `core/checks/run.js`. `inplay` does not use the lab's page:
   it asks the game plugin to open the game itself (`play` in the plugin).
@@ -30,4 +36,10 @@ Keep output terse: one line when something passes, details only on failure.
 - Pictures land in `out/` with a `.key` file beside each. A picture whose
   key still matches is not rendered again (`cached()` in `commands.js`).
 - One fixed renderer: Chromium's software one (SwiftShader), set in
-  `page.js`. Do not add a GPU path; pictures must be the same on every run.
+  `browser.js` for both ways of driving it. Do not add a GPU path;
+  pictures must be the same on every run.
+- A path becomes a page address through `pathToFileURL`, never by
+  gluing: Windows paths have backslashes and user folders have spaces.
+- The environment variable LAB_BROWSER names a browser to drive without
+  Playwright even where it is installed. The app test uses it to prove
+  both ways give the identical picture.

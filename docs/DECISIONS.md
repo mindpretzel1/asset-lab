@@ -1088,3 +1088,53 @@ vertex layout and reader and should be proven against the game as it
 is. Since `b022e66` the game sends a skin to the graphics card when it
 is first drawn (`meshTex`, `skinUp`); nothing the lab uses was renamed.
 
+
+### 2026-12-15: The lab is an app on a PC: a small server and Edge's own window
+
+Asked for: something to double-click on a Windows PC, kept up to date,
+with buttons that run the lab's commands. Decided, with nobody watching:
+
+- **No packaged app.** Plain Node serves the page on 127.0.0.1 and Edge
+  shows it in app mode (a window of its own, no address bar), with a
+  profile of its own in the data folder so that the person's extensions
+  cannot change how an asset looks. Nothing is installed but Git and Node.
+- **The server is a background process; the launcher lasts a second.**
+  So no console window stays open beside the app. It stops when its
+  window does, told by a connection each window holds open, not by
+  watching Edge's process: Edge may hand a window to a process that is
+  already running and exit at once. Ten seconds' grace covers a reload
+  and a laptop waking.
+- **One port, 4517.** A browser keeps what a page stores by its address;
+  a new port each time would forget it. What must not be lost (reviews,
+  where the person left off) is kept by the server as files anyway.
+- **It updates itself, fast-forward only.** Both checkouts are pulled at
+  each start, main only, 30 seconds at most. Offline, or a checkout on
+  another branch, or a build that fails: the last build is served and
+  the window says so. If the lab's own code changed, the server starts
+  a fresh copy of itself.
+- **The data folder is beside the two checkouts**, in neither, and not
+  in Documents: OneDrive moves Documents on many PCs, and one folder
+  that holds everything is easy to find and to delete.
+- **Nothing on the PC commits or pushes.** The server offers four
+  commands (sheet, check, compare, overlay) and builds each from checked
+  parts. Setting a status is not one of them: a verdict goes into the
+  review and the next session applies it.
+- **A request must come from the app's own page.** The address must be
+  the server's (so a web site cannot name it by a trick of DNS), the
+  sender must not be another site's page, and anything that changes or
+  reveals something needs the token the page was served with.
+- **The setup is one `.cmd` and the shortcuts are made by one PowerShell
+  command.** Script files are forbidden on many PCs; a command is not.
+  The icon is drawn by code, so no picture file is committed.
+- **The commands need no Playwright on a PC.** `labPage()` drives the
+  Edge that is there through its own remote-control protocol, with the
+  same software renderer, and the app test proves the picture is
+  identical to Playwright's.
+- **Quality is the game's own table** (low, medium, high), is about the
+  computer and not the view, and is never in a link. A window starts at
+  medium, which a laptop's graphics turn smoothly; the command line
+  always draws at high, so a picture a session makes never depends on
+  whose PC it was.
+
+Not tested, because it cannot be here: Windows itself. `docs/SETUP.md`
+ends with the checklist to try and what to send back.

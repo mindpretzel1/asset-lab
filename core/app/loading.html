@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- The app's first screen: shown at once, while the server fetches the latest version and builds the page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Asset Lab</title>
+<link rel="icon" href="/icon.png">
+<style>
+  html, body { height: 100%; margin: 0; background: #1b1c1e; color: #d6d6d4; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  img { width: 72px; height: 72px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  #step { color: #9d9d9a; min-height: 1.5em; }
+  #bar { width: 220px; height: 3px; border-radius: 2px; background: #2c2d30; overflow: hidden; }
+  #bar i { display: block; width: 40%; height: 100%; background: #8c8c88; border-radius: 2px; animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  #failed { max-width: 620px; padding: 0 24px; text-align: center; }
+  #failed pre { text-align: left; white-space: pre-wrap; background: #232427; border: 1px solid #35363a; border-radius: 6px; padding: 12px 14px; font: 13px/1.5 Consolas, monospace; color: #d6d6d4; user-select: all; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon.png" alt="">
+  <h1>Asset Lab</h1>
+  <div id="bar"><i></i></div>
+  <div id="step">Starting</div>
+  <div id="failed" hidden>
+    <p>The page could not be built. Copy the text below and send it to Fable.</p>
+    <pre id="why"></pre>
+  </div>
+</main>
+<script>
+// Ask the server how far it is, twice a second, and open the page when it is ready. A question that gets no answer
+// is asked again: the server starts once more when it has just updated itself.
+const STEPS = { starting: 'Starting', updating: 'Getting the latest version', building: 'Putting the page together', ready: 'Opening' }
+const $ = id => document.getElementById(id)
+// one open line to the server says this window is here; it stops when the last window goes
+if (window.LAB_APP) new EventSource('/api/alive?t=' + LAB_APP.token)
+async function ask() {
+  try {
+    const s = await (await fetch('/api/status', { cache: 'no-store' })).json()
+    if (s.step === 'ready') return location.reload()
+    if (s.step === 'failed') { $('bar').hidden = true; $('step').textContent = ''; $('failed').hidden = false; $('why').textContent = s.error + '\n\nlab folder: ' + s.root; return }
+    $('step').textContent = STEPS[s.step] || s.step
+  } catch (e) { /* the server is between two lives: ask again */ }
+  setTimeout(ask, 500)
+}
+ask()
+</script>
+</body>
+</html>

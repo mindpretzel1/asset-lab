@@ -5,7 +5,9 @@ html, body { height: 100%; margin: 0; background: var(--paper); color: var(--ink
 #app { display: grid; grid-template: "bar bar bar" auto "tree middle side" 1fr / 220px 1fr 400px; height: 100vh; }
 body.cli #app { display: block; } body.cli #bar, body.cli #tree, body.cli #tools, body.cli #facts, body.cli #side { display: none; }
 #bar { grid-area: bar; display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }
-#bar .grow { flex: 1; } #title { color: var(--dim); }
+#bar .grow { flex: 1; } #title { color: var(--dim); } #bar label { display: inline-flex; gap: 5px; align-items: center; color: var(--dim); }
+#adrift { position: fixed; z-index: 9; left: 0; right: 0; top: 0; padding: 8px 12px; background: var(--bad); color: #111; text-align: center; } body.adrift #adrift { display: block !important; }
+pre.ran { margin: 0 0 8px; font: 12px/1.5 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; background: #15171a; border: 1px solid var(--line); border-radius: 4px; padding: 8px; max-height: 340px; overflow: auto; }
 button, select, input[type=number] { font: inherit; color: var(--ink); background: #262a30; border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
 button { cursor: pointer; } button:hover { border-color: var(--dim); } button.on { background: var(--pick); color: #111; border-color: var(--pick); }
 :focus-visible { outline: 2px solid var(--pick); outline-offset: 1px; }

@@ -6,7 +6,8 @@ wherever the environment variable FORTY_BELOW_DIR points.
 
 - `STYLE.md`: the taste an asset is judged against. Read it before making or
   reviewing an asset.
-- `plugin.js`: which of the game's files the lab runs (its renderer, shaders,
+- `plugin.js`: where the game's repository is (`gameRepo`, for the app's
+  setup), and which of the game's files the lab runs (its renderer, shaders,
   film look, kit, hangar and the data it bakes at build time), in the
   game's own order. `gameStamp()` is the game as it stands in its checkout,
   uncommitted changes included: pictures are kept by it.
@@ -106,8 +107,12 @@ Fix the adapter; never paste the game's code here to get going again.
   set a nearer one for a named eye and put it back. In the game itself that
   would cut the gunner's own guns and knees differently: a nearer plane for
   the interior alone needs a pass of its own.
-- The lab draws at the game's high effects level (`TIER` 2), set once in
+- The lab draws at the game's high effects level (`TIER` 2), set in
   `adapter.js`. The low level is the game's renderer before its round 15.
+  `LAB_HOST.quality()` changes it for the app's window, through the
+  game's own `QUALITY` table (effects, smoothing, share of the
+  resolution); the command line never does, so its pictures are always
+  at high.
 - How a point takes the light comes from the asset's surface sheet: the
   kit's second sheet, handed to `mkMesh` as `srf` by `labMesh()`. It says
   how each point leans (relief), how rough it is and how much of it is
