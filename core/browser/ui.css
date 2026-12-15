@@ -1,6 +1,7 @@
 /* The page's own look. Every colour here is a neutral grey (red, green and blue equal), so that nothing round the
-   picture tints how the asset's own colours are seen. What is selected is light on dark; nothing else is bright. */
-:root { --ink: #e4e4e4; --dim: #a6a6a6; --faint: #7a7a7a; --back: #1c1c1c; --panel: #262626; --raised: #333333; --hover: #3d3d3d; --line: #404040; --pick: #dedede; --on-pick: #161616; }
+   picture tints how the asset's own colours are seen. What is chosen is a mid grey with white words; only the one
+   main action of a view is bright, so that it is the first thing seen. */
+:root { --ink: #e4e4e4; --dim: #a6a6a6; --faint: #7a7a7a; --back: #1c1c1c; --panel: #262626; --raised: #333333; --hover: #3d3d3d; --line: #404040; --pick: #dedede; --on-pick: #161616; --on: #5e5e5e; --on-edge: #787878; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--back); color: var(--ink); font: 13px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
 #app { display: grid; grid-template: "bar bar bar" 44px "parts middle side" minmax(0, 1fr) / 216px minmax(0, 1fr) 328px; height: 100vh; }
@@ -10,7 +11,8 @@ body.cli #app { display: block; } body.cli #bar, body.cli #parts, body.cli #tool
 /* controls */
 button, select, input[type=number], textarea { font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 4px 10px; min-height: 28px; }
 button { cursor: pointer; } button:hover, select:hover { background: var(--hover); } button:disabled { color: var(--faint); cursor: default; background: var(--raised); }
-button.on, button.main { background: var(--pick); color: var(--on-pick); border-color: var(--pick); font-weight: 600; } button.main:hover { background: #fff; }
+button.on { background: var(--on); color: #fff; border-color: var(--on-edge); font-weight: 600; } button.on:hover { background: var(--on); }
+button.main { background: var(--pick); color: var(--on-pick); border-color: var(--pick); font-weight: 600; } button.main:hover { background: #fff; }
 button.quiet { background: none; border-color: transparent; color: var(--dim); } button.quiet:hover { background: var(--hover); color: var(--ink); }
 :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .seg { display: inline-flex; } .seg button { border-radius: 0; margin-left: -1px; white-space: nowrap; } .seg button:first-child { border-radius: 5px 0 0 5px; margin-left: 0; } .seg button:last-child { border-radius: 0 5px 5px 0; } .seg button:only-child { border-radius: 5px; }
@@ -28,13 +30,13 @@ button.quiet { background: none; border-color: transparent; color: var(--dim); }
 #parts { grid-area: parts; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 0 16px; }
 #parts h2 { font-size: 13px; font-weight: 600; margin: 4px 14px 6px; }
 #parts button { display: flex; width: 100%; text-align: left; border: 0; border-radius: 0; background: none; padding: 3px 10px 3px 14px; gap: 6px; align-items: center; min-height: 27px; }
-#parts button:hover { background: var(--hover); } #parts button.on { background: var(--pick); color: var(--on-pick); font-weight: 600; }
+#parts button:hover { background: var(--hover); } #parts button.on { background: var(--on); color: #fff; font-weight: 600; }
 #parts button.group { font-weight: 600; margin-top: 4px; } #parts button.group::before { content: "\25B8"; color: var(--dim); width: 10px; } #parts button.group.open::before { content: "\25BE"; }
 #parts button.group .count, #parts .none { color: var(--faint); font-weight: 400; margin-left: auto; }
 #parts button.part { padding-left: 30px; } #parts.flat button.part { padding-left: 14px; }
 #parts button.part.out { color: var(--faint); text-decoration: line-through; }
 #parts .hide { margin-left: auto; font-size: 11px; color: var(--dim); visibility: hidden; padding: 0 6px; border: 1px solid var(--faint); border-radius: 4px; font-weight: 400; text-decoration: none; display: inline-block; }
-#parts button:hover .hide, #parts button:focus-within .hide, #parts button.out .hide { visibility: visible; } #parts button.on .hide { color: var(--on-pick); border-color: var(--on-pick); }
+#parts button:hover .hide, #parts button:focus-within .hide, #parts button.out .hide { visibility: visible; } #parts button.on .hide { color: #fff; border-color: #fff; }
 #parts p { margin: 6px 14px; color: var(--dim); }
 
 /* the picture, and the row of lights and views under it */
@@ -89,7 +91,7 @@ dl.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin
 textarea { width: 100%; resize: vertical; display: block; margin-bottom: 10px; padding: 6px 8px; line-height: 1.4; } textarea::placeholder { color: var(--faint); }
 .steps { display: flex; gap: 4px; align-items: center; margin: 12px 0 14px; } .steps button { min-height: 0; width: 26px; height: 26px; padding: 0; border-radius: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .steps button.done { color: var(--ink); border-color: var(--dim); background: var(--hover); } .steps button.skipped { border-style: dashed; color: var(--faint); }
-.steps button.on { background: var(--pick); color: var(--on-pick); border-color: var(--pick); } .steps button.end { width: auto; padding: 0 10px; margin-left: auto; }
+.steps button.on { background: var(--on); color: #fff; border-color: var(--on-edge); } .steps button.end { width: auto; padding: 0 10px; margin-left: auto; }
 #panel .count { color: var(--dim); margin: 0 0 2px; } #panel h3#question { font-size: 16px; margin: 0 0 6px; line-height: 1.3; } #panel .look { color: var(--ink); margin-bottom: 12px; }
 .choices.one { grid-template-columns: 1fr; }
 .score { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 4px; } .score button { min-height: 38px; font-size: 16px; font-variant-numeric: tabular-nums; }
