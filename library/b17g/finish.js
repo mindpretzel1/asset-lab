@@ -229,7 +229,10 @@ finish('b17g', settings => {
   // What is inside the hull is in the shade of it. Nothing in the picture casts that shade, so it is painted: the
   // nose compartment, under its Plexiglas, less than the rest.
   const inside = { kind: 'the shade inside', paint(c) {
-    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'bombs')) return
+    // the wings' roots come through the radio room, where the real wing has ended: there they are painted as the
+    // room's lining, and read as the shelves along its sides
+    if (kind(c) === 'wings' && c.station > 7.84 && c.station < 10.2 && Math.hypot(c.q[0], c.q[1] - hull.middle(c.station)) < hull.radius(c.station)) { coat(c, colour('#34453a'), 0.85); c.col[0] *= 0.55; c.col[1] *= 0.55; c.col[2] *= 0.55; return }
+    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'aft compartments', 'bombs')) return
     // a bulkhead faces along the hull, into whatever light comes in at the nose: it is darkest
     const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
     c.col[0] *= k; c.col[1] *= k; c.col[2] *= k

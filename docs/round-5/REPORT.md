@@ -6,11 +6,11 @@
 
 - **A whole B-17G exists**, built to a spec sheet, lying on a three-view
   drawing of the real aircraft, in three versions from one source: hero
-  (42,738 triangles), middle (8,940) and far (906).
-- **Every stage was reached; none is finished.** Each part had one detail
-  pass, not two. The nose, engines and cockpit are furthest on. The waist,
-  radio room and tail gunner's place are empty inside, the landing gear is
-  a leg and a wheel.
+  (44,014 triangles), middle (8,940) and far (906).
+- **Every stage was reached; none is finished.** Most parts had one
+  detail pass, not two. The nose, engines and cockpit are furthest on.
+  The radio room, waist and tail gunner's place have a first, plain
+  fitting-out; the main legs have no bracing struts.
 - **Everything that moves, moves, and is proved**: 34 moves and 38 hooks,
   checked at both ends of every travel and in 11 named poses. The game is
   told the pivot and axis of each part, so it can turn them itself.
@@ -55,8 +55,13 @@ What each shows, and what it does not:
 - **Wings and tail**: flaps, ailerons, elevators and rudder turn on their
   hinges in hollows; trim tabs, fuel caps and lamps are paint.
 - **Top turret, waist, radio room, ball turret**: there from outside, with
-  guns that swing. Nothing inside the waist or the radio room.
-- **Bomb bay**: doors, bulkheads, racks and bombs. **Gear**: plain.
+  guns that swing. Inside (added after the first report): a floor, the
+  operator's table, receiver, seat and transmitter in the radio room;
+  ammunition boxes and the ball turret's hanger in the waist; the tail
+  gunner's saddle, knee pads, armour plate and ammunition boxes.
+- **Bomb bay**: doors, bulkheads, racks and bombs. **Gear**: each main
+  leg is an oleo with torque links; the wheel wells are painted, not cut;
+  no bracing struts.
 
 Close up, painted edges (the star, the letters, the anti-glare panel) show
 steps. The sheet is 2048 while the ship is worked on; the final bake is
@@ -118,7 +123,7 @@ wing in every pose.
 
 | Version | For | Budget | Used | Sheet | The game's today |
 | --- | --- | --- | --- | --- | --- |
-| hero | hangar, cinematics, our ship | 150,000 | 42,738 | 2048 (4096 final) | 10,042 |
+| hero | hangar, cinematics, our ship | 150,000 | 44,014 | 2048 (4096 final) | 10,042 |
 | mid | each formation ship | 9,000 | 8,940 | 1024 | 4,866 |
 | far | a ship a long way off | 1,500 | 906 flying, 1,038 parked | 256 | 1,404 |
 
@@ -218,5 +223,5 @@ is bearable. It needs the bake command, which is the first thing to build
 here.
 
 After that, in the lab: the markings left off for the game to draw, the
-empty compartments, the stabilisers' tips as parts,
-and the 4096 bake.
+stabilisers' tips as parts, the main legs' bracing struts, a second pass
+on the compartments, and the 4096 bake.

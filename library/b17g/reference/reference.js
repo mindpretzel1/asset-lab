@@ -46,6 +46,7 @@ reference('b17g', {
     { what: 'The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.', allows: ['poke: left waist gun > glazing', 'poke: right cheek gun > glazing', 'poke: left cheek gun > glazing'] },
     { what: 'The top turret\'s guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.', allows: ['clip: top turret dome + top turret guns'] },
     { what: 'The main wheels fold into solid nacelles: no wheel well is cut; its opening is painted on the nacelle\'s underside, dark, round the tyre and the leg. On the real aircraft the well takes the wing\'s leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing\'s skin, out of sight within the nacelle. Half the tyre shows below, as it should.', allows: ['clip: main gear + wings'] },
+    { what: 'The wings\' roots run on inside the hull through the radio room, where the real wing has ended at the bomb bay\'s rear wall. There they are painted as the room\'s lining and read as shelves along its sides.' },
     { what: 'Each exhaust pipe is one plain pipe lying a third sunk in its nacelle\'s skin, from under the cowl flaps to the turbo: no collector ring, joints, clamps or trough.' },
     { what: 'A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller\'s hook says.' },
     { what: 'The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.' },
@@ -55,6 +56,7 @@ reference('b17g', {
   ],
   unconfirmed: [
     'How many cowl flaps an engine has: eleven are built.',
+    'What stands in the radio room, the waist and the tail gunner\'s place, and where: a floor, seats, a table and radio sets, ammunition boxes, an armour plate, the ball turret\'s hanger, placed from memory of photographs.',
     'Which side of a main leg its torque links are on (built behind it), and the outline of the wheel well\'s opening.',
     'Which flank of a nacelle its exhaust pipe runs along: built on the outer flank of the inboard nacelles and the inner flank of the outboard ones, from memory of photographs, not from a drawing.',
     'The colours inside: green forward of the bomb bay, bare metal aft.',

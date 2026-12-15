@@ -334,7 +334,7 @@ asset('b17g', {
   tier: 'hero',
   rests: false,
   // the inside takes less of the sheet than the skin: it is seen through glass, from metres away
-  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, lining: 0.3, bombs: 0.4, cabin: 0.5, 'nose compartment': 0.6, engines: 0.6, turbos: 0.6, 'main gear': 0.7, 'tail wheel': 0.7, 'chin turret': 2 } },
+  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, lining: 0.3, bombs: 0.4, cabin: 0.5, 'nose compartment': 0.6, 'aft compartments': 0.4, engines: 0.6, turbos: 0.6, 'main gear': 0.7, 'tail wheel': 0.7, 'chin turret': 2 } },
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
     ship: { default: 'ours', options: { ours: 0, formation: 1 }, note: 'whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed' },

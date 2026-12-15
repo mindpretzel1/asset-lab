@@ -982,3 +982,28 @@ crossed other parts. They are in now (`library/b17g/engines.js`, in the
   the pipe, dull, on every ship whatever her wear.
 
 Hero only: the middle and far versions have no turbos and no pipes.
+
+### 2026-12-15: The B-17G's second pass: gear, wheel wells, and the compartments aft
+
+Three things the first pass left plain, done to the same rule (what a
+window or the hangar's camera shows, no more):
+
+- **A main leg is an oleo** with a bright piston and torque links behind
+  it. The drag strut and retraction links are still left out: they fold
+  as the leg swings, so each would need an angle that is not a plain turn
+  with the `gear` setting, and the game is told every move as one turn.
+- **The wheel wells are painted, not cut**: a dark opening on each
+  inboard nacelle's underside, the shape of the folded tyre and the leg.
+  Cutting them would open the nacelle and the wing's leading edge, which
+  are solid; paint gives the hole from the turret and from the hangar
+  floor for nothing.
+- **The radio room, waist and tail gunner's place are fitted out**
+  (`library/b17g/aft-compartments.js`): a floor each, ending in a
+  bulkhead, and what stands on it. What and where is from memory of
+  photographs and is listed as unconfirmed. Hero only.
+- **The wings' roots show inside the radio room.** The wing's skin starts
+  0.56 m from the centre line so that its end rib is the bomb bay's wall,
+  and its trailing edge runs on to station 10.1, through the radio room.
+  Rather than cut the wing there, its skin inside the hull is painted as
+  the room's lining, and the floor lies between the two roots. Recorded
+  as a deviation.

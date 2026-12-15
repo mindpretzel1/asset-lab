@@ -18,7 +18,7 @@ Measured flying, wheels up, 15 December:
 
 | | Lab: triangles | distinct corners | parts | sheet | builds in | paints in | Game today |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| hero | 42,738 | 36,821 | 59 | 2048 (4096 for the final bake) | 0.14 s | 11 s at 2048 | its own ship: 10,042 |
+| hero | 44,014 | 38,277 | 60 | 2048 (4096 for the final bake) | 0.14 s | 11 s at 2048 | its own ship: 10,042 |
 | mid | 8,940 | 8,718 | 46 | 1024 | 0.03 s | 2.4 s | a formation ship: 4,866 |
 | far | 906 | 865 | 8 | 256 | under 0.01 s | 0.35 s | the distant one: 1,404 |
 
@@ -271,7 +271,7 @@ an edge, which should cover it.
   reachable: the cowlings, nacelles and turrets are where it would come
   from, and the far version (906) already stands in beyond a few hundred
   metres.
-- **The hero is four times the game's own ship** and has 59 parts. In the
+- **The hero is four times the game's own ship** and has 60 parts. In the
   hangar and the cinematics that is one ship; in play, our own ship seen
   from the turret is mostly wing and nacelle, and the bake could leave
   out what the gunner can never see.
