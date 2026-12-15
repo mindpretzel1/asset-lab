@@ -18,6 +18,27 @@ part('b17g/glazing', ({ hull: whole, detail }) => {
   return loft({ rings: stations.map(s => hull.frame(s, sides, 0.0005)), ends: 'open', faces: (i, j) => pane(i, j) ? true : false, material: 'glass' })
 })
 
+// The frames round every pane, and the bars that divide the larger windows: the windscreen's centre post and
+// the posts either side of it, the pilots' side windows in three panes, the waist windows in three. Each is a thin
+// bar standing on the skin, along the edges of the skin's own faces, so that it lies on the glass and never in it.
+part('b17g/window frames', ({ hull, detail }) => {
+  if (detail < 2) return join()
+  const step = 9, all = hull.stations(0.25), metal = { radius: 0.004, sides: 4, colour: colour('#9da1a4'), material: 'painted aluminium' }
+  // bars inside an opening: at these stations (round the hull) and at these degrees (along it)
+  const bars = {
+    windscreen: { degrees: [-18, 0, 18] }, 'cockpit side windows': { stations: [3.75, 4.0] },
+    'waist windows': { stations: [13.0, 13.5] }, 'tail gunner\'s windows': { stations: [21.5] },
+  }
+  const frames = hull.openings.filter(o => o.glass).flatMap(o => [1, ...(o.both ? [-1] : [])].flatMap(side => {
+    const stations = all.filter(s => s >= o.from - 1e-6 && s <= o.to + 1e-6), [a0, a1] = o.angles, extra = bars[o.name] || {}
+    const degrees = Array.from({ length: Math.round((a1 - a0) / step) + 1 }, (v, k) => a0 + k * step)
+    const round = s => rod(Object.assign({ path: degrees.map(a => hull.skin(s, side * a, 0.0045)) }, metal))
+    const along = a => rod(Object.assign({ path: stations.map(s => hull.skin(s, side * a, 0.0045)) }, metal))
+    return [round(o.from), round(o.to), along(a0), along(a1), ...(extra.stations || []).map(round), ...(extra.degrees || []).map(along)]
+  }))
+  return join(frames)
+})
+
 // The main entry door, right rear, just ahead of the tailplane. It is hinged at its forward edge, on an upright
 // line at the widest point of that edge, so that every point of the door swings out and away from the skin.
 part('b17g/entry door', ({ hull, detail, entryDoor }) => {

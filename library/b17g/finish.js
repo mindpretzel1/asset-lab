@@ -206,6 +206,13 @@ finish('b17g', settings => {
     const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
     c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
   } }
+  // The instrument panel faces the pilots: rows of dials, pale rims and needles on black.
+  const dials = { kind: 'the instrument panel', paint(c) {
+    if (c.part !== 'cabin' || c.m[2] > -0.8 || Math.abs(c.station - 3.245) > 0.01 || c.q[1] < 0.72 || c.q[1] > 1.04) return
+    const u = (c.q[0] + 0.605) / 0.11, v = (c.q[1] - 0.72) / 0.105, r = Math.hypot(u - Math.floor(u) - 0.5, v - Math.floor(v) - 0.5)
+    if (r < 0.4 && r > 0.31) { coat(c, WHITE, 0.6); c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 }
+    else if (r < 0.31) c.high -= 0.4
+  } }
   // The chin turret's housing is moulded phenolic painted aluminium, duller than the Alclad round it; the two slots
   // its guns rise and fall in are closed by dark canvas. The slots turn with the housing.
   const chin = guns.find(g => g.name === 'chin turret guns'), CANVAS = colour('#2b2a26')
@@ -242,5 +249,5 @@ finish('b17g', settings => {
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, inside, turret, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, dials, inside, turret, stained]
 })
