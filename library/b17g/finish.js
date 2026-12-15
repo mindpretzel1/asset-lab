@@ -9,7 +9,10 @@ finish('b17g', settings => {
   // the game's own marking colours (game:src/models/b17.js, USC)
   const BLUE = colour('#1b2b50'), WHITE = colour('#dfdfd8'), OLIVE = colour('#4c4e36'), RED = colour('#a3231a'), RUBBER = colour('#0f0f10'), BLACK = colour('#101011'), YELLOW = colour('#d9a514')
   // a part that is one of a pair, or one of four, by what it is: 'left flap' is a 'flap', 'cowling 3' a 'cowling'
-  const is = (c, ...names) => names.includes(c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''))
+  // and a length of a wing or of the fin that can be shot away is painted as the wing or the fin it is a length of
+  const LENGTHS = { 'outer wing': 'wings', 'wing tip': 'wings', 'fin top': 'fin' }
+  const kind = c => { const name = c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''); return LENGTHS[name] || name }
+  const is = (c, ...names) => names.includes(kind(c))
   const metal = c => is(c, 'fuselage', 'wings', 'flap', 'tailplane', 'fin', 'dorsal fin', 'nacelles', 'cowling', 'bomb door', 'chin turret')
   // paint over metal: the colour, dull, and no longer a mirror
   const coat = (c, col, rough = 0.85) => { c.col[0] = col[0]; c.col[1] = col[1]; c.col[2] = col[2]; c.metal = 0; c.rough = rough }
@@ -41,7 +44,7 @@ finish('b17g', settings => {
   }
   const where = c => is(c, 'wings', 'flap', 'aileron') ? onSurface(wing, c, Math.abs(c.q[0]), v3dot(c.m, wing.up))
     : is(c, 'tailplane', 'elevator') ? onSurface(tailplane, c, Math.abs(c.q[0]), c.m[1])
-      : c.part === 'fin' || c.part === 'rudder' ? onSurface(fin, c, c.q[1], c.m[0]) : null
+      : kind(c) === 'fin' || c.part === 'rudder' ? onSurface(fin, c, c.q[1], c.m[0]) : null
   const engineAt = c => engines.reduce((best, e) => Math.abs(c.q[0] - e.x) < Math.abs(c.q[0] - best.x) ? e : best)
 
   // ---- bare metal, sheet by sheet ----
@@ -79,8 +82,8 @@ finish('b17g', settings => {
     } else {
       const w = where(c)
       if (!w) return
-      const rib = c.part === 'fin' ? 0.55 : 0.76, i = Math.floor(w.out / rib), fi = w.out / rib - i, s = between(spars, w.f)
-      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (c.part === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), Math.min(fi, 1 - fi) * rib, Math.min(s.lo, s.hi) * w.chord, fi, s.f)
+      const rib = kind(c) === 'fin' ? 0.55 : 0.76, i = Math.floor(w.out / rib), fi = w.out / rib - i, s = between(spars, w.f)
+      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (kind(c) === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), Math.min(fi, 1 - fi) * rib, Math.min(s.lo, s.hi) * w.chord, fi, s.f)
     }
   } }
 
@@ -116,13 +119,13 @@ finish('b17g', settings => {
     const w = where(c)
     if (!w) return
     const back = w.f * w.chord                                                  // metres back from the leading edge
-    if (c.part === 'wings') {
+    if (kind(c) === 'wings') {
       const booted = (w.out > 1.35 && w.out < 2.2) || (w.out > 3.9 && w.out < 5.7) || (w.out > 7.4 && w.out < 14.9)
       if (booted && back < 0.3) { coat(c, RUBBER, 0.72); c.high += 1.2 }
       // a walkway on top beside the hull, from the front spar back to the flap
       if (w.top && w.out > 1.22 && w.out < 1.72 && w.f > 0.12 && w.f < 0.84) coat(c, RUBBER, 0.95)
     } else if (c.part === 'tailplane') { if (w.out > 0.55 && w.out < 5.9 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
-    else if (c.part === 'fin') { if (w.out > 2.2 && w.out < 4.2 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
+    else if (kind(c) === 'fin') { if (w.out > 2.2 && w.out < 4.2 && back < 0.2) { coat(c, RUBBER, 0.72); c.high += 1.2 } }
   } }
 
   // ---- the national insignia ----
@@ -168,7 +171,7 @@ finish('b17g', settings => {
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) {
       const foot = hull.middle(starOnHull.station) + 0.08 - CODE / 2
       if (lettered && (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12))) coat(c, drab ? PALE : BLACK, 0.8)
-    } else if (c.part === 'fin' || c.part === 'rudder') {
+    } else if (kind(c) === 'fin' || c.part === 'rudder') {
       if (c.q[1] > fin.top - 1.15) return coat(c, RED, 0.75)
       if (Math.abs(c.m[0]) < 0.3) return
       const x = c.station - finMark.station, y = c.q[1] - finMark.foot
@@ -204,17 +207,32 @@ finish('b17g', settings => {
     if (c.part === 'engines') {
       const e = engineAt(c), r = Math.hypot(c.q[0] - e.x, c.q[1] - e.y)
       if (r > 0.31 && r < 0.72 && c.station > e.disc + 0.5 && c.station < e.disc + 0.75) { const f = r / 0.035 - Math.floor(r / 0.035); c.high += f < 0.5 ? 0.5 : -0.5; if (f >= 0.5) { c.col[0] *= 0.7; c.col[1] *= 0.7; c.col[2] *= 0.7 } }
-    } else if (c.part === 'wings') {
+    } else if (kind(c) === 'wings') {
       const w = where(c), out = INTAKES.find(u => Math.abs(w.out - u) < 0.2)
       if (out && w.f < 0.035 && Math.abs(c.m[2]) > 0.55 && Math.pow((w.out - out) / 0.2, 2) + Math.pow(w.f / 0.035, 2) < 1) { coat(c, BLACK, 0.9); c.high -= 1.5 }
     }
+  } }
+
+  // The main wheels' wells, under the inboard nacelles: not cut, painted. A dark opening the shape of the tyre and
+  // the leg folded forward of its pin, with a bright edge round it, so that the folded tyre sits in a hole and
+  // the leg of a ship on the ground comes out of one.
+  const main = landing.main, WELL = { tyre: [4.02, 5.66, 0.3], leg: [5.6, main.trunnion[0] + 0.14, 0.15] }        // [from station, to station, half its width]
+  const wells = { kind: 'wheel wells', paint(c) {
+    if (c.part !== 'nacelles' || c.m[1] > -0.35) return
+    const side = Math.abs(c.q[0]), deep = (from, to, mid, half) => Math.min(c.station - from, to - c.station, half - Math.abs(side - mid))
+    // how far inside the opening's edge this point is: the tyre's part, or the leg's
+    const d = Math.max(deep(WELL.tyre[0], WELL.tyre[1], landing.track / 2, WELL.tyre[2]), deep(WELL.leg[0], WELL.leg[1], main.leg, WELL.leg[2]))
+    if (d > 0) { coat(c, BLACK, 0.95); c.high -= 2 } else if (d > -0.02) { c.high += 0.6; c.col[0] *= 0.75; c.col[1] *= 0.75; c.col[2] *= 0.75 }
   } }
 
   // ---- inside, and the chin turret ----
   // What is inside the hull is in the shade of it. Nothing in the picture casts that shade, so it is painted: the
   // nose compartment, under its Plexiglas, less than the rest.
   const inside = { kind: 'the shade inside', paint(c) {
-    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'bombs')) return
+    // the wings' roots come through the radio room, where the real wing has ended: there they are painted as the
+    // room's lining, and read as the shelves along its sides
+    if (kind(c) === 'wings' && c.station > 7.84 && c.station < 10.2 && Math.hypot(c.q[0], c.q[1] - hull.middle(c.station)) < hull.radius(c.station)) { coat(c, colour('#34453a'), 0.85); c.col[0] *= 0.55; c.col[1] *= 0.55; c.col[2] *= 0.55; return }
+    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'aft compartments', 'bombs')) return
     // a bulkhead faces along the hull, into whatever light comes in at the nose: it is darkest
     const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
     c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
@@ -235,12 +253,12 @@ finish('b17g', settings => {
       else if (d[2] < -0.35 && Math.abs(d[0]) < 0.5 && d[1] > -0.35 && d[1] < 0.8 && (edgeOf(Math.abs(d[0]), 0.5, 9, 0.03) || edgeOf(d[1], -0.35, 0.8, 0.03))) { c.col[0] *= 0.45; c.col[1] *= 0.45; c.col[2] *= 0.45; c.high -= 0.5 }   // the door
       return
     }
-    const kind = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = kind && TABS[kind]
-    if (tab && (kind !== 'aileron' || c.part === 'left aileron')) {
+    const surface = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = surface && TABS[surface]
+    if (tab && (surface !== 'aileron' || c.part === 'left aileron')) {
       const w = where(c)
       if (w.out > tab[0] - 0.012 && w.out < tab[1] + 0.012 && w.f > tab[2] - 0.006 && (edgeOf(w.out, tab[0], tab[1], 0.012) || Math.abs(w.f - tab[2]) < 0.006)) { c.col[0] *= 0.4; c.col[1] *= 0.4; c.col[2] *= 0.4; c.high -= 0.5 }
     }
-    if (c.part === 'wings') {
+    if (kind(c) === 'wings') {
       const w = where(c)
       if (w.top) for (const [out, f] of CAPS) { const r = Math.hypot(w.out - out, (w.f - f) * w.chord); if (r < 0.075) { if (r < 0.05) coat(c, RED, 0.5); else { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 } c.high += r < 0.05 ? 0.6 : -0.4 } }
       // the tip lamps: red on the left, green on the right, in the leading edge of the tip
@@ -271,15 +289,22 @@ finish('b17g', settings => {
   const wave = (v, e) => { const i = Math.floor(v), f = v - i, a = sheetTone(i, e, 0, 5), b = sheetTone(i + 1, e, 0, 5), t = f * f * (3 - 2 * f); return a + (b - a) * t }
   // Exhaust from the turbo-supercharger under each nacelle: a brown-grey stain down the nacelle's belly and the
   // wing's underside behind it, widening as it goes. Oil thrown back from the cowl flaps: thin dark streaks along
-  // the nacelle and over the wing behind it.
+  // the nacelle and over the wing behind it. The pipes and the turbos themselves are steel the heat has
+  // coloured: dull, brown and blue-grey in bands along the pipe, whatever the ship's wear.
   const stained = { kind: 'exhaust and oil', paint(c) {
+    if (c.part === 'turbos') {
+      const heat = wave(c.station * 7, c.seed + 5), brown = colour('#57402f'), blue = colour('#3d4148')
+      coat(c, [0, 1, 2].map(k => brown[k] + (blue[k] - brown[k]) * heat), 0.72)
+      c.metal = 0.4
+      return
+    }
     if (!wear || c.mat === 'glass' || !is(c, 'nacelles', 'wings', 'flap')) return
     const e = engineAt(c), side = c.q[0] - e.x, back = c.station - e.disc
     if (back < 1.1 || Math.abs(side) > 1.1) return
     const under = c.m[1] < -0.2
-    // exhaust: from the turbo, 2.3 m behind the propeller, on the underside
-    if (under && back > 2.3) {
-      const run = back - 2.3, wide = 0.2 + 0.09 * run, streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 5.5)
+    // exhaust: from the turbo, on the underside
+    if (under && back > e.turbo) {
+      const run = back - e.turbo, wide = 0.2 + 0.09 * run, streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 5.5)
       const k = Math.max(0, 1 - Math.abs(side + 0.1 * Math.sign(e.x)) / wide) * fade * (0.55 + 0.45 * streak) * wear * 1.5
       if (k > 0.02) { const m = Math.min(0.85, k); c.col[0] += (0.045 - c.col[0]) * m; c.col[1] += (0.04 - c.col[1]) * m; c.col[2] += (0.036 - c.col[2]) * m; c.metal *= 1 - m; c.rough += (0.9 - c.rough) * m }
     }
@@ -291,5 +316,5 @@ finish('b17g', settings => {
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, fittings, dials, inside, turret, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, wells, insignia, markings, blades, fittings, dials, inside, turret, stained]
 })

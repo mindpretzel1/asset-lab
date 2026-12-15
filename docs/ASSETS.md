@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 42454 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 44014 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -18,7 +18,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aft compartments, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
@@ -83,17 +83,21 @@ Deviations, on purpose:
 - Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.
 - The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
 - The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
-- The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
-- The exhaust pipes along the nacelles are not built: each try crossed the cowling, the nacelle, the wing and the folded wheel. The turbos' wheels and waste gates are there.
+- The main wheels fold into solid nacelles: no wheel well is cut; its opening is painted on the nacelle's underside, dark, round the tyre and the leg. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
+- The wings' roots run on inside the hull through the radio room, where the real wing has ended at the bomb bay's rear wall. There they are painted as the room's lining and read as shelves along its sides.
+- Each exhaust pipe is one plain pipe lying a third sunk in its nacelle's skin, from under the cowl flaps to the turbo: no collector ring, joints, clamps or trough.
 - A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller's hook says.
 - The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
 - Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders' fins, the ball turret's window and door.
-- The main gear is a leg and a wheel: no drag struts, no retraction links, no wheel well.
+- A main leg is an oleo with its torque links and a wheel: no drag strut and no retraction links, which fold as the leg swings and cannot be given to a game as one turn each.
 - A formation ship's tail number is made up from her seed, within the block ours is from.
 
 Not confirmed:
 
 - How many cowl flaps an engine has: eleven are built.
+- What stands in the radio room, the waist and the tail gunner's place, and where: a floor, seats, a table and radio sets, ammunition boxes, an armour plate, the ball turret's hanger, placed from memory of photographs.
+- Which side of a main leg its torque links are on (built behind it), and the outline of the wheel well's opening.
+- Which flank of a nacelle its exhaust pipe runs along: built on the outer flank of the inboard nacelles and the inner flank of the outboard ones, from memory of photographs, not from a drawing.
 - The colours inside: green forward of the bomb bay, bare metal aft.
 - The size and place of everything in the nose and the cockpit: judged from photographs.
 - Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.

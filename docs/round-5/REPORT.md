@@ -6,12 +6,12 @@
 
 - **A whole B-17G exists**, built to a spec sheet, lying on a three-view
   drawing of the real aircraft, in three versions from one source: hero
-  (42,454 triangles), middle (8,940) and far (906).
-- **Every stage was reached; none is finished.** Each part had one detail
-  pass, not two. The nose, engines and cockpit are furthest on. The waist,
-  radio room and tail gunner's place are empty inside, the landing gear is
-  a leg and a wheel, and there are no exhaust pipes.
-- **Everything that moves, moves, and is proved**: 34 moves and 33 hooks,
+  (44,014 triangles), middle (8,940) and far (906).
+- **Every stage was reached; none is finished.** Most parts had one
+  detail pass, not two. The nose, engines and cockpit are furthest on.
+  The radio room, waist and tail gunner's place have a first, plain
+  fitting-out; the main legs have no bracing struts.
+- **Everything that moves, moves, and is proved**: 34 moves and 38 hooks,
   checked at both ends of every travel and in 11 named poses. The game is
   told the pivot and axis of each part, so it can turn them itself.
 - **The game's own bomber is the wrong shape in ways the player will
@@ -46,7 +46,8 @@ What each shows, and what it does not:
 - **Chin turret**: turns and elevates, with canvas in its slots.
 - **Engines**: cylinders, push rods, harness, eleven cowl flaps as plates
   that open, the turbos' wheels underneath, paddle blades with yellow
-  tips. No exhaust pipes: three tries crossed other parts.
+  tips. An exhaust pipe along each nacelle to its turbo (added after the
+  first report), in heat-coloured steel.
 - **Cockpit**: seats with armour, control wheels, the pedestal's levers,
   the panel with painted dials, frames round every pane.
 - **Skin**: bare aluminium in sheets that differ, each dished a little,
@@ -54,12 +55,27 @@ What each shows, and what it does not:
 - **Wings and tail**: flaps, ailerons, elevators and rudder turn on their
   hinges in hollows; trim tabs, fuel caps and lamps are paint.
 - **Top turret, waist, radio room, ball turret**: there from outside, with
-  guns that swing. Nothing inside the waist or the radio room.
-- **Bomb bay**: doors, bulkheads, racks and bombs. **Gear**: plain.
+  guns that swing. Inside (added after the first report): a floor, the
+  operator's table, receiver, seat and transmitter in the radio room;
+  ammunition boxes and the ball turret's hanger in the waist; the tail
+  gunner's saddle, knee pads, armour plate and ammunition boxes.
+- **Bomb bay**: doors, bulkheads, racks and bombs. **Gear**: each main
+  leg is an oleo with torque links; the wheel wells are painted, not cut;
+  no bracing struts.
 
 Close up, painted edges (the star, the letters, the anti-glare panel) show
 steps. The sheet is 2048 while the ship is worked on; the final bake is
 4096, which halves them.
+
+### The second pass
+
+Added after the first report, in the order the camera meets them: an
+exhaust pipe along each nacelle to its turbo, painted wheel wells, main
+legs as oleos, and the three compartments aft fitted out. The outer
+wings, wing tips and the fin's top also became parts that can be shot
+away (see "Moving parts").
+
+![second pass](second-pass.jpg)
 
 ## Before and after
 
@@ -95,15 +111,21 @@ things:
 - **Every move is a true turn**: the ship is built at both ends of each
   setting, and each part must be where turning it about its pivot puts
   it, to a millimetre. 34 moves.
-- **Every hook stays on its part** in every pose: 33 hooks (13 muzzles,
-  engines, fires, propellers, lamps, bomb release).
+- **Every hook stays on its part** in every pose: 38 hooks (13 muzzles,
+  engines, fires, propellers, lamps, bomb release, five break points).
 
 Three things are allowed by name: the hand-held guns pass through their
 window panes, the top turret's guns move inside the dome, and the folded
 main tyres' tops are inside the wing (no wheel well is cut).
 
-Not yet parts that can be shot away: wing tips, outer panels, the fin's
-top, the stabilisers' tips.
+**Parts that can be shot away** (added after the first report): each
+outer wing with its aileron, each wing tip, and the fin's top are parts of
+their own, each closed where it breaks, with a `break` hook that names
+what goes with it. The control surfaces, doors, cowlings, propellers and
+guns were parts already. Not split: the stabilisers' tips. Splitting the
+wing also uncovered a real clip: the lowered flap swung 51 mm into the
+outer wing's end rib. It is fixed, and the flap is now checked against the
+wing in every pose.
 
 ## Levels of detail and the formation
 
@@ -111,7 +133,7 @@ top, the stabilisers' tips.
 
 | Version | For | Budget | Used | Sheet | The game's today |
 | --- | --- | --- | --- | --- | --- |
-| hero | hangar, cinematics, our ship | 150,000 | 42,454 | 2048 (4096 final) | 10,042 |
+| hero | hangar, cinematics, our ship | 150,000 | 44,014 | 2048 (4096 final) | 10,042 |
 | mid | each formation ship | 9,000 | 8,940 | 1024 | 4,866 |
 | far | a ship a long way off | 1,500 | 906 flying, 1,038 parked | 256 | 1,404 |
 
@@ -146,7 +168,7 @@ research behind it is in `docs/round-5/research/`.
 | 1. Research and plan | done: block, spec sheet, overlay |
 | 2. The whole plane, rough | done, checked against the drawing |
 | 3. Detail | one pass each on nose, engines, cockpit, skin, wings, tail; turrets and bay from the block-out; gear plain |
-| 4. Moving parts and hooks | done and checked; shoot-away sections not started |
+| 4. Moving parts and hooks | done and checked; outer wings, wing tips and fin top can be shot away, the stabilisers' tips not yet |
 | 5. Materials and finish | one pass: metal by sheet, anti-glare, boots, glass, wear, oil and exhaust stains |
 | 6. Levels and formation | three versions, seeded ships, budgets; integration written, not built |
 
@@ -161,6 +183,12 @@ research behind it is in `docs/round-5/research/`.
 - **Travels recalled, not read**: the hand-held guns, the cheek guns
   (built 25 degrees either way so that they clear their windows).
 - **How many cowl flaps** an engine has. Eleven are built.
+- **Which flank of a nacelle its exhaust pipe runs along.** Built on the
+  outer flank of the inboard nacelles and the inner flank of the outboard
+  ones, from memory of photographs.
+- **What stands in the radio room, waist and tail gunner's place**, and
+  where; the side of a main leg its torque links are on; the outline of
+  the wheel wells. All from memory of photographs.
 - **Colours inside**: green forward of the bomb bay and bare metal aft is
   the common account, not a source.
 - **Everything in the nose and cockpit**: sized from photographs.
@@ -211,5 +239,7 @@ is bearable. It needs the bake command, which is the first thing to build
 here.
 
 After that, in the lab: the markings left off for the game to draw, the
-exhaust pipes, the sections that can be shot away, the empty
-compartments, and the 4096 bake.
+stabilisers' tips as parts, the main legs' bracing struts and a second
+pass on the compartments. The 4096 sheet was painted once to try it: it
+works unchanged, takes 44 seconds, and its two pictures pack to 8.9 and
+11.3 MB; it was not looked at close up.

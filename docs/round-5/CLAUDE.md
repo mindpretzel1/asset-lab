@@ -8,7 +8,8 @@ the formation's, in the hangar, in formation and in the cinematics.
   measurement of the aircraft.
 - `docs/round-5/REPORT.md`: the round's report. Its pictures lie beside
   it: the whole plane, close-ups, moving parts, the three versions,
-  formation ships, before and after, and the model over the drawing.
+  formation ships, before and after, the model over the drawing, and
+  the second pass.
 - `docs/round-5/INTEGRATION.md`: how the game would take her. Nothing in
   it has been done to the game.
 - `docs/round-5/research/`: the two research files behind it, as they

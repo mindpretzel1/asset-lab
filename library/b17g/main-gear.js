@@ -1,13 +1,22 @@
 // The landing gear. Each main wheel is on one leg that swings up and forward into its inboard nacelle, leaving
-// part of the tyre showing; the tail wheel swings up into the hull.
+// part of the tyre showing; the tail wheel swings up into the hull. A main leg is an oleo: a cylinder with a
+// thinner, bright piston below it that carries the axle, and a pair of torque links behind them that keep the
+// wheel pointing ahead. The struts that brace and fold the leg are not built.
 part('b17g/main gear', ({ landing, detail, gear }) => {
   if (!detail && gear < 1) return join()
   const m = landing.main, sides = [8, 12, 28][detail], steel = colour('#8e9194'), black = colour('#1d1d1e')
   const one = side => {
     const top = [side * m.leg, m.trunnion[1], -m.trunnion[0]], axle = [side * m.leg, landing.ground + m.radius, -m.station], hub = [side * landing.track / 2, axle[1], axle[2]]
-    const leg = rod({ path: [top, axle], radius: 0.085, sides: [4, 6, 14][detail], colour: steel, material: 'steel' })
+    const whole = rod({ path: [top, axle], radius: 0.085, sides: [4, 6, 14][detail], colour: steel, material: 'steel' })
     // a long way off, a wheel is a plain disc on its leg
-    if (!detail) return join(leg, lathe({ profile: [[0, -0.2], [m.radius, -0.2], [m.radius, 0.2], [0, 0.2]], sides, colour: black, material: 'rubber' }).turn({ z: 90 }).move(hub))
+    if (!detail) return join(whole, lathe({ profile: [[0, -0.2], [m.radius, -0.2], [m.radius, 0.2], [0, 0.2]], sides, colour: black, material: 'rubber' }).turn({ z: 90 }).move(hub))
+    // the hero's leg: the cylinder down to 60% of the way, the piston from just inside it to the axle
+    const down = t => v3lerp(top, axle, t), behind = (p, by) => v3add(p, [0, 0, -by])
+    const cylinder = rod({ path: [top, down(0.6)], radius: 0.085, sides: 14, colour: steel, material: 'steel' })
+    const piston = rod({ path: [down(0.57), axle], radius: 0.058, sides: 12, colour: colour('#c9ccd0'), material: 'steel' })
+    // the torque links: from a lug on the cylinder's foot, back to their knee, and down to a lug at the axle
+    const links = rod({ path: [behind(down(0.56), 0.06), behind(down(0.76), 0.24), behind(down(0.97), 0.03)], radius: 0.02, sides: 5, colour: steel, material: 'steel' })
+    const leg = detail < 2 ? whole : join(cylinder, piston, links)
     const stub = rod({ path: [axle, v3add(hub, [side * 0.1, 0, 0])], radius: 0.05, sides: 6, colour: steel, material: 'steel' })
     // the tyre, 56 in across and 19 in wide, turned onto its axle
     const tyre = lathe({ profile: [[0.28, -0.16], [0.45, -0.235], [0.62, -0.22], [0.7, -0.1], [m.radius, 0], [0.7, 0.1], [0.62, 0.22], [0.45, 0.235], [0.28, 0.16]], sides, colour: black, material: 'rubber' }).turn({ z: 90 }).move(hub)

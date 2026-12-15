@@ -918,3 +918,92 @@ both pages: the lab says where its camera stood, and the game's own page
 is given the same through `HG.view`, which the game already honours. The
 game's checkout was only read and opened.
 
+
+### 2026-12-15: The B-17G's wings and fin come in lengths that can be shot away
+
+The brief asks for panels that can be shot away. Each wing is now three
+parts and the fin two, so a game can leave one off:
+
+- `wings` is the inner wing of both sides, with the nacelles, tanks and
+  flaps: it is never shot away. `left outer wing` and `right outer wing`
+  start at the flap's end (8.58 m out); `left wing tip` and
+  `right wing tip` start at the aileron's end (14.76 m). `fin top` is the
+  fin above the rudder's top hinge.
+- **Each length is closed at both ends and stands half a millimetre from
+  the next.** The first try shared a rib's corners between two lengths.
+  That made them one piece that was not closed, so the checks no longer
+  knew the wing's inside, and the allowance for the folded tyre matched
+  nothing: the stale-allowance rule is what caught it. Half a millimetre
+  is far under what a picture shows and keeps each length a solid of its
+  own, with a cap where it breaks.
+- **`break` hooks say what goes with what.** `break: right outer wing`
+  takes the outer wing, its aileron and its tip; `break: right wing tip`
+  the tip alone; `break: fin top` the fin's top. Each hook is at the
+  joint, for the smoke and the torn edge.
+- **The middle version keeps the tip on the outer wing** (two lengths a
+  side): the extra rib would put it over its 9,000. A long way off the
+  wing is one piece.
+- **The stabilisers' tips are not split.** The tailplane's span is one of
+  the measured dimensions and is read from one part; splitting it needs
+  the measure to read several, and a stabiliser's tip is a small thing to
+  lose. Left for a later pass.
+- **The split found a real clip that had been hidden.** The flap's end
+  shared corners with the wing at its hinge, so the two were one piece
+  and never checked against each other. Lowered, the flap swings 51 mm
+  outboard, because its hinge is swept, into the outer wing's end rib.
+  The flap now stops 56 mm short of the joint, and its front edge stands
+  half a millimetre behind the recess's edge, so it is a piece of its own
+  and is checked in every pose.
+
+Paint did not change: the finish looks a length up by what it is a length
+of, so a sheet line or a marking runs across a joint as before.
+
+### 2026-12-15: The B-17G's exhaust pipes are built, a third sunk in the nacelle
+
+The first detail pass left the exhaust pipes out after three tries that
+crossed other parts. They are in now (`library/b17g/engines.js`, in the
+`turbos` part):
+
+- **One pipe an engine, low on the nacelle's flank**, from inside the
+  nacelle's front under the cowl flaps to the turbo's housing. It lies a
+  third sunk in the skin all the way, so what shows of it outside the
+  nacelle is one length, which the poke-through check reads as a joint,
+  not as a pipe through a wall. No trough is cut.
+- **Under an inboard nacelle it keeps to the outer flank**, 52 degrees
+  round from straight down, because the folded tyre fills the middle;
+  under an outboard nacelle it is on the inner flank. Which flank is from
+  memory of photographs and is listed as unconfirmed.
+- **Where the turbo is travels in the layout** (`turbo` on each engine in
+  `library/b17g/asset.js`): the pipe ends there and the exhaust stain in
+  the finish starts there. The stain used to start 2.3 m behind every
+  propeller, which under an inboard nacelle was two metres ahead of its
+  turbo.
+- **Heat-coloured steel is paint**: brown and blue-grey in bands along
+  the pipe, dull, on every ship whatever her wear.
+
+Hero only: the middle and far versions have no turbos and no pipes.
+
+### 2026-12-15: The B-17G's second pass: gear, wheel wells, and the compartments aft
+
+Three things the first pass left plain, done to the same rule (what a
+window or the hangar's camera shows, no more):
+
+- **A main leg is an oleo** with a bright piston and torque links behind
+  it. The drag strut and retraction links are still left out: they fold
+  as the leg swings, so each would need an angle that is not a plain turn
+  with the `gear` setting, and the game is told every move as one turn.
+- **The wheel wells are painted, not cut**: a dark opening on each
+  inboard nacelle's underside, the shape of the folded tyre and the leg.
+  Cutting them would open the nacelle and the wing's leading edge, which
+  are solid; paint gives the hole from the turret and from the hangar
+  floor for nothing.
+- **The radio room, waist and tail gunner's place are fitted out**
+  (`library/b17g/aft-compartments.js`): a floor each, ending in a
+  bulkhead, and what stands on it. What and where is from memory of
+  photographs and is listed as unconfirmed. Hero only.
+- **The wings' roots show inside the radio room.** The wing's skin starts
+  0.56 m from the centre line so that its end rib is the bomb bay's wall,
+  and its trailing edge runs on to station 10.1, through the radio room.
+  Rather than cut the wing there, its skin inside the hull is painted as
+  the room's lining, and the floor lies between the two roots. Recorded
+  as a deviation.
