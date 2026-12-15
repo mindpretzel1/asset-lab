@@ -1,0 +1,39 @@
+// What the B-17G is held to. Dimensions are checked by `node lab.js check`; the rest is for the eye.
+// docs/round-5/SPEC.md is the spec sheet behind it: every number, how it was got, and what was not found.
+reference('b17g', {
+  sources: [
+    { name: 'Wellwood Beall (Boeing), "Design Analysis of the Boeing B-17 Flying Fortress", Aviation, January 1945, pp. 121 to 144', url: 'https://archive.org/details/sim_aviation-week-space-technology_1945-01_44_1', kind: 'the manufacturer\'s engineering data, read as machine-read text' },
+    { name: 'AN 01-20EF-1, Pilot\'s Flight Operating Instructions, B-17F and G, 1943', url: 'https://archive.org/details/AN_01-20EF-1', kind: 'wartime manual, US government' },
+    { name: 'Freeman and Watanabe, B-17 Flying Fortress', url: 'https://archive.org/details/b-17-flying-fortress', kind: 'book' },
+    { name: 'Douglas, Boeing B-17 Flying Fortress Owners\' Workshop Manual (Haynes), which reprints Air Force drawings', url: 'https://archive.org/details/boeing-b-17-flying-fortress-1935-0nwards-all-marks-owners-workshop-manual', kind: 'book, read as machine-read labels' },
+    { name: 'Kaboldy, "Boeing B-17 Flying Fortress", three-view drawing, Wikimedia Commons, 2011', url: 'https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg', kind: 'a modern drawing, not dimensioned' },
+  ],
+  dimensions: [
+    { name: 'span', measure: 'width', value: 31.633, source: 1, note: '103 ft 9.38 in.' },
+    { name: 'length, nose to the muzzles of the tail guns', measure: 'depth', set: { parked: false }, value: 22.781, source: 1, note: '74 ft 8.9 in with the "stinger" tail.' },
+    { name: 'height to the top of the fin, standing tail down', measure: 'height', value: 5.817, source: 1, note: '19 ft 1 in. Two books give 19 ft 2.5 in.' },
+    { name: 'height to the top of the fin, tail up', measure: 'height', set: { parked: false }, value: 7.491, source: 3, note: '24 ft 6.91 in.' },
+    { name: 'hull, greatest width', measure: { what: 'width', part: 'fuselage' }, value: 2.286, source: 1, note: '90 in.' },
+    { name: 'hull, greatest height', measure: { what: 'height', part: 'fuselage' }, set: { parked: false }, value: 2.616, source: 1, note: '103 in, with the decking.' },
+    { name: 'tailplane span', measure: { what: 'width', part: 'tailplane' }, value: 13.106, source: 1, note: '43 ft.' },
+    { name: 'across the main tyres: the track and one tyre', measure: { what: 'width', part: 'main gear' }, value: 6.919, source: 1, note: 'track 21 ft 1.5 in, tyre 19 in wide.' },
+    { name: 'ball turret, across', measure: { what: 'width', part: 'ball turret' }, value: 1.118, source: 4, note: '44 in.' },
+    { name: 'propeller', value: 3.531, source: 1, note: '11 ft 7 in; built so.' },
+    { name: 'wing: root chord, tip chord', value: 5.791, source: 1, note: '228 in and 107 in; built so, with 8.25 degrees of sweep on the leading edge, 4.5 of dihedral and 3.5 of incidence.' },
+  ],
+  figure: 'A man standing under the nose can just touch the chin turret. The ball turret clears the ground by 0.4 m.',
+  photos: [
+    { file: 'three-view-kaboldy.png', by: 'Kaboldy (Wikimedia Commons)', date: '1 October 2011', rights: 'CC BY-SA 3.0', source: 'https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg',
+      shows: 'A late B-17G from the left, from above and from the front. Its tail turret and its right waist window are later than our block. It is at two scales: 109.6 points to the metre along the aircraft, 101.8 across.' },
+  ],
+  checklist: [
+    { ask: 'Is every part of the aircraft there, at its place and size?', answer: 'Blocked out: hull, nose, wings, four nacelles with engines and propellers, tail, five gun positions with thirteen guns, bomb bay, landing gear, aerials.' },
+  ],
+  deviations: [
+    { what: 'The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.', allows: ['seeds: 1 2', 'seeds: 1 3'] },
+    { what: 'Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.' },
+  ],
+  unconfirmed: [
+    'Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing\'s height on the hull, cowling and nacelle sizes, the fin\'s outline, turret and window sizes, where the main legs are hinged.',
+  ],
+})

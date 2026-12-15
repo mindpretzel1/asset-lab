@@ -7,6 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.575 | 29292 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -14,6 +15,65 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
+
+## b17g
+
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, fin, flaps, fuselage, glazing, hand guns, main gear, nacelles, nose, propellers, rudder, tail guns, tail wheel, tailplane, top turret, wings.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| detail | hero | hero, mid, far | how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off |
+| parked | true | on, off | standing on its wheels, tail down; off: level, as it flies |
+| gear | 1 | 0 to 1 | landing gear: 1 down, 0 up in its nacelles |
+| flaps | 0 degrees | 0 to 45 | wing flaps: 0 up, 45 full |
+| ailerons | 0 degrees | -12 to 12 | the wheel turned right: right aileron up, left one down |
+| elevators | 0 degrees | -14 to 23 | the column pulled back: elevators up (23); pushed: down (14) |
+| rudder | 0 degrees | -22 to 22 | right pedal: the rudder's trailing edge to the right |
+| bombDoors | 0 degrees | 0 to 80 | bomb bay doors: 0 shut, 80 hanging open |
+| chinTurn | 0 degrees | -86 to 86 | chin turret: to the right of dead ahead |
+| chinAim | 0 degrees | -46 to 26 | chin turret guns: above level |
+| topTurn | 0 degrees | -180 to 180 | top turret: to the right of dead ahead |
+| topAim | 10 degrees | 0 to 85 | top turret guns: above level |
+| ballTurn | 180 degrees | -180 to 180 | ball turret: to the right of dead ahead. Stowed, its guns point aft |
+| ballAim | 0 degrees | -90 to 0 | ball turret guns: 0 level, -90 straight down |
+| tailTurn | 0 degrees | -15 to 15 | tail guns: to the aircraft's right of dead astern |
+| tailAim | 0 degrees | -15 to 15 | tail guns: above level |
+| pitch | 24 degrees | 20 to 80 | propeller blades, at three quarters of their length: 20 fine, 80 coarse |
+| feathered | none | none, number 1, number 2, number 3, number 4 | an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left |
+| propTurn | 0 degrees | 0 to 120 | how far round the propellers stand |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| span | 31.633 | 31.633 | +0.0% | 1 |
+| length, nose to the muzzles of the tail guns | 22.781 | not measured |  | 1 |
+| height to the top of the fin, standing tail down | 5.817 | 5.786 | -0.5% | 1 |
+| height to the top of the fin, tail up | 7.491 | not measured |  | 3 |
+| hull, greatest width | 2.286 | 2.286 | +0.0% | 1 |
+| hull, greatest height | 2.616 | not measured |  | 1 |
+| tailplane span | 13.106 | 13.106 | 0.0% | 1 |
+| across the main tyres: the track and one tyre | 6.919 | 6.909 | -0.1% | 1 |
+| ball turret, across | 1.118 | 1.118 | 0.0% | 4 |
+| propeller | 3.531 | not measured |  | 1 |
+| wing: root chord, tip chord | 5.791 | not measured |  | 1 |
+
+Sources:
+
+1. Wellwood Beall (Boeing), "Design Analysis of the Boeing B-17 Flying Fortress", Aviation, January 1945, pp. 121 to 144 (the manufacturer's engineering data, read as machine-read text): https://archive.org/details/sim_aviation-week-space-technology_1945-01_44_1
+2. AN 01-20EF-1, Pilot's Flight Operating Instructions, B-17F and G, 1943 (wartime manual, US government): https://archive.org/details/AN_01-20EF-1
+3. Freeman and Watanabe, B-17 Flying Fortress (book): https://archive.org/details/b-17-flying-fortress
+4. Douglas, Boeing B-17 Flying Fortress Owners' Workshop Manual (Haynes), which reprints Air Force drawings (book, read as machine-read labels): https://archive.org/details/boeing-b-17-flying-fortress-1935-0nwards-all-marks-owners-workshop-manual
+5. Kaboldy, "Boeing B-17 Flying Fortress", three-view drawing, Wikimedia Commons, 2011 (a modern drawing, not dimensioned): https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg
+
+Deviations, on purpose:
+
+- The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.
+- Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.
+
+Not confirmed:
+
+- Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.
+
+Reference photos (1, in `library/b17g/reference/`): 1 October 2011, Kaboldy (Wikimedia Commons).
 
 ## enamel-mug
 
