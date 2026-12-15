@@ -48,7 +48,8 @@ const optional = f => fs.existsSync(path.join(ROOT, f)) ? read(f) : ''
 // the whole page as text
 function build() {
   const data = JSON.stringify(labData()).replace(/</g, '\\u003c')
-  const scripts = gameScripts()
+  // the page's line to the app's server comes first: it says "this window is here" before the long work starts
+  const scripts = '<script>\n// core/browser/app.js\n' + read('core/browser/app.js') + '</script>\n' + gameScripts()
     + plugin.page.map(f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
     + '<script>\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
     + '<script type="application/json" id="lab-data">' + data + '</script>\n'

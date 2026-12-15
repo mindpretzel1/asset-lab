@@ -7,6 +7,10 @@ One HTML file that opens with a double click and needs no server.
   reference photos as text, the viewer, then the files below.
 - `body.html`: the layout. The game's own canvas is put inside it.
 - `ui.css`: the look.
+- `app.js`: `LABAPP`, the page's line to the app's server
+  (`core/app/server.js`) when it is served by one: running the lab's
+  commands, and what the page remembers between visits. Opened as a
+  plain file there is no server, and it says so (`on` is false).
 - `ui.js`: the controls, as `LABUI`. Tree, turning the model, the row of
   lights and views, and the five tabs: settings, source, reference, checks,
   compare.
@@ -42,5 +46,10 @@ in the address, so "Copy link" gives a link to exactly this view.
   are the game's cameras. A click still picks.
 - "hide" beside a part in the tree leaves it out of the picture; the state's
   `hide` holds the list, and so does the link.
+- The quality the window draws at (low, medium, high) is not part of a
+  view: it is about the computer, is remembered there, and is never in a
+  link. The command line always draws at high.
+- Buttons that run the lab's own commands (`ran()` in `ui.js`) exist only
+  when the app's server serves the page.
 
 Test: `node lab.js test page` drives the page as a person would.

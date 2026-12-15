@@ -10,6 +10,17 @@ const LAB_HOST = (() => {
   // an asset is judged as the game shows it at its best (relief, roughness and metal from the surface sheet, clear
   // glass, shade where things meet). facts() names the level.
   Object.assign(OPT, OPT_DEF); OPT.quality = 'high'; applyOpt(); TIER = VIS.tier
+  // The game's own three quality levels (its QUALITY table: effects level, smoothing of edges, share of the full
+  // resolution). The command line always draws at high; the app's window may ask for less on a slower graphics
+  // card. -> { level, sharpness: the most picture points to one screen point, share: of those, how many are drawn }
+  function quality(level) {
+    if (level && level !== OPT.quality) {
+      if (level === 'auto' || !QUALITY[level]) throw new Error('no quality "' + level + '" (have: low, medium, high)')
+      OPT.quality = level; applyOpt(); TIER = VIS.tier
+      W = H = 0                                        // the next picture builds its targets again, for the new level
+    }
+    return { level: OPT.quality, sharpness: VIS.dpr, share: VIS.qual }
+  }
   HG.rec = null; HG.mood = hangarMood(null); HG.dirty = false; HGM.paint = { n: 0 }
 
   const lights = [], NEAR_LAB = 0.25                 // the hangar's own near plane: cameras keep further off than this
@@ -195,7 +206,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     return { x: vdot(v, B[0]) / (z * k.tanY * aspect), y: vdot(v, B[1]) / (z * k.tanY), distance: vlen(v) }
   }
 
-  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, indoors, nearest: NEAR_LAB + 0.05,
+  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, indoors, quality, qualities: ['low', 'medium', 'high'], nearest: NEAR_LAB + 0.05,
     // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
     eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },
