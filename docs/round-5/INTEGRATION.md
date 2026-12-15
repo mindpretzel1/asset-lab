@@ -154,7 +154,7 @@ what replaces each:
 | `hgPut(HGM.gear, sm)` (`buildGear()`) | nothing: she is baked with her wheels down |
 | four `hgPut(HGM.blades, …)` | nothing: engines stopped, blades on |
 | `MODELS.ball.body`, `MODELS.guns`, `MODELS.ball.yoke` | nothing: the ball is baked stowed, guns aft (`ballTurn` 180) |
-| `hgCaster(MODELS.b17own.geo)` | `hgCaster` on `H.of('fuselage')`, moved to where she stands (below) |
+| `hgCaster(MODELS.b17own.geo)` | `hgCaster(H.of('fuselage'))`: see "The hangar's tour paint" |
 | `hgBlob(±4.75, …)` under the main wheels | at ±3.22: her track is 6.44 m |
 
 Nothing is set apart, so the whole ship is two meshes. The hangar's pass
@@ -171,8 +171,7 @@ Both tail wheel and main wheels then touch; the lab's check holds her so.
 turn about an axis.
 
 **The tour's paint.** See "The hangar's tour paint" below: the cells and
-`hgCaster` stay, the places are restated, and `hgCaster`'s slices start
-at `z0 = -14.8` in the old hull's frame, which must cover the new hull.
+`hgCaster` stay, and the places are restated on the new hull.
 
 **Measure**, before and after, with the game's own two tools:
 `node tools/cost.js` (per effects level: load time, texture memory, and
@@ -184,9 +183,9 @@ frame and the hangar's first seconds, on a slowed machine).
   `bakedBytes` calls, two 2048 texture uploads with their smaller copies.
   In Node the game's `inflateRaw` unpacks all three versions (60 MB) in
   0.6 s (1.8 s at 4096); a browser tab should be near that and a phone
-  several times slower. If it is too slow, the blocks are plain raw deflate, which the
-  browser's own `DecompressionStream('deflate-raw')` reads off the main
-  thread.
+  several times slower. If it is too slow, the blocks are plain raw
+  deflate, which the browser's own `DecompressionStream('deflate-raw')`
+  reads off the main thread.
 - Frame time in the hangar at each effects level: 44,014 triangles where
   there were 10,042 plus the gear, blades and ball.
 - Memory: two 2048 sheets with their smaller copies are 45 MB on the
@@ -218,9 +217,9 @@ sits"), so that a formation ship's turret is where the game's is.
 A formation ship is baked in flight: wheels up, hubs without blades (the
 game's discs are her propellers), no code, letter or number. Two meshes
 and the discs for each ship, where the game has one mesh and the discs
-now: the glass is a mesh of its own. The game letters each ship itself, by her
-seed, as it lays the tour's marks on ours: that is not built on either
-side.
+now: the glass is a mesh of its own. The game letters each ship itself,
+by her seed, as it lays the tour's marks on ours: that is not built on
+either side.
 
 **The bomb bay on a formation ship.** The middle version has the two
 doors as parts and nothing behind them: open, they hang under a closed
@@ -414,9 +413,10 @@ its normals. That carries over as it is, given three things:
   loader, which is the part's vertices in the game's layout (and
   `H.of('wings')` if marks ever go there). That leaves out the glass, the
   `lining` (the second skin 8 mm inside, which a ray would otherwise find
-  through a window) and everything inside. `hgCaster` reads places from
-  the vertices, so shift them by [0, -0.36, 7.3] first, or cast in the
-  lab's frame and set its `z0` to cover z from -22.8 to 0.
+  through a window) and everything inside. `hgCaster` sorts the triangles
+  into 60 slices of 0.4 m from `z0 = -14.8`, the old hull's tail. The new
+  vertices are in the lab's frame, z from -22.8 to 0: either shift them
+  by [0, -0.36, 7.3] before casting, or set `z0` to -23.
 - **Places are restated as stations.** The game's numbers are in its old
   hull's frame. With the shift above, z = 7.3 - station. The nose art's
   place (`HG_ART`, 1.75 to 3.3 m behind the old nose, up to 0.55 above
