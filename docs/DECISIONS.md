@@ -903,8 +903,9 @@ accident:
   to every point), and the nose and tail move, because the real hull is
   0.6 m shorter than the game's and its turret 1.7 m further forward.
 - **Formation ships as two plain sheets** with the game drawing code,
-  letter and number on top, rather than a baked sheet for each ship. It
-  needs a choice in the finish to leave those markings off; not built.
+  letter and number on top, rather than a baked sheet for each ship. The
+  asset has `finish` (bare metal or olive drab, in place of the seed's
+  choice) and `lettered` (off: no code, letter or number) for that.
 - **A formation ship is joined into one mesh and one glass mesh** when
   baked; only a ship that is shown moving its parts keeps them apart.
 - **The tour's paint is thrown on the new hull's outside only**: not on

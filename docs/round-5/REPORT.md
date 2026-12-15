@@ -184,9 +184,10 @@ research behind it is in `docs/round-5/research/`.
    or bring it to about 5,000.
 4. **The hull's frame**: I propose keeping the ball turret where the game
    has it and letting the nose and tail move (the hull is shorter).
-5. **Formation markings**: painted into each ship's sheet now. Cheaper is
-   two plain sheets and the game drawing code, letter and number on top;
-   that needs a small change here.
+5. **Formation markings**: painted into each ship's sheet by her seed.
+   Cheaper for the game is two plain sheets (bare metal, olive drab) and
+   the game drawing code, letter and number on top. The asset can paint
+   both ways (`finish`, `lettered`); which the game takes is open.
 6. **Where the nose art goes** on the new hull: the game's present place
    falls across the nose windows.
 7. **The inside is painted darker than its paint**, so that it reads dark

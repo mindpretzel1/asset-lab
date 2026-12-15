@@ -200,14 +200,18 @@ Three ways, cheapest first:
 
 1. **Two sheets** (bare metal, olive drab) with no squadron code, letter
    or number, and the game draws those on top by seed, as it lays the
-   tour's markings on our ship now. Needs a `markings: none` choice in
-   the asset's finish, which is not built: a small change.
+   tour's markings on our ship now. The asset has the two settings for
+   it: `finish` (`bare metal` or `olive drab` in place of the seed's
+   choice) and `lettered` off. The star, the group's triangle and the
+   red tail stay in the sheet: every ship of the group has them.
 2. **Six or eight baked ships**, dealt round the formation. No change to
    the lab. About 10 to 13 MB of pictures to carry.
 3. **The game paints at load** from the kit. 2.4 s a ship: too slow
    without a worker.
 
-The first is the one I would build.
+The first is the one I would build. Where the code and the letter go on
+the hull, and the number on the fin, is in `library/b17g/finish.js`
+(`markings`).
 
 **Draw calls.** A formation ship should be one mesh and one glass mesh,
 as now, with the game's discs for its propellers. The parts only need to
