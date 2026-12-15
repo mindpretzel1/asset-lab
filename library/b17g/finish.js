@@ -206,6 +206,35 @@ finish('b17g', settings => {
     const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
     c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
   } }
+  // ---- small fittings, as paint ----
+  // Trim tabs (a joint round each), fuel filler caps on top of the wing, the coloured lamps at the wing tips, and
+  // the ball turret's round window and the door in its back, which turn with the ball.
+  const ballGuns = guns.find(g => g.name === 'ball turret'), LENS = [0.02, 0.03, 0.04]
+  const TABS = { elevator: [0.7, 2.3, 0.86], rudder: [1.35, 2.75, 0.88], aileron: [9.2, 10.9, 0.9] }       // from, to along the span; from this share of the chord back
+  const CAPS = [[2.6, 0.3], [4.85, 0.3], [8.3, 0.28], [10.6, 0.3]]                                        // [metres out, share of the chord]
+  const edgeOf = (v, a, b, w) => Math.abs(v - a) < w || Math.abs(v - b) < w
+  const fittings = { kind: 'small fittings', paint(c) {
+    if (c.part === 'ball turret' && c.mat === 'aluminium') {
+      const [turn, aim] = heading(ballGuns, settings), q = v3turn(v3turn(c.q, { y: -turn }, ballGuns.pivot), { x: aim }, ballGuns.pivot)
+      const d = v3scale(v3sub(q, ballGuns.pivot), 1 / 0.559)
+      if (d[2] > 0.93) { coat(c, LENS, 0.12); c.high -= 0.3 }                                             // the gunner's window, between the guns
+      else if (d[2] > 0.9) { c.high += 0.8; c.rough = 0.6 }                                               // its frame
+      else if (d[2] < -0.35 && Math.abs(d[0]) < 0.5 && d[1] > -0.35 && d[1] < 0.8 && (edgeOf(Math.abs(d[0]), 0.5, 9, 0.03) || edgeOf(d[1], -0.35, 0.8, 0.03))) { c.col[0] *= 0.45; c.col[1] *= 0.45; c.col[2] *= 0.45; c.high -= 0.5 }   // the door
+      return
+    }
+    const kind = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = kind && TABS[kind]
+    if (tab && (kind !== 'aileron' || c.part === 'left aileron')) {
+      const w = where(c)
+      if (w.out > tab[0] - 0.012 && w.out < tab[1] + 0.012 && w.f > tab[2] - 0.006 && (edgeOf(w.out, tab[0], tab[1], 0.012) || Math.abs(w.f - tab[2]) < 0.006)) { c.col[0] *= 0.4; c.col[1] *= 0.4; c.col[2] *= 0.4; c.high -= 0.5 }
+    }
+    if (c.part === 'wings') {
+      const w = where(c)
+      if (w.top) for (const [out, f] of CAPS) { const r = Math.hypot(w.out - out, (w.f - f) * w.chord); if (r < 0.075) { if (r < 0.05) coat(c, RED, 0.5); else { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 } c.high += r < 0.05 ? 0.6 : -0.4 } }
+      // the tip lamps: red on the left, green on the right, in the leading edge of the tip
+      if (w.out > wing.span - 0.2 && w.f < 0.3) coat(c, c.q[0] < 0 ? colour('#c0180f') : colour('#0f9a3c'), 0.15)
+    }
+  } }
+
   // The instrument panel faces the pilots: rows of dials, pale rims and needles on black.
   const dials = { kind: 'the instrument panel', paint(c) {
     if (c.part !== 'cabin' || c.m[2] > -0.8 || Math.abs(c.station - 3.245) > 0.01 || c.q[1] < 0.72 || c.q[1] > 1.04) return
@@ -249,5 +278,5 @@ finish('b17g', settings => {
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, dials, inside, turret, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, fittings, dials, inside, turret, stained]
 })
