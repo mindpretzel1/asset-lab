@@ -44,6 +44,12 @@ const _hull = {
     { name: 'cockpit side windows', from: 3.52, to: 4.4, angles: [27, 54], both: true, glass: true },
     { name: 'left cheek window', from: 1.3, to: 1.9, angles: [-81, -54], glass: true },
     { name: 'right cheek window', from: 1.9, to: 2.5, angles: [54, 81], glass: true },
+    // the nose's small windows: with the gun's window, three a side (the Boeing markings drawing). small: only the
+    // hero version cuts them
+    { name: 'left nose window, middle', from: 2.02, to: 2.3, angles: [-72, -54], glass: true, small: true },
+    { name: 'left nose window, rear', from: 2.4, to: 2.66, angles: [-72, -54], glass: true, small: true },
+    { name: 'right nose window, front', from: 1.2, to: 1.46, angles: [54, 72], glass: true, small: true },
+    { name: 'right nose window, middle', from: 1.54, to: 1.8, angles: [54, 72], glass: true, small: true },
     { name: 'radio room windows', from: 8.7, to: 9.3, angles: [36, 63], both: true, glass: true },
     { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18] },                  // open on this block: the gun fires through it
     { name: 'waist windows', from: 12.8, to: 13.8, angles: [54, 99], both: true, glass: true },
@@ -52,6 +58,8 @@ const _hull = {
     { name: 'entry door', from: 15.2, to: 15.9, angles: [63, 135] },
     { name: 'tail wheel well', from: 15.9, to: 17.0, angles: [162, 198] },
   ],
+  // the hull as a version of that detail cuts it: only the hero has the small openings
+  level(detail) { return detail > 1 ? this : Object.assign(Object.create(this), { openings: this.openings.filter(o => !o.small) }) },
   // the bomb doors' hinge, degrees round from the top: the bay's edge, at a face of the skin as that version has them
   doorHinge: detail => detail === 1 ? 162 : 153,
   // which opening the face between two stations and two angles lies in, if any
@@ -307,7 +315,7 @@ asset('b17g', {
   tier: 'hero',
   rests: false,
   // the inside takes less of the sheet than the skin: it is seen through glass, from metres away
-  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, bombs: 0.4, cabin: 0.5, engines: 0.6, 'main gear': 0.7, 'tail wheel': 0.7 } },
+  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, lining: 0.3, bombs: 0.4, cabin: 0.5, 'nose compartment': 0.6, engines: 0.6, 'main gear': 0.7, 'tail wheel': 0.7, 'chin turret': 2 } },
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
     parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },

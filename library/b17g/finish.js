@@ -3,7 +3,8 @@
 // the markings the game's docs/MARKINGS.md gives our ship. The places for nose art, both sides of the nose
 // between the cockpit and the chin turret, are left bare: a human artist paints those.
 // Every layer works in the aircraft's own frame (level, nose tip at zero), whatever her stance.
-finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, wear }) => {
+finish('b17g', settings => {
+  const { hull, wing, tailplane, fin, engines, landing, parked, gear, wear, guns, heading } = settings
   const DEG = Math.PI / 180, tailDown = parked && gear === 1, pivot = [0, landing.ground, -landing.main.station]
   // the game's own marking colours (game:src/models/b17.js, USC)
   const BLUE = colour('#1b2b50'), WHITE = colour('#dfdfd8'), OLIVE = colour('#4c4e36'), RED = colour('#a3231a'), RUBBER = colour('#0f0f10'), BLACK = colour('#101011'), YELLOW = colour('#d9a514')
@@ -182,6 +183,26 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     if (Math.hypot(c.q[0] - e.x, c.q[1] - e.y) > 3.531 / 2 - 0.102) coat(c, YELLOW, 0.6)
   } }
 
+  // ---- inside, and the chin turret ----
+  // What is inside the hull is in the shade of it. Nothing in the picture casts that shade, so it is painted: the
+  // nose compartment, under its Plexiglas, less than the rest.
+  const inside = { kind: 'the shade inside', paint(c) {
+    if (!is(c, 'lining', 'bulkheads', 'cabin', 'nose compartment', 'bombs')) return
+    // a bulkhead faces along the hull, into whatever light comes in at the nose: it is darkest
+    const k = c.part === 'bulkheads' ? 0.45 : c.part === 'nose compartment' || c.station < 2.7 ? 0.8 : 0.55
+    c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
+  } }
+  // The chin turret's housing is moulded phenolic painted aluminium, duller than the Alclad round it; the two slots
+  // its guns rise and fall in are closed by dark canvas. The slots turn with the housing.
+  const chin = guns.find(g => g.name === 'chin turret guns'), CANVAS = colour('#2b2a26')
+  const turret = { kind: 'the chin turret', paint(c) {
+    if (c.part !== 'chin turret') return
+    c.metal = 0.5; c.rough = 0.55
+    const q = v3turn(c.q, { y: -heading(chin, settings)[0] }, chin.pivot), x = Math.abs(q[0] - chin.pivot[0]) - chin.across[1], ahead = q[2] - chin.pivot[2], up = q[1] - chin.pivot[1]
+    if (ahead > 0.1 && Math.abs(x) < 0.045 && up < 0.2) { coat(c, CANVAS, 0.9); c.high -= 0.6 }
+    else if (ahead > 0.1 && Math.abs(x) < 0.055 && up < 0.21) c.high += 0.5      // the slot's raised edge
+  } }
+
   // ---- what flying has done to her ----
   // smooth noise 0..1 along a line
   const wave = (v, e) => { const i = Math.floor(v), f = v - i, a = sheetTone(i, e, 0, 5), b = sheetTone(i + 1, e, 0, 5), t = f * f * (3 - 2 * f); return a + (b - a) * t }
@@ -207,5 +228,5 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, insignia, markings, blades, stained]
+  return [own, sheets, fabric, antiGlare, boots, insignia, markings, blades, inside, turret, stained]
 })
