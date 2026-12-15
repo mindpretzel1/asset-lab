@@ -18,7 +18,7 @@ Measured flying, wheels up, 15 December:
 
 | | Lab: triangles | distinct corners | parts | sheet | builds in | paints in | Game today |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| hero | 44,014 | 38,277 | 60 | 2048 (4096 for the final bake) | 0.14 s | 11 s at 2048 | its own ship: 10,042 |
+| hero | 44,014 | 38,277 | 60 | 2048 (4096 for the final bake) | 0.14 s | 12 s at 2048, 44 s at 4096 | its own ship: 10,042 |
 | mid | 8,940 | 8,718 | 46 | 1024 | 0.03 s | 2.4 s | a formation ship: 4,866 |
 | far | 906 | 865 | 8 | 256 | under 0.01 s | 0.35 s | the distant one: 1,404 |
 
@@ -58,6 +58,7 @@ same):
 | | corners and triangles, packed small (proposed) | painted sheet | surface sheet |
 | --- | --- | --- | --- |
 | hero, 2048 | about 0.7 MB | 2.7 MB | 3.3 MB |
+| hero, 4096 (painted once, to try it) | the same | 8.9 MB | 11.3 MB |
 | mid, 1024 | about 0.16 MB | 0.73 MB | 0.90 MB |
 | far, 256 | about 0.02 MB | 0.05 MB | 0.05 MB |
 

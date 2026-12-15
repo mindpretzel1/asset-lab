@@ -239,5 +239,7 @@ is bearable. It needs the bake command, which is the first thing to build
 here.
 
 After that, in the lab: the markings left off for the game to draw, the
-stabilisers' tips as parts, the main legs' bracing struts, a second pass
-on the compartments, and the 4096 bake.
+stabilisers' tips as parts, the main legs' bracing struts and a second
+pass on the compartments. The 4096 sheet was painted once to try it: it
+works unchanged, takes 44 seconds, and its two pictures pack to 8.9 and
+11.3 MB; it was not looked at close up.
