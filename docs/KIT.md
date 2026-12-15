@@ -305,10 +305,18 @@ amount 0..1.
 
 Soot from a flame: darkens everything between two heights, thickest at the top. amount 0..1.
 
-### `shadowed({ amount = 0.5, part } = {})`
+### `blockInk(text, x, y)`
 
 ---- markings: what is written and drawn on things ----
 Capitals, figures and a few signs, five points wide and seven high, one number per row (16 is the left point).
+Block capitals as painted on aircraft and vehicles: straight strokes a sixth of the letter's height wide, corners
+cut at 45 degrees. For writing on a surface that is not flat (a hull's side, a fin), where the asset itself
+finds the point's place in the line: x across from the line's left end and y up from its foot, both in letter
+heights. A letter is two thirds of its height wide, and the next starts a sixth further on.
+-> whether that point is paint.
+
+### `shadowed({ amount = 0.5, part } = {})`
+
 Baked light: soft shadow where little light of any kind gets in. In crevices and inward corners, at joints, in
 the gap under a part, and under or behind anything bigger. The game's play pass casts no shadows; this is the
 part of them that does not depend on where the light is, so it holds under any of the game's lights.
@@ -427,6 +435,9 @@ More that an asset may declare:
                  openings), and lines they share (a hull's belly as a function of the station). Handed to
                  every part and to `assemble`, `wear`, `eye`, `sits` and the far version, beside the
                  settings. They are not settings: nobody turns them, and a setting of the same name wins.
+  finish(id, settings => [layers]), in a file of its own (finish.js): what is painted on it by rule before any
+                 wear: sheets of metal that differ, panel lines, markings. A big asset's paint is long enough
+                 to want its own file; the layers are laid first, the asset's `wear` over them.
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own

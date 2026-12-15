@@ -314,6 +314,13 @@ module.exports = async t => {
     const far = r.build('a', {}, { far: true })
     return far.shape.triangles === 12 && far.values.detail === 'far' && r.build('a').shape.triangles > 12
   })())
+  // block capitals: the foot of an L is paint, the space over it is not; a space and what is past the end are bare
+  t.ok('block capitals are painted from their strokes', K.blockInk('L', 0.1, 0.5) && K.blockInk('L', 0.4, 0.08) && !K.blockInk('L', 0.4, 0.6) && !K.blockInk('A B', 1.0, 0.5) && K.blockInk('A B', 5 / 3 + 0.1, 0.5) && !K.blockInk('L', 0.9, 0.08) && !K.blockInk('L', 0.1, 1.2))
+  t.ok('  every letter and figure has a shape', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.split('').every(ch => { for (let x = 0.02; x < 0.66; x += 0.04) for (let y = 0.02; y < 1; y += 0.04) if (K.blockInk(ch, x, y)) return true; return false }))
+  t.ok('an asset\'s finish is laid before its wear', (() => {
+    const r = K.makeRegistry(); r.asset('a', { settings: { w: { default: 1, min: 0, max: 2, note: '' } }, wear: () => [{ kind: 'wear' }] }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.finish('a', ({ w }) => [{ kind: 'paint ' + w }])
+    return r.build('a', { w: 2 }).wear.map(l => l.kind).join() === 'paint 2,wear'
+  })())
   t.throws('asking for a far version that is not there is an error', () => { const r = K.makeRegistry(); r.asset('a', { settings: {} }); r.part('a/b', () => K.box({ size: [1, 1, 1] })); r.build('a', {}, { far: true }) })
   }
 

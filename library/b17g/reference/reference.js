@@ -38,7 +38,6 @@ reference('b17g', {
     { ask: 'Is every part of the aircraft there, at its place and size?', answer: 'Blocked out: hull, nose, wings, four nacelles with engines and propellers, tail, five gun positions with thirteen guns, bomb bay, landing gear, aerials.' },
   ],
   deviations: [
-    { what: 'The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.', allows: ['seeds: 1 2', 'seeds: 1 3'] },
     { what: 'Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.' },
   ],
   unconfirmed: [

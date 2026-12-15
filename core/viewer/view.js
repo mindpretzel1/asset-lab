@@ -50,7 +50,7 @@ const LABVIEW = (() => {
     if (version !== 'previous') return K.REGISTRY
     const old = DATA.previous[id]
     if (!old) throw new Error(id + ' has no previous version yet (one appears when a commit changes it)')
-    if (!previous[id]) { const r = previous[id] = K.makeRegistry(); for (const [f, text] of Object.entries(old.files)) K.runSource(K, text, f, { asset: r.asset, part: r.part, reference: r.reference, far: r.far }) }
+    if (!previous[id]) { const r = previous[id] = K.makeRegistry(); for (const [f, text] of Object.entries(old.files)) K.runSource(K, text, f, { asset: r.asset, part: r.part, reference: r.reference, far: r.far, finish: r.finish }) }
     return previous[id]
   }
   const legacy = id => host.legacy.find(l => l.id === id)

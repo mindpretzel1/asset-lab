@@ -17,6 +17,11 @@ The oil drum is the example to copy.
   Parts that share measurements may share a file, named after the first of
   them with a dash for a space (`library/turret-interior/hand-control.js`
   holds the hand control and its grips).
+- An asset with paint of its own beyond wear (sheets of metal that differ,
+  panel lines, markings) keeps it in a file of its own that calls
+  `finish()`: layers laid before the wear. `library/b17g/finish.js` is the
+  one to copy, and the name to use. It is the only file in an asset folder
+  that is not a part.
 - `library/oil-drum/reference/reference.js`: `reference()` holds what the
   asset is held to:
   dimensions with sources, period photos, a checklist answered from the

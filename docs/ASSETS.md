@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.575 | 29292 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.575 | 29332 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -41,6 +41,7 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | pitch | 24 degrees | 20 to 80 | propeller blades, at three quarters of their length: 20 fine, 80 coarse |
 | feathered | none | none, number 1, number 2, number 3, number 4 | an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left |
 | propTurn | 0 degrees | 0 to 120 | how far round the propellers stand |
+| wear | 0.5 | 0 to 1 | how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle |
 
 | dimension | reference | model | off by | source |
 | --- | --- | --- | --- | --- |
@@ -66,7 +67,6 @@ Sources:
 
 Deviations, on purpose:
 
-- The block-out has no finish of its own yet: its seeds give the same bare metal. This allowance fails, and comes out, when the panels are painted.
 - Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.
 
 Not confirmed:

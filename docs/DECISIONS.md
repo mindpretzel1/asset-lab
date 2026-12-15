@@ -673,3 +673,37 @@ decided on the way:
   painted. It cannot be forgotten: the allowance itself fails the check as
   soon as two seeds differ.
 
+
+### 2026-12-15: The B-17G's paint is code in a file of its own, in her own frame
+
+`library/b17g/finish.js` paints her before any wear: sheets of Alclad that
+differ, joints and dishing, doped fabric, olive drab against the glare,
+rubber boots, the national insignia, and the group, squadron and tail
+markings the game's `MARKINGS.md` gives. Exhaust and oil stains follow.
+
+- **A file that is not a part.** `finish()` is a new declaration beside
+  `part()` and `far()`. The paint of an aircraft is two hundred lines; in
+  the asset file it would bury the settings.
+- **Everything is placed in the aircraft's own frame**, level, nose tip at
+  zero, so the paint is the same parked or flying, and at any sheet size.
+- **Colours are the game's** (`USC` in its `src/models/b17.js`), so the
+  new ship and the old agree where they are seen together.
+- **Block capitals are strokes, not a bitmap** (`blockInk()`): a 48 in code
+  letter drawn from a five-by-seven grid would be made of 17 cm squares.
+- **Sizes**: fuselage star 48 in and wing star 60 in, 156 in from the tip
+  (Boeing's drawing, in `MARKINGS.md`); codes 1.0 m, not the usual 48 in,
+  so that the ship's letter fits aft of the waist window; tail number
+  15 in; call letter 24 in. The fin's triangle is 1.45 m across, not the
+  80 in the order gives: at 80 in it does not fit a G's fixed fin under
+  the red. The red reaches 1.15 m down the fin, 2.0 m in from each wing
+  tip and 1.4 m in from each tailplane tip, after the game's own extents.
+- **Nose art areas are bare**: nothing is painted on either side of the
+  nose between the cockpit and the chin turret.
+- **A ship's seed** decides which sheets are bright and which dull (one in
+  seven is darker, as a replaced or odd-batch sheet), and where her oil
+  streaks run. The seeds check now passes on its own; the allowance for
+  it is gone.
+- **Gear retraction was turning the wrong way**, the pictures showed: the
+  main wheels now swing up and forward to sit half out of the inboard
+  nacelles, and the tail wheel swings up into the hull.
+

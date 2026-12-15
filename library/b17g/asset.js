@@ -194,7 +194,8 @@ asset('b17g', {
   status: 'draft',
   tier: 'hero',
   rests: false,
-  skin: { size: 2048, mid: 1024, far: 256 },
+  // the inside takes less of the sheet than the skin: it is seen through glass, from metres away
+  skin: { size: 2048, mid: 1024, far: 256, fine: { bulkheads: 0.4, bombs: 0.4, cabin: 0.5, engines: 0.6, 'main gear': 0.7, 'tail wheel': 0.7 } },
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
     parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },
@@ -215,6 +216,7 @@ asset('b17g', {
     pitch: { default: 24, min: 20, max: 80, unit: 'degrees', note: 'propeller blades, at three quarters of their length: 20 fine, 80 coarse' },
     feathered: { default: 'none', options: { none: 0, 'number 1': 1, 'number 2': 2, 'number 3': 3, 'number 4': 4 }, note: 'an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left' },
     propTurn: { default: 0, min: 0, max: 120, unit: 'degrees', note: 'how far round the propellers stand' },
+    wear: { default: 0.5, min: 0, max: 1, note: 'how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle' },
   },
   layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty },
   poses: [
@@ -229,9 +231,10 @@ asset('b17g', {
     const whole = join(Object.values(parts))
     return parked && gear === 1 ? whole.turn({ x: -landing.angle }, [0, landing.ground, -landing.main.station]) : whole
   },
-  wear: () => [
-    grime({ amount: 0.25, floor: -99 }),
-    dust({ amount: 0.15 }),
+  // her paint and her stains are in finish.js; over them, the dirt every surface gathers
+  wear: ({ wear }) => [
+    grime({ amount: 0.5 * wear, floor: -99 }),
+    dust({ amount: 0.3 * wear }),
   ],
   // The close view the picture checks use: the nose from off its left bow, from where a man would stand.
   closeup: { at: [0, 0.2, -2.2], yaw: -38, pitch: 3, dist: 8.5 },

@@ -22,6 +22,9 @@
 //                  openings), and lines they share (a hull's belly as a function of the station). Handed to
 //                  every part and to `assemble`, `wear`, `eye`, `sits` and the far version, beside the
 //                  settings. They are not settings: nobody turns them, and a setting of the same name wins.
+//   finish(id, settings => [layers]), in a file of its own (finish.js): what is painted on it by rule before any
+//                  wear: sheets of metal that differ, panel lines, markings. A big asset's paint is long enough
+//                  to want its own file; the layers are laid first, the asset's `wear` over them.
 //   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
 //                  was built, and the floor check is not run.
 //   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -73,6 +76,7 @@ function makeRegistry() {
     part(path, build) { const cut = path.lastIndexOf('/'); need(path.slice(0, cut)).parts[path.slice(cut + 1)] = build },
     reference(id, ref) { need(id).reference = ref },
     far(id, build) { need(id).far = build },
+    finish(id, build) { need(id).finish = build },
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
     settings: settingsOf,
     resolve,
@@ -98,7 +102,7 @@ function makeRegistry() {
       const right = eye && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = eye && v3cross(ahead, right), eyes = {}
       if (eye) for (const [name, g] of Object.entries(a.eyes || {}))
         eyes[name] = { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov || null, near: g.near || null }
-      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: a.wear ? a.wear(built) : [],
+      return { shape, values: plain, light: a.light ? a.light(built) : null, wear: [...(a.finish ? a.finish(built) : []), ...(a.wear ? a.wear(built) : [])],
         eye: eye ? { at: eye.at, ahead, eyes } : null, sits: a.sits ? a.sits(built) : null }
     },
   }
@@ -110,6 +114,7 @@ function asset(id, def) { REGISTRY.asset(id, def) }
 function part(path, build) { REGISTRY.part(path, build) }
 function reference(id, ref) { REGISTRY.reference(id, ref) }
 function far(id, build) { REGISTRY.far(id, build) }
+function finish(id, build) { REGISTRY.finish(id, build) }
 function buildAsset(id, given, o) { return REGISTRY.build(id, given, o) }
 
 // run a piece of asset source with a scope's names in reach. `scope` is the object the lab's names live in;

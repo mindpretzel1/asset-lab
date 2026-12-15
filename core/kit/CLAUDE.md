@@ -31,7 +31,10 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   of sight, for something composed for one eye).
 - `skin.js`: `paintSkin()` unwraps a shape onto one sheet (`SKIN_SIZE`
   points square) and paints every point from where it lies on the model.
-  `paintAsset()` does it the way an asset asks for it.
+  `paintAsset()` does it the way an asset asks for it. An asset's own
+  paint is a list of layers from its `finish()`; `blockInk()` in
+  `materials.js` says where the strokes of block capitals fall, for
+  markings on a surface that is not flat.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
   `makeRegistry()`, `runSource()`. An asset may say that it does not stand
   on the floor (`rests: false`) and where its user's eye is (`eye`). The
