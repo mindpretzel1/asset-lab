@@ -42,7 +42,9 @@ function labData() {
     for (const f of a.images) images[f] = 'data:' + mime(f) + ';base64,' + fs.readFileSync(path.join(ROOT, f)).toString('base64')
     const old = previousVersion(a.dir); if (old) previous[a.id] = old
   }
-  return { game: { commit: plugin.gameCommit(), files: plugin.gameFiles.length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
+  // the lab's own commit: a review says which version of the asset it was made on
+  let lab = 'unknown'; try { lab = git('rev-parse', '--short', 'HEAD').trim() + (git('status', '--porcelain').trim() ? ' with uncommitted changes' : '') } catch (e) { /* not a checkout */ }
+  return { lab: { commit: lab }, game: { commit: plugin.gameCommit(), files: plugin.gameFiles.length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
 }
 const optional = f => fs.existsSync(path.join(ROOT, f)) ? read(f) : ''
 // the whole page as text
@@ -53,7 +55,7 @@ function build() {
     + plugin.page.map(f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
     + '<script>\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
     + '<script type="application/json" id="lab-data">' + data + '</script>\n'
-    + ['core/viewer/view.js', 'core/browser/ui.js', 'core/browser/panels.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
+    + ['core/viewer/view.js', 'core/review/review.js', 'core/browser/ui.js', 'core/browser/panels.js', 'core/browser/review.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
   return read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
     .replace('<!--BODY-->', () => optional('core/browser/body.html').replace('<!--STAGE-->', () => read(plugin.dir + '/' + plugin.stage)) || read(plugin.dir + '/' + plugin.stage))
     .replace('<!--SCRIPTS-->', () => scripts)

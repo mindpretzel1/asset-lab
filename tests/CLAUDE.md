@@ -33,13 +33,16 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 - `page.test.js`: the page with its controls, driven as a person would:
   how it opens, the library, parts in their groups, turning and picking,
   lights and views by button and by key, settings and poses, the three
-  ways of comparing, the info tab, saving, links, what it remembers, the
-  two window sizes, and that every colour of the interface is a grey.
+  ways of comparing, the info tab, the review (scoring, skipping, pinning
+  notes, the verdict, the copied text and its dated file), saving, links,
+  what it remembers, the two window sizes, and that every colour of the
+  interface is a grey.
 - `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
   fetching the latest version (against git repos of its own), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
   with its window), then the real launcher with the real page: quality,
-  commands from buttons, closing the window. It also renders through a
+  commands from buttons, a review kept and handed over as files, closing
+  the window. It also renders through a
   plain browser with no Playwright and compares.
 - `fixture.js`: small assets the picture tests give to the page, one of them
   a room seen from inside, which is also the tests' hero asset. Not in the

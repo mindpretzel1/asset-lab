@@ -8,7 +8,8 @@ the code for each is here.
 - `scope.js`: `loadLab()` joins the files of `core/load-order.txt` into one
   function, runs it, then runs every asset file inside it. Returns the scope:
   an object with every public name of the kit.
-- `build.js`: `build()` makes the page as text. `fingerprint()` is what a
+- `build.js`: `build()` makes the page as text (the lab's own commit goes
+  in with it, for a review to say what it was made on). `fingerprint()` is what a
   picture depends on; `previousVersion()` finds an asset's earlier source
   in git.
 - `page.js`: `labPage()` opens the built page in a headless browser, once,

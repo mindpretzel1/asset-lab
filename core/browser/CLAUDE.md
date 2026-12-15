@@ -19,6 +19,9 @@ a person looking at assets and reviewing them: nothing in it edits one.
   and the side panel that tabs hang in.
 - `panels.js`: the side panel's tabs: Settings, Compare, Info. Each adds
   itself with `addTab()`.
+- `review.js`: the Review tab, the "Review" button in the bar, and the
+  notes pinned on the model. The questions and the text of a review are
+  not here but in `core/review/review.js`, which the page loads first.
 
 The built page is `asset-lab.html` at the root, written by
 `node lab.js build`. It is not committed. The command line builds its own
@@ -28,8 +31,9 @@ turns the controls off.
 ## How it is laid out
 
 - **The bar**: Library, the asset's name and status, the quality this
-  window draws at, Copy link, and More (save a picture, the contact sheet,
-  the painted skin, the list of keys).
+  window draws at, Copy link, More (save a picture, the contact sheet,
+  the painted skin, the list of keys), and Review, the page's one main
+  action.
 - **Parts**, down the left: the asset's own groups (`groups` where it
   declares itself; `layoutFor()` in `core/kit/registry.js` reads them),
   each folding. A small asset is one flat list.
@@ -40,7 +44,8 @@ turns the controls off.
   then what poses it), its poses as buttons (`presets`) with the sliders
   folded under "Fine-tune", and how the picture is made. Compare is the
   three ways of comparing. Info is what the asset is, its checks, how it
-  measures against the real thing, and its code.
+  measures against the real thing, and its code. Review is one question
+  at a time, then the verdict.
 - **The library** lies over the whole window: a card for each asset with
   a small picture and its status.
 
@@ -75,6 +80,31 @@ open.
   for an asset with an eye it is the view from that eye.
 - Every key is named in the tooltip of the control it stands for, and
   `?` lists them all. Keys are ignored while typing.
+
+## Reviewing
+
+- A review is eight questions, each scored 1 to 5 with room for a
+  comment, or skipped where it does not fit the asset. One question is
+  shown at a time, with what it needs at hand (the views, the asset's
+  poses, the lights in turn). The last step is the verdict.
+- "Add a note on the model" (`N`) takes the next click on the model and
+  pins a numbered note there. The note keeps the spot (in the asset's
+  own metres), the part, and a link to the whole view as it was at that
+  click, with the spot in it (`pin` in the state). Pins are drawn over
+  the picture after every draw and so follow the model; one whose spot
+  is behind something is drawn faint (`covered()` in the viewer, which
+  is slow, so it waits until the model rests).
+- Approve and Reject go into the review and nowhere else. The asset's
+  status is still the repo's; the bar says "Your review: approved"
+  beside it until the two agree.
+- "Copy review for Fable" puts `text()` of `core/review/review.js` on
+  the clipboard and keeps it as a dated file: in the person's reviews
+  folder through the app's server, or as a download when the page is a
+  plain file.
+- A review is kept as it is typed: a file in the data folder through
+  the server, the browser's storage without one. It also keeps a mark of
+  the asset's source (`stamp`), and the tab says when the asset has
+  changed under it.
 
 ## Pitfalls
 

@@ -12,6 +12,7 @@ plain text, which they paste into a session; the session acts on it.
   a file whatever state the file is in; `tally()` says how far one has
   got.
 
+The page's half, how a person goes through it, is `core/browser/review.js`.
 Where reviews are kept on the person's computer is the app's business
 (`core/app/server.js`).
 

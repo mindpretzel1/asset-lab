@@ -1,7 +1,9 @@
 // The page as a person uses it: it opens on the asset filling the picture, the bar, the library, the parts in their
 // groups, picking and turning, the lights and views (by button and by key), the settings with their poses, the
-// three ways of comparing, the info tab, saving, and a link that brings back exactly one view. Opened in the test
-// browser without ?cli=1, so its controls are there.
+// three ways of comparing, the info tab, the review (its questions, notes pinned on the model, the verdict and the
+// text handed over), saving, and a link that brings back exactly one view. Opened in the test browser without
+// ?cli=1, so its controls are there.
+const fs = require('fs')
 const { labPage, personPage } = require('../core/cli/page')
 module.exports = async t => {
   const link = '#a=enamel-mug&p=handle&show=alone&l=neutral&f=0&m=flat&man=standing&cam=120,10,2,0,0,0&s=wear:0.8;seed:4'
@@ -16,6 +18,8 @@ module.exports = async t => {
   const text = sel => page.$eval(sel, e => e.textContent)
   // open a section of the panel (it stays as it was last left, so it may be open already)
   const unfold = async name => { await page.$eval('#panel details[data-sec="' + name + '"]', d => { d.open = true }); await page.waitForTimeout(80) }
+  // the colours of what a selector finds that are not a neutral grey
+  const tinted = sel => page.evaluate(sel => [...document.querySelectorAll(sel)].flatMap(e => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor] }).filter(c => { const m = c.match(/\d+/g); return m && !(m[0] === m[1] && m[1] === m[2]) }), sel)
   const lit = () => page.$eval('#lights .on', b => b.textContent), viewed = () => page.$$eval('#views .on', bs => bs.map(b => b.textContent).join())
 
   // ---- a link brings back a view ----
@@ -219,6 +223,106 @@ module.exports = async t => {
   await page.keyboard.press('2'); await page.waitForTimeout(300); await page.keyboard.press('t'); await page.waitForTimeout(300)
   t.ok('under a hangar light, a view she cannot all be seen from says so', /does not all fit/.test(await text('#hint')) && /Studio/.test(await text('#hint')), await text('#hint'))
 
+  // ---- reviewing: the questions, notes pinned on the model, the verdict, and the text handed over ----
+  await go('#a=enamel-mug&l=neutral&fit=1')
+  const review = () => page.evaluate(() => LABUI.review.of(LABUI.state().asset))
+  const spotAt = (fx, fy) => page.$eval('#gl', (e, [fx, fy]) => { const r = e.getBoundingClientRect(); return [r.left + r.width * fx, r.top + r.height * fy] }, [fx, fy])
+  const pinAt = () => page.$eval('#pins .pin', b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.textContent] })
+  t.ok('the bar\'s main action is Review', await text('#review') === 'Review' && await page.$eval('#review', b => b.classList.contains('main') && /\(R\)$/.test(b.title)))
+  await page.keyboard.press('r'); await settled()
+  t.ok('R opens the review at its first question', await page.evaluate(() => LABUI.tab()) === 'review' && await text('#panel .count') === 'Question 1 of 8' && await text('#question') === 'First impression')
+  t.ok('  with a step for each question and one for the verdict', (await page.$$eval('#steps button', bs => bs.map(b => b.textContent).join(' '))) === '1 2 3 4 5 6 7 8 Verdict')
+  t.ok('  and with the review open, its own next step is the one main button', await page.$eval('#next', b => b.classList.contains('main')) && !(await page.$eval('#review', b => b.classList.contains('main'))))
+  await page.click('#score button[data-score="4"]'); await page.fill('#comment', 'Reads as a mug at once.')
+  let rv = await review()
+  t.ok('a score from 1 to 5 and a comment are kept', rv.answers.first.score === 4 && rv.answers.first.comment === 'Reads as a mug at once.' && await page.$eval('#score .on', b => b.dataset.score) === '4' && await page.$eval('#steps button[data-step="0"]', b => b.classList.contains('done')), JSON.stringify(rv.answers))
+  t.ok('  and the bar says there is a review to go on with', await text('#review') === 'Continue review')
+  await page.click('#next'); await settled()
+  await page.click('#panel .choices.three button:has-text("Side")'); await settled()
+  t.ok('the second question puts front, side and top at hand', await text('#question') === 'Shape and proportions' && (await state()).view === 'side' && (await state()).fit === true)
+  await page.click('#steps button[data-step="5"]'); await settled()
+  t.ok('an asset with no poses is offered a skip of "Moving parts"', /no poses to try/.test(await text('#panel .look')) && await page.$eval('#skip', b => b.classList.contains('main')), await text('#panel .look'))
+  await page.click('#skip'); await settled()
+  rv = await review()
+  t.ok('a skipped question is kept as skipped, and the next one opens', rv.answers.moving.skip === true && await text('#question') === 'Under each light' && await page.$eval('#steps button[data-step="5"]', b => b.classList.contains('skipped')))
+  const lightWas = (await state()).light, lightCount = await page.evaluate(() => LABUI.lights.length)
+  await page.click('#next-light button'); await settled()
+  t.ok('"Next light" steps through the lights', (await state()).light !== lightWas && (await text('#next-light')).includes('(2 of ' + lightCount + ')'), await text('#next-light'))
+  // a note pinned on the model
+  await page.keyboard.press('1'); await page.keyboard.press('q'); await settled()
+  const pinnedFrom = await hash()
+  await page.keyboard.press('n')
+  t.ok('N asks for a click on the model', !(await page.$eval('#asked', e => e.hidden)) && /Click the spot/.test(await text('#asked')) && await page.$eval('#view', v => v.classList.contains('pinning')))
+  let at = await spotAt(0.03, 0.05); await page.mouse.click(at[0], at[1]); await page.waitForTimeout(60)
+  t.ok('a click beside the model pins nothing and says why', (await review()).notes.length === 0 && /beside the model/.test(await text('#asked')))
+  at = await spotAt(0.5, 0.5)
+  const under = await page.evaluate(([x, y]) => { const b = document.getElementById('gl').getBoundingClientRect(); return LABVIEW.hit(LABUI.state(), (x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2, b.width / b.height) }, at)
+  await page.mouse.click(at[0], at[1]); await settled()
+  rv = await review()
+  let note = rv.notes[0] || { point: [] }
+  t.ok('a click on the model pins note 1 on the part under it', rv.notes.length === 1 && note.n === 1 && note.part === under.part && note.point.every((v, k) => Math.abs(v - under.point[k]) < 0.0001) && note.under === 'lights' && await page.$eval('#asked', e => e.hidden), JSON.stringify(note))
+  t.ok('  its link is the exact view it was pinned from, with the spot', note.link === pinnedFrom + '&pin=' + note.point.join(','), note.link)
+  let pin = await pinAt()
+  t.ok('  and a numbered pin stands on the spot', pin[2] === '1' && Math.abs(pin[0] - at[0]) < 1.5 && Math.abs(pin[1] - at[1]) < 1.5, pin.join() + ' for ' + at.join())
+  t.ok('  with its words open beside it, ready to be typed', !(await page.$eval('#note', e => e.hidden)) && await page.evaluate(() => document.activeElement === document.querySelector('#note textarea')) && (await text('#note strong')).startsWith('Note 1'))
+  await page.keyboard.type('The rim is chipped here.')
+  t.ok('what is typed is the note, and the panel lists it', (await review()).notes[0].text === 'The rim is chipped here.' && /The rim is chipped here\./.test(await text('#notes')) && /^1 note on the model/.test(await text('#panel h3:not(#question)')))
+  t.ok('the review\'s own controls are neutral greys too', (await tinted('#panel, #panel *, #note, #note *, #pins .pin, #review, #mine, #asked')).length === 0, [...new Set(await tinted('#panel, #panel *, #note, #note *, #pins .pin, #review, #mine, #asked'))].join(' '))
+  await page.keyboard.press('Escape'); await page.waitForTimeout(40)
+  t.ok('Esc closes the words and leaves the pin', await page.$eval('#note', e => e.hidden) && (await page.$$('#pins .pin')).length === 1)
+  await page.evaluate(() => LABUI.look('back')); await settled(); await page.waitForTimeout(500)
+  const round = await page.evaluate(() => { const b = document.querySelector('#pins .pin'), v = document.getElementById('view').getBoundingClientRect(), r = b.getBoundingClientRect(), s = LABVIEW.spot(LABUI.state(), LABUI.review.of('enamel-mug').notes[0].point, v.width / v.height); return [(r.left + r.width / 2 - v.left) / v.width * 2 - 1, 1 - (r.top + r.height / 2 - v.top) / v.height * 2, s.x, s.y, b.classList.contains('behind')] })
+  t.ok('the pin follows its spot when the model is turned', Math.abs(round[0] - round[2]) < 0.004 && Math.abs(round[1] - round[3]) < 0.004 && Math.hypot((await pinAt())[0] - pin[0], (await pinAt())[1] - pin[1]) > 4, round.join())
+  t.ok('  and is drawn faint when its spot is on the far side', round[4] === true)
+  await page.click('#pins .pin'); await page.waitForTimeout(40)
+  t.ok('a click on a pin opens its words', !(await page.$eval('#note', e => e.hidden)) && await page.$eval('#note textarea', e => e.value) === 'The rim is chipped here.')
+  await page.click('#see-note'); await settled()
+  t.ok('"See it as pinned" puts the picture back exactly as it was', await hash() === pinnedFrom && Math.hypot((await pinAt())[0] - pin[0], (await pinAt())[1] - pin[1]) < 1.5 && !(await page.$eval('#pins .pin', b => b.classList.contains('behind'))), await hash())
+  await page.click('#done-note'); await page.click('#add-note')
+  at = await spotAt(0.5, 0.62); await page.mouse.click(at[0], at[1]); await settled()
+  await page.keyboard.type('Second.'); await page.click('#done-note')
+  t.ok('a second note is note 2', (await review()).notes.length === 2 && (await page.$$eval('#pins .pin', bs => bs.map(b => b.textContent).join())) === '1,2' && /^2 notes on the model/.test(await text('#panel h3:not(#question)')))
+  await page.click('#notes li[data-note="1"] button.quiet'); await page.waitForTimeout(40)
+  rv = await review(); note = rv.notes[0]
+  t.ok('deleting a note numbers the rest again', rv.notes.length === 1 && note.n === 1 && note.text === 'Second.' && (await page.$$eval('#pins .pin', bs => bs.map(b => b.textContent).join())) === '1')
+  // the verdict, and the review handed over
+  await page.click('#steps button.end'); await settled()
+  t.ok('the verdict page sums up the scores', (await page.$$eval('#scores tr', rs => rs.map(r => r.lastChild.textContent).join('|'))) === '4 of 5|Not answered|Not answered|Not answered|Not answered|Skipped|Not answered|Not answered' && await text('#average') === 'Average 4.0 of 5 over 1 question.', await text('#scores'))
+  t.ok('  and its one main button hands the review over', (await page.$$eval('#panel button.main', bs => bs.map(b => b.textContent).join())) === 'Copy review for Fable')
+  await page.fill('#summary', 'Fix the rim.'); await page.click('#verdict button[data-verdict=reject]'); await settled()
+  rv = await review()
+  t.ok('Reject goes into the review, and the bar says it waits there', rv.verdict === 'reject' && rv.summary === 'Fix the rim.' && await text('#mine') === 'Your review: rejected' && await text('#status') === 'Draft' && await page.$eval('#verdict .on', b => b.dataset.verdict) === 'reject')
+  await page.waitForFunction(() => LABUI.review.idle(), null, { timeout: 5000 })
+  t.ok('the review is kept as it goes (in the browser, where there is no app)', JSON.parse(await page.evaluate(() => localStorage.getItem('asset-lab.review.enamel-mug'))).verdict === 'reject')
+  // what Ctrl+C would hold: the page's own way of copying, watched
+  await page.evaluate(() => { window.copied = null; Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); const real = document.execCommand.bind(document); document.execCommand = c => { if (c === 'copy') window.copied = document.activeElement.value; return real(c) } })
+  const [kept] = await Promise.all([page.waitForEvent('download'), page.click('#copy-review')])
+  await page.waitForSelector('#sent')
+  const copied = await page.evaluate(() => window.copied), saved = fs.readFileSync(await kept.path(), 'utf8')
+  t.ok('"Copy review for Fable" copies one block of plain text a session can act on', /^ASSET REVIEW: enamel-mug/.test(copied) && copied.includes('Verdict: REJECT') && copied.includes('node lab.js status enamel-mug rejected') && copied.includes('1. First impression: 4 of 5, good') && copied.includes('      > Reads as a mug at once.') && copied.includes('      > Second.') && copied.includes('      ' + note.link) && copied.includes('      > Fix the rim.'), copied)
+  t.ok('  written by the same code the command line has', copied.replace(/^Reviewed: .*$/m, '') === (await page.evaluate(() => { const a = LABUI.assetOf('enamel-mug'); return LABREVIEW.text(LABUI.review.of('enamel-mug'), { name: a.name, status: a.status, lab: LABVIEW.DATA.lab.commit, game: LABUI.cat.game.commit.slice(0, 7) }) })).replace(/^Reviewed: .*$/m, ''))
+  t.ok('  and saves the same text as a dated file', /^enamel-mug-\d{4}-\d\d-\d\d-\d{4}\.txt$/.test(kept.suggestedFilename()) && saved === copied.replace(/\n/g, '\r\n'), kept.suggestedFilename())
+  t.ok('  and says where it went', /^Copied: paste it into a session/.test(await text('#sent')) && (await text('#sent')).includes(kept.suggestedFilename()) && await text('#review') === 'Review')
+  await page.keyboard.press('l'); await page.waitForTimeout(80)
+  t.ok('the library\'s card says a verdict waits', /Your review: rejected, not yet recorded/.test(await text('#cards .card[data-asset=enamel-mug]')), await text('#cards .card[data-asset=enamel-mug]'))
+  await page.keyboard.press('Escape'); await settled()
+  // opened again, the review is still there
+  const here = await page.evaluate(() => location.href)
+  await page.goto('about:blank'); await page.goto(here); await settled()
+  rv = await review()
+  t.ok('opened again, the review is where it was left, at its first open question', rv && rv.verdict === 'reject' && rv.answers.first.score === 4 && rv.notes.length === 1 && await page.evaluate(() => LABUI.tab()) === 'review' && await text('#question') === 'Shape and proportions' && (await page.$$('#pins .pin')).length === 1, JSON.stringify(rv))
+  await page.click('#steps button.end'); await page.click('#start-again')
+  t.ok('starting again asks first', /Clear every score and note\?/.test(await text('#really')) && (await review()).notes.length === 1)
+  await page.click('#yes-again'); await settled()
+  rv = await review()
+  t.ok('  then the review is empty, and so is the picture', Object.keys(rv.answers).length === 0 && rv.notes.length === 0 && rv.verdict === null && (await page.$$('#pins .pin')).length === 0 && await page.$eval('#mine', e => e.hidden) && await text('#review') === 'Review' && await text('#question') === 'First impression')
+  // a spot that comes in a link
+  await go('#a=enamel-mug&l=neutral&view=front&fit=1&pin=0,0.05,0.04')
+  t.ok('a link that pins a spot rings it', (await state()).pin.join() === '0,0.05,0.04' && (await page.$$('#pins .ring')).length === 1 && await hash() === '#a=enamel-mug&l=neutral&view=front&fit=1&pin=0,0.05,0.04', await hash())
+  await page.keyboard.press('Escape'); await settled()
+  t.ok('  and Esc takes the ring away', !(await state()).pin && (await page.$$('#pins .ring')).length === 0 && await hash() === '#a=enamel-mug&l=neutral&view=front&fit=1')
+  await tab('settings')
+
   // ---- remembering, saving, keys ----
   await go('#a=oil-drum&l=altitude-sun&view=side&fit=1'); await page.waitForTimeout(100)
   t.ok('the page remembers where it was left', await page.evaluate(() => LABAPP.place().link) === '#a=oil-drum&l=altitude-sun&view=side&fit=1' && await page.evaluate(() => JSON.parse(localStorage.getItem('asset-lab.place')).link) === '#a=oil-drum&l=altitude-sun&view=side&fit=1')
@@ -230,7 +334,7 @@ module.exports = async t => {
   await page.keyboard.press('?'); await page.waitForTimeout(40)
   t.ok('? lists the keys', !(await page.$eval('#keys', e => e.hidden)) && /Three-quarter, front, side and top/.test(await text('#keys')))
   await page.keyboard.press('Escape')
-  const grey = await page.evaluate(() => [...document.querySelectorAll('#bar, #bar button, #parts, #parts button, #side, #tabs button, #tools, #tools button, #panel, #panel button, .status')].flatMap(e => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor] }).filter(c => { const m = c.match(/\d+/g); return m && !(m[0] === m[1] && m[1] === m[2]) }))
+  const grey = await tinted('#bar, #bar button, #parts, #parts button, #side, #tabs button, #tools, #tools button, #panel, #panel button, .status')
   t.ok('every colour of the interface is a neutral grey', grey.length === 0, [...new Set(grey)].join(' '))
   t.ok('nothing went wrong in the page', errors.length === 0, errors.join(' | '))
   // opened again with no link, it is where it was left
