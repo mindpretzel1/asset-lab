@@ -19,7 +19,7 @@ the code for each is here.
   arguments for the app's window and for a headless page.
 - `cdp.js`: `cdpPage()`, the headless page without Playwright: the
   browser's own remote-control protocol over Node's built-in WebSocket.
-- `commands.js`: `list`, `render`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
+- `commands.js`: `list`, `render`, `view`, `compare`, `overlay`, `eye`, `inplay`, `bake`, `build`. The `check`
   command is in `core/checks/run.js`. `inplay` does not use the lab's page:
   it asks the game plugin to open the game itself (`play` in the plugin).
   `bake` is the game plugin's too (`bake` in the plugin): the format is

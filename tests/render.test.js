@@ -109,6 +109,43 @@ module.exports = async t => {
   const struck = await lab.run(V => { const h = V.hit({ asset: 'fixture', view: 'front' }, 0, -0.5, 1), b = V.subject(V.fill({ asset: 'fixture' })).bounds; return [h.piece, h.part, h.point.every((v, k) => v > b.min[k] - 1e-6 && v < b.max[k] + 1e-6), V.hit({ asset: 'fixture', view: 'front' }, 0.97, 0.97, 1)] })
   t.ok('  and says where on it: a point of the asset, in its own metres', struck[0] === 'block' && struck[1] === 'block' && struck[2] === true && struck[3] === null, JSON.stringify(struck))
 
+  // ---- a spot on the asset: where it falls in the picture, and a ring on it ----
+  const spots = await lab.run(V => {
+    // hit a point of the picture, then ask where the point struck falls: it must be the same place
+    const there = (s, aspect, x, y) => { const h = V.hit(s, x, y, aspect); if (!h) return null; const p = V.spot(s, h.point, aspect); return [p.x - x, p.y - y, p.ahead, p.far - h.far, V.covered(s, h.point, aspect)] }
+    const st = { asset: 'fixture', view: 'three-quarter', fit: true }, game = Object.assign({}, st, { game: true }), front = { asset: 'fixture', view: 'front' }
+    const g = V.spot(game, V.subject(V.fill(st)).bounds.centre, 16 / 9), struck = V.hit(front, 0, -0.5, 1)
+    return { wide: there(st, 16 / 9, 0.05, -0.2), tall: there(st, 0.6, 0.05, -0.2), game: there(game, 16 / 9, g.x, g.y), inGame: [Math.abs(g.x) < 1, Math.abs(g.y) < 1, g.ahead],
+      front: V.covered(front, struck.point, 1), back: V.covered({ asset: 'fixture', view: 'back' }, struck.point, 1), behind: V.spot(front, [0, 0, 1000], 1).ahead,
+      through: (() => { const f = V.frame(st, 320, 180); return [f.through === f.camera, typeof V.frame(game, 320, 180).through.tanY] })() }
+  })
+  const exact = r => !!r && Math.abs(r[0]) < 1e-6 && Math.abs(r[1]) < 1e-6 && r[2] === true && Math.abs(r[3]) < 1e-6 && r[4] === false
+  t.ok('a spot on the asset falls in the picture where it was clicked, whatever the picture\'s shape', exact(spots.wide) && exact(spots.tall), JSON.stringify(spots))
+  t.ok('  in the game\'s own view too', exact(spots.game) && spots.inGame.every(Boolean), JSON.stringify([spots.game, spots.inGame]))
+  t.ok('a spot on the far side is covered; one in view is not; one behind the camera is not ahead', spots.front === false && spots.back === true && spots.behind === false, JSON.stringify(spots))
+  t.ok('a frame says which camera it was drawn through, the game\'s as numbers', spots.through[0] === true && spots.through[1] === 'number')
+  const pins = await lab.run(V => {
+    const st = { asset: 'fixture', view: 'front', pin: [0.1234567, 0.2, -3], cam: { yaw: 10, pitch: 5, zoom: 2, pan: [0, 0, 0] }, set: { wear: 0.5 } }, l = V.link(st)
+    return [l, JSON.stringify(V.unlink(l).pin), V.unlink('#a=fixture&pin=1,2').pin, V.unlink('#a=fixture&pin=1,x,3').pin, V.link({ asset: 'fixture', pin: null })]
+  })
+  t.ok('a link carries a pinned spot, to a tenth of a millimetre', pins[0] === '#a=fixture&cam=10,5,2,0,0,0&pin=0.1235,0.2,-3&s=wear:0.5' && pins[1] === '[0.1235,0.2,-3]' && pins[4] === '#a=fixture', JSON.stringify(pins))
+  t.ok('  and a spot that is not three numbers is no spot', pins[2] === undefined && pins[3] === undefined)
+  const ringed = await lab.run(V => {
+    const st = { asset: 'fixture', view: 'front' }, h = V.hit(st, 0, -0.5, 16 / 9), w = 320, hh = 180
+    const data = s => V.picture(s, w, hh).getContext('2d').getImageData(0, 0, w, hh).data
+    const plain = data(st), pinned = data(Object.assign({}, st, { pin: h.point })), tile = V.tile(st, w, hh).getContext('2d').getImageData(0, 0, w, hh).data
+    let changed = 0, far = 0, same = true
+    for (let k = 0; k < plain.length; k += 4) {
+      if (plain[k] !== tile[k] || plain[k + 1] !== tile[k + 1]) same = false
+      if (plain[k] === pinned[k] && plain[k + 1] === pinned[k + 1] && plain[k + 2] === pinned[k + 2]) continue
+      changed++; const x = k / 4 % w, y = Math.floor(k / 4 / w); far = Math.max(far, Math.hypot(x - w / 2, y - hh * 0.75))
+    }
+    const g = V.picture(Object.assign({}, st, { game: true }), w, hh)
+    return { changed, far, same, game: [g.width, g.height] }
+  })
+  t.ok('a picture of a state with a pinned spot has a ring on it, and is otherwise the same picture', ringed.changed > 60 && ringed.far < 16 && ringed.same, JSON.stringify(ringed))
+  t.ok('  and of the game\'s view it is the whole frame', ringed.game.join() === '320,180')
+
   // ---- a view that fills the picture ----
   // how much of a picture's width and height the asset's outline takes
   const spans = (st, w, h) => lab.run((V, st, w, h) => { const d = V.tile(Object.assign({}, st, { mode: 'silhouette' }), w, h).getContext('2d').getImageData(0, 0, w, h).data; let x0 = w, x1 = 0, y0 = h, y1 = 0
@@ -165,4 +202,15 @@ module.exports = async t => {
   t.ok('the overlay shows the model and the drawing under it', over.model > 0.15 && over.model < 0.6 && over.drawing > 0.005, JSON.stringify(over))
   t.ok('an asset with no drawing is refused', await lab.run(V => V.overlay({ asset: 'fixture' }).then(() => false, () => true)))
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
+
+  // ---- one linked view from the command line: what the page draws for the same link ----
+  const { spawnSync } = require('child_process')
+  const noted = '#a=enamel-mug&l=neutral&cam=40,25,1.5,0,0.01,0&pin=0,0.05,0.04&s=wear:0.6'
+  const want = await lab.run((V, l) => V.png(V.picture(V.unlink(l), 320, 180)), noted)
+  const ran = spawnSync(process.execPath, [path.join(ROOT, 'lab.js'), 'view', noted, '--size', '320x180'], { encoding: 'utf8', timeout: 240000 })
+  const named = /^(out\/views\/enamel-mug\.[0-9a-f]{8}\.png)\b/.exec(ran.stdout || '')
+  t.ok('"view" draws one picture of a link, named by the view', ran.status === 0 && !!named, (ran.stdout || '') + (ran.stderr || ''))
+  t.ok('  the same picture the page draws for that link, ring and all', !!named && 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, named[1])).toString('base64') === want)
+  const noLink = spawnSync(process.execPath, [path.join(ROOT, 'lab.js'), 'view', 'crate'], { encoding: 'utf8', timeout: 60000 })
+  t.ok('  and something that is no link is refused, with an example', noLink.status !== 0 && /give a link in quotes/.test(noLink.stdout + noLink.stderr), noLink.stdout + noLink.stderr)
 }

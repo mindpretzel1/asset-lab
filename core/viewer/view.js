@@ -8,7 +8,9 @@
 //          fit: true: a named view of the whole stands as near as holds every corner of the subject, so that it
 //               fills the picture whatever its shape (without it the camera clears the subject's bounding sphere,
 //               which leaves a wide aircraft small in a wide picture),
-//          copies: [[x, y, z]] the subject drawn again at these offsets, metres in its own frame (a formation) }
+//          copies: [[x, y, z]] the subject drawn again at these offsets, metres in its own frame (a formation),
+//          pin: [x, y, z] a spot on the asset, metres in its own frame, that a picture of the state rings (a note
+//               from a review points at it) }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
 // is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-<name>' stands at one of the
 // asset's named `eyes`, built with that eye's settings, through its lens and near
@@ -250,6 +252,14 @@ const LABVIEW = (() => {
 
   // how far an asset reaches across the floor: a host may stand a very large one somewhere of its own
   const spanOf = s => s.bounds ? Math.max(s.bounds.max[0] - s.bounds.min[0], s.bounds.max[2] - s.bounds.min[2]) : 0
+  // The camera a state is seen through, as numbers in the asset's own frame: { pos, at, tanY }. The game's own
+  // camera too, where the state asks for the game's view. o: as for frame().
+  function seen(state, aspect = 1, o = {}) {
+    const st = fill(state), sc = scene(st)
+    if (st.game) return host.gameCamera(host.lights.find(l => l.gameView).id, spanOf(sc.s), sc.s.lift || 0)
+    if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
+    return cameraFor(st, sc, aspect, o.focus, o.points)
+  }
 
   // ---- pictures ----
   // draw one state into the host's canvas. o.focus: frame this box instead (so two subjects share one camera);
@@ -261,7 +271,8 @@ const LABVIEW = (() => {
     const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus, o.points)
     host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s), copies: st.copies, hooks: sc.s.hooks,
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
-    return { subject: sc.s, focus: sc.focus, camera: cam, light }
+    // through: the camera it was drawn through as numbers, the game's own included (for hit() and spot())
+    return { subject: sc.s, focus: sc.focus, camera: cam, light, through: game ? host.gameCamera(light, spanOf(sc.s), sc.s.lift || 0) : cam }
   }
   function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
   // a state as a picture of its own (a 2D canvas)
@@ -282,6 +293,22 @@ const LABVIEW = (() => {
       g.drawImage(host.canvas, x0, y0, w, h, 0, 0, w, h)
       c.info = Object.assign(f, { frame: [fw, fh], distance: spot.distance })
     } else { c.info = frame(state, w, h, o); g.drawImage(host.canvas, 0, 0) }
+    return c
+  }
+  // A state as the app's window shows it: one whole frame (the game's own whole frame, where the state asks for
+  // the game's view), with a ring on the spot the state pins. A link from a review's note draws as this.
+  function picture(state, w, h) {
+    if (state.view === 'skin') return tile(state, w, h)
+    const c = canvasOf(w, h), g = c.getContext('2d')
+    c.info = frame(state, w, h); g.drawImage(host.canvas, 0, 0)
+    if (state.pin) {
+      const s = host.spot(c.info.through, state.pin, w / h), x = (s.x * .5 + .5) * w, y = (.5 - s.y * .5) * h, r = Math.max(9, h / 45)
+      // a ring that shows on light and on dark: white inside a dark edge, with the spot itself at its middle
+      if (s.ahead) for (const [ink, wide] of [['#000', 5], ['#fff', 2.5]]) {
+        g.strokeStyle = g.fillStyle = ink; g.lineWidth = wide
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.beginPath(); g.arc(x, y, wide * 0.7, 0, 7); g.fill()
+      }
+    }
     return c
   }
 
@@ -396,9 +423,10 @@ const LABVIEW = (() => {
   }
   // What is under a point of the picture (nx, ny from -1 to 1; the picture is `aspect` times as wide as high):
   // { piece: the built part, part: the declared part it was made from, point: where on it, in the asset's own
-  // metres }, or null beside the subject. Parts left out of the picture are not hit.
-  function hit(state, nx, ny, aspect) {
-    const st = fill(state), sc = scene(st), r = host.ray(cameraFor(st, sc, aspect), nx, ny, aspect), mine = meant(sc.s, sc.part)
+  // metres, far: metres from the camera }, or null beside the subject. Parts left out of the picture are not hit.
+  // cam: the camera the picture was drawn through, where the caller has it (frame() gives it back as `through`).
+  function hit(state, nx, ny, aspect, cam) {
+    const st = fill(state), sc = scene(st), r = host.ray(cam || seen(st, aspect), nx, ny, aspect), mine = meant(sc.s, sc.part)
     let best = Infinity, piece = null
     for (const t of sc.s.shape.tris) {
       if (sc.part && mine(t.part) ? false : sc.hidden(t.part) || (sc.part && st.show === 'alone')) continue   // only what is drawn can be hit
@@ -407,7 +435,17 @@ const LABVIEW = (() => {
       const s = K.v3sub(r.from, t.p[0]), u = K.v3dot(s, h) / a, q = K.v3cross(s, e1), v = K.v3dot(r.dir, q) / a, d = K.v3dot(e2, q) / a
       if (u >= 0 && v >= 0 && u + v <= 1 && d > 0 && d < best) { best = d; piece = t.part }
     }
-    return piece === null ? null : { piece, part: (sc.s.from || {})[piece] || piece, point: K.v3mad(r.from, r.dir, best) }
+    return piece === null ? null : { piece, part: (sc.s.from || {})[piece] || piece, point: K.v3mad(r.from, r.dir, best), far: best }
+  }
+  // The other way round: where a spot on the asset falls in the picture. -> { x, y: from -1 to 1, far: metres from
+  // the camera, ahead: false behind the camera }. covered(): is something of the asset in front of the spot.
+  // Finding that out is a hit(), which costs far more than spot() does.
+  const spot = (state, point, aspect, cam) => host.spot(cam || seen(state, aspect), point, aspect)
+  function covered(state, point, aspect, cam) {
+    const c = cam || seen(state, aspect), s = host.spot(c, point, aspect)
+    if (!s.ahead || Math.abs(s.x) > 1 || Math.abs(s.y) > 1) return false
+    const h = hit(state, s.x, s.y, aspect, c)
+    return !!h && h.far < s.far - Math.max(0.02, s.far * 0.01)
   }
   // which built part is under a point of the picture
   const pick = (state, nx, ny, aspect) => { const h = hit(state, nx, ny, aspect); return h ? h.piece : null }
@@ -425,6 +463,7 @@ const LABVIEW = (() => {
     for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !((k === 'view' || k === 'fit') && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
     if (st.hide && st.hide.length) out.push('hide=' + st.hide.map(encodeURIComponent).join(','))
     if (st.cam) out.push('cam=' + [st.cam.yaw, st.cam.pitch, st.cam.zoom, ...(st.cam.pan || [0, 0, 0])].map(v => +(+v).toFixed(3)).join(','))
+    if (st.pin) out.push('pin=' + st.pin.map(v => +(+v).toFixed(4)).join(','))   // a tenth of a millimetre: on a small thing a whole one shows
     const set = Object.entries(st.set); if (set.length) out.push('s=' + set.map(([k, v]) => k + ':' + encodeURIComponent(v)).join(';'))
     return '#' + out.join('&')
   }
@@ -434,6 +473,7 @@ const LABVIEW = (() => {
       const i = kv.indexOf('='); if (i < 0) continue
       const k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1))
       if (k === 'cam') { const n = v.split(',').map(Number); st.cam = { yaw: n[0], pitch: n[1], zoom: n[2] || 1, pan: [n[3] || 0, n[4] || 0, n[5] || 0] } }
+      else if (k === 'pin') { const n = v.split(',').map(Number); if (n.length === 3 && n.every(Number.isFinite)) st.pin = n }
       else if (k === 'hide') st.hide = kv.slice(i + 1).split(',').filter(Boolean).map(decodeURIComponent)
       else if (k === 's') { st.set = {}; for (const p of kv.slice(i + 1).split(';')) { const j = p.indexOf(':'), val = decodeURIComponent(p.slice(j + 1)); st.set[p.slice(0, j)] = val === 'true' ? true : val === 'false' ? false : isNaN(val) || val === '' ? val : +val } }
       else if (long[k]) st[long[k]] = ['film', 'game', 'far', 'fit'].includes(long[k]) ? v === '1' : v
@@ -490,7 +530,7 @@ const LABVIEW = (() => {
     return sheet
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, camFor, aim, frame, tile, sheet, compare, overlay, look, differ, pick, hit, eyeReport, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, covered, eyeReport, link, unlink, catalogue, legacy,
     // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
     quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
     // for the command line: pictures as PNG data

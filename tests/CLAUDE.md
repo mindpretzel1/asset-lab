@@ -22,8 +22,9 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   its files by their stamp and refuses to write into the game, and a
   baked version read by `plugins/forty-below/baked-model.js` in the lab's
   page is the lab's own picture.
-- `render.test.js`: sheets, comparisons, links, picking, numbers from
-  pictures, the scale figure, and the two checks that look at pictures.
+- `render.test.js`: sheets, comparisons, links, picking, pinned spots,
+  one linked view from the command line, numbers from pictures, the scale
+  figure, and the two checks that look at pictures.
 - `assets.test.js`: every asset in the library passes every check, and every
   choice of every setting still builds.
 - `page.test.js`: the page with its controls, driven as a person would:

@@ -61,6 +61,21 @@ const LAB_HOST = (() => {
     return { from: camera.pos, dir: vnorm(vadd(B[2], vadd(vmul(B[0], nx * camera.tanY * aspect), vmul(B[1], ny * camera.tanY)))) }
   }
 
+  // the other way round: where a point of the asset falls in the picture a camera takes (x, y from -1 to 1), how
+  // far from the camera it is (m), and whether it is in front of the camera at all
+  function spot(camera, p, aspect) {
+    const B = lookB(camera.pos, camera.at, 0), v = vsub(p, camera.pos), z = vdot(v, B[2]), d = Math.max(Math.abs(z), 1e-9) * camera.tanY
+    return { x: vdot(v, B[0]) / (d * aspect), y: vdot(v, B[1]) / d, far: vlen(v), ahead: z > 1e-6 }
+  }
+  // the game's coordinates -> an asset's own: world() the other way round
+  const local = (place, w) => { const B = hgYaw(place.yaw), d = vsub(w, place.at); return [vdot(d, B[0]), vdot(d, B[1]), vdot(d, B[2])] }
+  // the hangar menu's own camera, in the coordinates of an asset that stands under a light: with it a click and a
+  // pinned note work in the game's own view as in any other
+  function gameCamera(lightId, span, lift) {
+    const stood = lights.find(l => l.id === lightId).place(span || 0), place = { at: [stood.at[0], stood.at[1] + (lift || 0), stood.at[2]], yaw: stood.yaw }, k = hangarCamera(0)
+    return { pos: local(place, k.p), at: local(place, k.at), tanY: k.tanY }
+  }
+
   // ---- the lab's own small shaders: the plain last pass, and flat colour for silhouettes, wireframes and ghosts ----
   const P_PLAIN = program(VS_FS, `#version 300 es
 precision highp float; in vec2 vP; out vec4 o; uniform sampler2D uScene; uniform float uExpo;
@@ -218,7 +233,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     return { x: vdot(v, B[0]) / (z * k.tanY * aspect), y: vdot(v, B[1]) / (z * k.tanY), distance: vlen(v) }
   }
 
-  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, indoors, quality, qualities: ['low', 'medium', 'high'], nearest: NEAR_LAB + 0.05,
+  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, spot, gameCamera, gameSpot, indoors, quality, qualities: ['low', 'medium', 'high'], nearest: NEAR_LAB + 0.05,
     // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
     eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },

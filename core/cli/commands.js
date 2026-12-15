@@ -54,6 +54,24 @@ async function render(a) {
   return 0
 }
 
+// One picture of exactly the view a link names, as the app's window shows it, with a ring on the spot the link
+// pins. A review's notes each carry such a link: this is how a session sees what the person saw.
+async function view(a) {
+  const text = String(a._[0] || ''), size = /^(\d+)x(\d+)$/.exec(a.size || '1280x720')
+  if (!text.includes('=')) throw new Error('which view? give a link in quotes, as the app copies it or a review writes it: node lab.js view "#a=crate&view=front"')
+  if (!size || +size[1] < 64 || +size[2] < 64 || +size[1] > 4096 || +size[2] > 4096) throw new Error('--size is width x height in points, 64 to 4096 each: --size 1280x720')
+  const { labPage } = require('./page'), lab = await labPage(), w = +size[1], h = +size[2]
+  try {
+    const st = await lab.run((V, t) => V.unlink(t), text)
+    if (!st.asset) throw new Error('that link names no asset')
+    // the file is named by the view itself, so that the same link always finds its own picture
+    const name = 'views/' + st.asset + '.' + require('crypto').createHash('sha1').update(JSON.stringify([st, w, h])).digest('hex').slice(0, 8)
+    const [file, made] = await cached(name, ['view', st, w, h, sourcesOf(st.asset)], lab => lab.run((V, st, w, h) => V.png(V.picture(st, w, h)), st, w, h))
+    console.log(file + (made ? '' : '  (unchanged, not rendered again)'))
+  } finally { await lab.close() }
+  return 0
+}
+
 // the asset's outline over each drawing in its reference
 async function overlay(a) {
   const { labPage } = require('./page')
@@ -200,4 +218,4 @@ async function sideBySide([urls, captions, head, columns]) {
   return { png: c.toDataURL('image/png'), changed: (100 * n / (w * h)).toFixed(1) + '% of the frame' }
 }
 
-module.exports = { list, render, compare, overlay, inplay, eye, budget, bake, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
+module.exports = { list, render, view, compare, overlay, inplay, eye, budget, bake, build: buildPage, stateOf, cached, sourcesOf, check: a => require('../checks/run').command(a) }
