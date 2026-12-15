@@ -5,6 +5,9 @@
 // state: { asset, version: 'current' | 'previous', part, show: 'alone' | 'ghost', set: { setting: value },
 //          light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', man: 'none' | a mannequin | 'in-place' (seated where the asset's `sits` says), game: bool,
 //          view: a named view, or cam: { yaw, pitch, zoom, pan: [x, y, z] }, hide: [parts left out],
+//          fit: true: a named view of the whole stands as near as holds every corner of the subject, so that it
+//               fills the picture whatever its shape (without it the camera clears the subject's bounding sphere,
+//               which leaves a wide aircraft small in a wide picture),
 //          copies: [[x, y, z]] the subject drawn again at these offsets, metres in its own frame (a formation) }
 // Two views are not turned round the asset but seen from inside it, for an asset that says where its user's eye
 // is: 'eye' is the game's own camera in play, at that eye (the authentic view); 'eye-<name>' stands at one of the
@@ -17,7 +20,7 @@ const LABVIEW = (() => {
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
   for (const a of DATA.assets) for (const f of a.files) K.runSource(K, DATA.sources[f], f)
 
-  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null, far: false, copies: null }
+  const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', fit: false, cam: null, hide: null, far: false, copies: null }
   // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
   // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top);
   // dist (an asset's own close-up, or a `cam`): metres from what it looks at, in place of zoom
@@ -34,7 +37,8 @@ const LABVIEW = (() => {
   }
   const QUICK_SKIN = 256                               // points square: painted in a fraction of a second
   // a sheet a quarter the size each way, and no smaller than that: a big asset's patches must still be whole points
-  const quickSkin = def => Math.max(QUICK_SKIN, ((def.skin && def.skin.size) || 0) / 4)
+  // (an asset gives its sheet's size as  skin: 2048  or as  skin: { size: 2048, ... })
+  const quickSkin = def => Math.max(QUICK_SKIN, ((typeof def.skin === 'number' ? def.skin : def.skin && def.skin.size) || 0) / 4)
   // the named eye a state looks from (its declaration in the asset), or null
   const eyeName = state => !state.cam && /^eye-/.test(state.view || '') && state.view !== 'eye-close' ? state.view.slice(4) : null
   const eyeNamed = state => { const n = eyeName(state), def = n && K.REGISTRY.assets[state.asset]; return (def && def.eyes && def.eyes[n]) || null }
@@ -86,7 +90,7 @@ const LABVIEW = (() => {
       const painted = K.paintAsset(def, b, { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
       // one that does not stand on the floor is hung so that its lowest point just clears it
       const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
-      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift })
+      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift, from: b.from })
     })
   }
   function figure(kind, x) {
@@ -94,11 +98,24 @@ const LABVIEW = (() => {
   }
 
   // ---- what is in the picture, and what the camera frames ----
+  // A part is named in a state by its own name, or by the name of the declared part it was made from: 'flaps' is
+  // the left flap and the right one. -> is this built part (a piece) one of those a name means?
+  const meant = (s, name) => { const of = s.from || {}; return p => p === name || of[p] === name }
+  // what is selected in a subject, kept with it: its box, and every corner of it as x, y, z in one row (for fit)
+  function chosen(s, part) {
+    const all = s.chosen || (s.chosen = {}), key = part || ''
+    if (all[key]) return all[key]
+    const mine = part ? meant(s, part) : () => true, tris = part ? s.shape.tris.filter(t => mine(t.part)) : s.shape.tris, points = new Float32Array(tris.length * 9)
+    tris.forEach((t, i) => { for (let k = 0; k < 3; k++) points.set(t.p[k], i * 9 + k * 3) })
+    return (all[key] = { bounds: part ? new K.Shape(tris).bounds() : s.bounds, points })
+  }
+  const corners = b => new Float32Array([0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [i & 1 ? b.max[0] : b.min[0], i & 2 ? b.max[1] : b.min[1], i & 4 ? b.max[2] : b.min[2]]))
   function scene(state) {
-    const s = subject(state), part = state.part && s.parts.includes(state.part) ? state.part : null
-    const hidden = state.hide || []
-    const items = s.parts.filter(p => (!part || p === part || state.show === 'ghost') && !(hidden.includes(p) && p !== part)).map(p => ({ mesh: s.meshes[p], ghost: !!part && p !== part }))
-    let focus = part ? s.shape.only(part).bounds() : s.bounds
+    const s = subject(state), mine = meant(s, state.part), part = state.part && s.parts.some(mine) ? state.part : null
+    const out = (state.hide || []).map(h => meant(s, h)), hidden = p => out.some(h => h(p))
+    const items = s.parts.filter(p => (!part || mine(p) || state.show === 'ghost') && !(hidden(p) && !(part && mine(p)))).map(p => ({ mesh: s.meshes[p], ghost: !!part && !mine(p) }))
+    const sel = chosen(s, part), points = [sel.points]
+    let focus = sel.bounds
     if (state.man === 'in-place') {
       // the figure sits where the asset says a man sits; an asset that says nothing gets no figure
       if (s.sits) { const fig = keep('sits ' + JSON.stringify(s.sits), () => withMeshes(K.sitter(s.sits), {})); for (const p of fig.parts) items.push({ mesh: fig.meshes[p], ghost: false }) }
@@ -106,25 +123,72 @@ const LABVIEW = (() => {
       // the figure stands beside the asset, a hand's breadth clear of it
       const fig = figure(state.man, s.bounds.max[0] + 0.42)
       for (const p of fig.parts) items.push({ mesh: fig.meshes[p], ghost: false })
-      if (!part) focus = { min: focus.min.map((v, k) => Math.min(v, fig.bounds.min[k])), max: focus.max.map((v, k) => Math.max(v, fig.bounds.max[k])) }
+      if (!part) { focus = { min: focus.min.map((v, k) => Math.min(v, fig.bounds.min[k])), max: focus.max.map((v, k) => Math.max(v, fig.bounds.max[k])) }; points.push(corners(fig.bounds)) }
     }
-    return { s, items, focus: Object.assign({}, focus, { size: K.v3sub(focus.max, focus.min), centre: K.v3mid(focus.min, focus.max) }) }
+    return { s, part, hidden, items, points, focus: Object.assign({}, focus, { size: K.v3sub(focus.max, focus.min), centre: K.v3mid(focus.min, focus.max) }) }
   }
+  // ---- a view that fills the picture ----
+  const LENS = 0.2, FILL = 0.9                       // the lab's lens (half its height at 1 m), and how much of the picture a fitted subject may take
+  // how far back the camera stands to clear a ball of radius R, whichever way the ball is turned
+  const clear = (R, aspect) => R * 1.06 / Math.sin(Math.atan(LENS * Math.min(1, aspect)))
+  // Where a camera looking from `yaw` and `pitch` (as in VIEWS) has to look, and from how far, so that every one
+  // of the points is just inside a picture `aspect` times as wide as high. points: rows of x, y, z.
+  // Each edge of the picture is a plane through the camera; the nearest camera has the outermost point of each
+  // side on its plane, so it is found in one pass, with nothing tried twice.
+  function fitTo(points, yaw, pitch, aspect, centre) {
+    const y = yaw * K.DEG, p = Math.min(89.9, pitch) * K.DEG
+    const f = [-Math.sin(y) * Math.cos(p), -Math.sin(p), -Math.cos(y) * Math.cos(p)]   // the way it looks
+    const r = K.v3norm(K.v3cross([0, 1, 0], f)), u = K.v3cross(f, r), tx = LENS * aspect * FILL, ty = LENS * FILL
+    let right = -Infinity, left = -Infinity, top = -Infinity, bottom = -Infinity
+    for (const row of points) for (let i = 0; i < row.length; i += 3) {
+      const a = row[i], b = row[i + 1], c = row[i + 2], x = a * r[0] + b * r[1] + c * r[2], h = a * u[0] + b * u[1] + c * u[2], z = a * f[0] + b * f[1] + c * f[2]
+      right = Math.max(right, x - z * tx); left = Math.max(left, -x - z * tx); top = Math.max(top, h - z * ty); bottom = Math.max(bottom, -h - z * ty)
+    }
+    // the camera, in those three directions: back far enough for the wider of the two fits, and in the middle of both
+    const cz = Math.min(-(right + left) / (2 * tx), -(top + bottom) / (2 * ty)), cx = (right - left) / 2, cy = (top - bottom) / 2
+    const pos = [0, 1, 2].map(k => r[k] * cx + u[k] * cy + f[k] * cz), dist = K.v3dot(centre, f) - cz
+    return { at: K.v3mad(pos, f, dist), dist }
+  }
+  // From where a camera already stands (a host's walls may have put it there): the way it must look and the lens
+  // it needs to just hold the points. No wider than `widest`; past that, `cropped` says not all of it is in the picture.
+  function heldFrom(cam, points, aspect, widest = Infinity) {
+    let f = K.v3norm(K.v3sub(cam.at, cam.pos)), need = cam.tanY
+    for (let pass = 0; pass < 4; pass++) {
+      const r = K.v3norm(K.v3cross([0, 1, 0], f)), u = K.v3cross(f, r)
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+      for (const row of points) for (let i = 0; i < row.length; i += 3) {
+        const a = row[i] - cam.pos[0], b = row[i + 1] - cam.pos[1], c = row[i + 2] - cam.pos[2], z = a * f[0] + b * f[1] + c * f[2]
+        if (z < 0.5) continue                          // beside the camera or behind it: no lens holds that
+        const x = (a * r[0] + b * r[1] + c * r[2]) / z, y = (a * u[0] + b * u[1] + c * u[2]) / z
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+      }
+      if (x0 > x1) break
+      need = Math.max((x1 - x0) / 2 / aspect, (y1 - y0) / 2) / FILL
+      // look at the middle of what is seen, and measure again: the middle moves a little as the camera turns
+      if (pass < 3) f = K.v3norm([0, 1, 2].map(k => f[k] + r[k] * (x0 + x1) / 2 + u[k] * (y0 + y1) / 2))
+    }
+    return { at: K.v3mad(cam.pos, f, K.v3dist(cam.at, cam.pos)), tanY: Math.min(widest, need), cropped: need > widest }
+  }
+  // is this the kind of view `fit` is for: a named view of the whole, not a close-up of a spot on it
+  const fits = (state, v) => !!state.fit && !state.cam && v.zoom === 1 && v.rise === undefined && !v.dist && !v.at
   // the camera for a state: far enough back that the subject fits, never nearer than the game's near plane allows
-  function camera(state, focus, aspect) {
+  function camera(state, focus, aspect, points) {
     const v = Object.assign({ pan: [0, 0, 0], zoom: 1 }, state.cam || VIEWS[state.view] || VIEWS['three-quarter'])
     const def = !state.cam && state.view === 'close-up' && state.closeup ? state.closeup : null
     if (def) Object.assign(v, def)
-    const R = K.v3len(focus.size) / 2, lens = 0.2
-    const at = K.v3add(v.at ? v.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
-    let dist = R * 1.06 / Math.sin(Math.atan(lens * Math.min(1, aspect))) / v.zoom, tanY = lens
+    const R = K.v3len(focus.size) / 2
+    let at = K.v3add(v.at ? v.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
+    let dist = clear(R, aspect) / v.zoom, tanY = LENS
+    // a view that fills the picture stands where every corner is just in it (points; or the box's own corners)
+    const filled = fits(state, v)
+    if (filled) ({ at, dist } = fitTo(points || [corners(focus)], v.yaw, v.pitch, aspect, focus.centre))
     const least = R + host.nearest
     // a view that gives `dist` stands that many metres from what it looks at: a part of something too big to be
     // seen whole from close (an aircraft's nose)
     if (v.dist) dist = v.dist
-    else if (dist < least) { tanY = lens * dist / least; dist = least }  // a longer lens, not a nearer camera
+    else if (dist < least) { tanY = LENS * dist / least; dist = least }  // a longer lens, not a nearer camera
     const y = v.yaw * K.DEG, p = v.pitch * K.DEG
-    return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY }
+    return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY, filled }
   }
 
   // the camera of the two views from the asset's eye
@@ -146,32 +210,55 @@ const LABVIEW = (() => {
     const f = sc.focus, d = K.v3dist(f.centre, e.at), R = K.v3len(f.size) / 2
     return { pos: e.at, at: f.centre, tanY: Math.min(L.tanY, R * 1.1 / Math.max(d, 1e-3) / Math.min(1, aspect)), near: L.near }
   }
-  // a host may keep the camera inside its own walls (host.indoors): an aircraft in a hangar is seen from in the hangar
-  const cameraFor = (state, sc, aspect, focus) => {
-    const cam = fromEye(state) ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect)
-    return host.indoors && !state.game ? host.indoors(state.light, spanOf(sc.s), cam, sc.s.lift || 0) : cam
+  // A host may keep the camera inside its own walls (host.indoors): an aircraft in a hangar is seen from in the
+  // hangar. A view that fills the picture is then fitted again from where the camera was put, through a lens no
+  // wider than the host allows (`widest`); `cropped` on the camera says the subject does not all fit from there.
+  const cameraFor = (state, sc, aspect, focus, points) => {
+    const eye = fromEye(state), held = focus ? points || [corners(focus)] : sc.points, cam = eye ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect, held)
+    if (!host.indoors || state.game) return cam
+    const put = host.indoors(state.light, spanOf(sc.s), cam, sc.s.lift || 0)
+    return put !== cam && cam.filled ? Object.assign({}, put, heldFrom(put, held, aspect, put.widest)) : put
   }
 
-  // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture
-  function camOf(state) {
+  // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture. aspect: how
+  // wide the picture is for its height (a view that fills the picture depends on it)
+  function camOf(state, aspect = 1) {
     const st = fill(state)
     if (st.cam) return Object.assign({ pan: [0, 0, 0] }, st.cam)
-    const sc = scene(st), v = Object.assign({}, VIEWS[st.view] || VIEWS['three-quarter']), def = st.view === 'close-up' && sc.s.def && sc.s.def.closeup
+    const sc = scene(st), v = Object.assign({ zoom: 1 }, VIEWS[st.view] || VIEWS['three-quarter']), def = st.view === 'close-up' && sc.s.def && sc.s.def.closeup
     if (def) Object.assign(v, def)
+    if (fits(st, v)) return aimed(sc, v.yaw, v.pitch, aspect)
     const rise = v.rise === undefined ? 0 : (v.rise - 0.5) * sc.focus.size[1]
     return Object.assign({ yaw: v.yaw, pitch: v.pitch, zoom: v.zoom, pan: [0, rise, 0] }, v.dist ? { dist: v.dist } : {})
   }
+  // the `cam` that looks from yaw and pitch and fills the picture with what a scene frames
+  function aimed(sc, yaw, pitch, aspect) {
+    const f = fitTo(sc.points, yaw, pitch, aspect, sc.focus.centre)
+    return { yaw, pitch, zoom: clear(K.v3len(sc.focus.size) / 2, aspect) / f.dist, pan: K.v3sub(f.at, sc.focus.centre) }
+  }
+  // The camera of a state, as the `cam` of the same state with another part selected (or none). A camera is
+  // measured from what is selected, so the numbers change; the picture does not. The page uses it so that
+  // selecting a part does not move the view.
+  function camFor(state, part, aspect = 1) {
+    const st = fill(state), was = camOf(st, aspect), f0 = scene(st).focus, f1 = scene(Object.assign({}, st, { part })).focus
+    const at = K.v3add(f0.centre, was.pan), dist = was.dist || clear(K.v3len(f0.size) / 2, aspect) / was.zoom
+    return { yaw: was.yaw, pitch: was.pitch, zoom: clear(K.v3len(f1.size) / 2, aspect) / dist, pan: K.v3sub(at, f1.centre) }
+  }
+  // the same for any direction: a camera a hand can turn that starts by filling the picture (the page uses it to
+  // stand where a drawing of the real thing was drawn from)
+  const aim = (state, yaw, pitch, aspect = 1) => aimed(scene(fill(state)), yaw, pitch, aspect)
 
   // how far an asset reaches across the floor: a host may stand a very large one somewhere of its own
   const spanOf = s => s.bounds ? Math.max(s.bounds.max[0] - s.bounds.min[0], s.bounds.max[2] - s.bounds.min[2]) : 0
 
   // ---- pictures ----
-  // draw one state into the host's canvas. o.focus: frame this box instead (so two subjects share one camera)
+  // draw one state into the host's canvas. o.focus: frame this box instead (so two subjects share one camera);
+  // o.points: with it, the corners a view that fills the picture has to hold (rows of x, y, z), in place of the box's own
   function frame(state, width, height, o = {}) {
     const st = fill(state), sc = scene(st)
     if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
     const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
-    const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus)
+    const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus, o.points)
     host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s), copies: st.copies, hooks: sc.s.hooks,
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
     return { subject: sc.s, focus: sc.focus, camera: cam, light }
@@ -307,19 +394,23 @@ const LABVIEW = (() => {
     }
     return { changed: inside ? changed / inside : 0, mean: inside ? total / inside : 0 }
   }
-  // which part is under a point of the picture (nx, ny from -1 to 1; the picture is `aspect` times as wide as high)
-  function pick(state, nx, ny, aspect) {
-    const st = fill(state), sc = scene(st), r = host.ray(cameraFor(st, sc, aspect), nx, ny, aspect)
-    let best = Infinity, hit = null
+  // What is under a point of the picture (nx, ny from -1 to 1; the picture is `aspect` times as wide as high):
+  // { piece: the built part, part: the declared part it was made from, point: where on it, in the asset's own
+  // metres }, or null beside the subject. Parts left out of the picture are not hit.
+  function hit(state, nx, ny, aspect) {
+    const st = fill(state), sc = scene(st), r = host.ray(cameraFor(st, sc, aspect), nx, ny, aspect), mine = meant(sc.s, sc.part)
+    let best = Infinity, piece = null
     for (const t of sc.s.shape.tris) {
-      if (st.hide && st.hide.includes(t.part) && t.part !== st.part) continue
+      if (sc.part && mine(t.part) ? false : sc.hidden(t.part) || (sc.part && st.show === 'alone')) continue   // only what is drawn can be hit
       const e1 = K.v3sub(t.p[1], t.p[0]), e2 = K.v3sub(t.p[2], t.p[0]), h = K.v3cross(r.dir, e2), a = K.v3dot(e1, h)
       if (Math.abs(a) < 1e-12) continue
       const s = K.v3sub(r.from, t.p[0]), u = K.v3dot(s, h) / a, q = K.v3cross(s, e1), v = K.v3dot(r.dir, q) / a, d = K.v3dot(e2, q) / a
-      if (u >= 0 && v >= 0 && u + v <= 1 && d > 0 && d < best) { best = d; hit = t.part }
+      if (u >= 0 && v >= 0 && u + v <= 1 && d > 0 && d < best) { best = d; piece = t.part }
     }
-    return hit
+    return piece === null ? null : { piece, part: (sc.s.from || {})[piece] || piece, point: K.v3mad(r.from, r.dir, best) }
   }
+  // which built part is under a point of the picture
+  const pick = (state, nx, ny, aspect) => { const h = hit(state, nx, ny, aspect); return h ? h.piece : null }
 
   // what the eye of an asset sees, in numbers (eyeReport() in core/checks/eye.js), through the game's lens
   function eyeReport(state) {
@@ -328,10 +419,10 @@ const LABVIEW = (() => {
   }
 
   // ---- links: a state as text, for the address bar and the command line ----
-  const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view', far: 'far' }
+  const SHORT = { asset: 'a', version: 'v', part: 'p', show: 'show', light: 'l', film: 'f', mode: 'm', man: 'man', game: 'g', view: 'view', fit: 'fit', far: 'far' }
   function link(state) {
     const st = fill(state), out = []
-    for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !(k === 'view' && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
+    for (const [k, short] of Object.entries(SHORT)) if (st[k] !== DEFAULTS[k] && st[k] !== null && !((k === 'view' || k === 'fit') && st.cam) && !(k === 'show' && !st.part)) out.push(short + '=' + encodeURIComponent(typeof st[k] === 'boolean' ? +st[k] : st[k]))
     if (st.hide && st.hide.length) out.push('hide=' + st.hide.map(encodeURIComponent).join(','))
     if (st.cam) out.push('cam=' + [st.cam.yaw, st.cam.pitch, st.cam.zoom, ...(st.cam.pan || [0, 0, 0])].map(v => +(+v).toFixed(3)).join(','))
     const set = Object.entries(st.set); if (set.length) out.push('s=' + set.map(([k, v]) => k + ':' + encodeURIComponent(v)).join(';'))
@@ -345,7 +436,7 @@ const LABVIEW = (() => {
       if (k === 'cam') { const n = v.split(',').map(Number); st.cam = { yaw: n[0], pitch: n[1], zoom: n[2] || 1, pan: [n[3] || 0, n[4] || 0, n[5] || 0] } }
       else if (k === 'hide') st.hide = kv.slice(i + 1).split(',').filter(Boolean).map(decodeURIComponent)
       else if (k === 's') { st.set = {}; for (const p of kv.slice(i + 1).split(';')) { const j = p.indexOf(':'), val = decodeURIComponent(p.slice(j + 1)); st.set[p.slice(0, j)] = val === 'true' ? true : val === 'false' ? false : isNaN(val) || val === '' ? val : +val } }
-      else if (long[k]) st[long[k]] = long[k] === 'film' || long[k] === 'game' || long[k] === 'far' ? v === '1' : v
+      else if (long[k]) st[long[k]] = ['film', 'game', 'far', 'fit'].includes(long[k]) ? v === '1' : v
     }
     return st
   }
@@ -353,9 +444,9 @@ const LABVIEW = (() => {
   // what there is to look at: for the tree, the command line and the docs
   function catalogue() {
     return {
-      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, eyes: a.eye ? Object.keys(a.eyes || {}) : [], settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null } }),
+      assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return Object.assign(K.REGISTRY.layoutFor(id), { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, eyes: a.eye ? Object.keys(a.eyes || {}) : [], settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null }) }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
-      lights: host.lights.map(l => ({ id: l.id, label: l.label, note: l.note })),
+      lights: host.lights.map(l => ({ id: l.id, label: l.label, short: l.short || l.label, note: l.note, opens: !!l.opens })),
       views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
     }
   }
@@ -399,7 +490,7 @@ const LABVIEW = (() => {
     return sheet
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, frame, tile, sheet, compare, overlay, look, differ, pick, eyeReport, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, camFor, aim, frame, tile, sheet, compare, overlay, look, differ, pick, hit, eyeReport, link, unlink, catalogue, legacy,
     // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
     quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
     // for the command line: pictures as PNG data

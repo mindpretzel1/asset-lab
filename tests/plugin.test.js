@@ -81,11 +81,20 @@ module.exports = async t => {
   // an aircraft: it stands where the game's bomber stands, and is seen from inside the hangar
   const stand = await lab.run(V => { const l = LAB_HOST.lights.find(l => l.id === 'hangar-lamp'); return [l.place(30), l.place(1)] })
   t.ok('anything wider than a truck stands at the ship\'s stand', stand[0].at[0] === 0 && stand[0].at[2] < -20 && stand[1].at[0] !== 0, JSON.stringify(stand))
+  // a camera far outside, looking at her: on the same bearing, inside the columns, under the rafters, through a lens no wider than the game's
   const outside = { pos: [60, 30, 80], at: [0, 2, -10], tanY: 0.2 }
-  const seen = await lab.run((V, cam) => [LAB_HOST.indoors('hangar-lamp', 30, cam, 0), LAB_HOST.indoors('hangar-lamp', 1, cam, 0), LAB_HOST.indoors('neutral', 30, cam, 0)], outside)
-  const share = k => (seen[0].pos[k] - outside.at[k]) / (outside.pos[k] - outside.at[k])
-  t.ok('a camera outside the hangar is brought in along its line of sight, with a wider lens', seen[0].pos[1] < 12 && Math.abs(share(0) - share(1)) < 1e-9 && Math.abs(share(0) - share(2)) < 1e-9 && Math.abs(seen[0].tanY * share(0) - outside.tanY) < 1e-9, JSON.stringify(seen[0]))
-  t.ok('  a prop\'s camera and the open air are left alone', seen[1].tanY === 0.2 && seen[2].tanY === 0.2 && seen[1].pos[0] === 60)
+  const seen = await lab.run((V, cam) => ({ ship: LAB_HOST.indoors('hangar-lamp', 30, cam, 0), prop: LAB_HOST.indoors('hangar-lamp', 1, cam, 0), air: LAB_HOST.indoors('neutral', 30, cam, 0), within: LAB_HOST.indoors('hangar-lamp', 30, { pos: [4, 3, 6], at: [0, 2, -10], tanY: 0.2 }, 0),
+    hall: { hw: HGD.hw, eave: HGD.eave, apex: HGD.apex, z0: HGD.z0, z1: HGD.z1 }, stand: LAB_SHIP_STAND, rafter: LAB_RAFTER, lens: LAB_HOST.eye.tanY }), outside)
+  const put = seen.ship, hall = seen.hall, bearing = (p, a) => Math.atan2(p[0] - a[0], p[2] - a[2])
+  // where it stands in the hangar: her stand faces the doors, so her own x and z are the hangar's, turned half round
+  const wx = seen.stand.at[0] - put.pos[0], wz = seen.stand.at[2] - put.pos[2], chord = hall.apex - seen.rafter.drop - (hall.apex - hall.eave) * Math.abs(wx) / (hall.hw - seen.rafter.inset)
+  t.ok('a camera outside the hangar is brought in on its bearing, to within the columns', Math.abs(bearing(put.pos, put.at) - bearing(outside.pos, outside.at)) < 1e-9 && Math.abs(wx) < hall.hw - seen.rafter.inset && wz > hall.z0 && wz < hall.z1, JSON.stringify(put.pos))
+  t.ok('  it stands under the rafters\' lower chord, so no ironwork hangs in front of her', put.pos[1] < chord - 0.5 && put.pos[1] > 0.29, put.pos[1].toFixed(2) + ' m, the chord there at ' + chord.toFixed(2) + ' m')
+  t.ok('  its lens is wider, but never wider than the game\'s own in play', put.tanY > outside.tanY && put.tanY <= seen.lens + 1e-9 && put.widest === seen.lens, put.tanY + ' of ' + seen.lens)
+  t.ok('  a camera already inside, a prop\'s camera and the open air are left alone', seen.within.tanY === 0.2 && seen.within.pos[0] === 4 && seen.prop.tanY === 0.2 && seen.air.tanY === 0.2 && seen.prop.pos[0] === 60)
+  // the game's rafters are where the plugin's note says: a lower chord 0.95 m under the roof line, columns 0.66 m in from the wall
+  const frames = require('fs').readFileSync(require('path').join(require('../plugins/forty-below/plugin').gameDir(), 'src/hangar/models.js'), 'utf8')
+  t.ok('the rafters are where the plugin says they are', frames.includes('xi=s*(hw-.66)') && frames.includes('F=[xi,ev-.95,z]') && frames.includes('U=[0,ap-.95,z]'))
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
 
   // ---- the game itself, in play: its own page, a lab asset drawn at the gunner's eye ----

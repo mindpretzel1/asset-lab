@@ -38,14 +38,30 @@ figure, camera). The same state always gives the identical picture, and
   close-up of a part of something large (an aircraft's nose) gives `dist`
   instead: metres from what it looks at, and may give `at`: the point it
   looks at, in the asset's own frame. `camera()` does both.
+- `fit: true` in a state makes a named view of the whole fill the
+  picture: the camera stands where every corner of the subject is just
+  inside it (`fitTo()`), whatever the picture's shape. Without it a wide
+  aircraft is small in a wide picture, because a bounding sphere is as
+  high as it is wide. The app's views all ask for it; a link without it
+  means what it always meant.
 - A host may have walls: `cameraFor()` hands every camera to the host's
-  `indoors()`, which may bring it inside them.
+  `indoors()`, which may bring it inside them. A view that fills the
+  picture is then fitted again from where the camera was put
+  (`heldFrom()`), through a lens no wider than the host allows; `cropped`
+  on the camera says the subject does not all fit from there.
+- A part is named in a state by its own name or by the declared part it
+  was made from: `flaps` is both flaps (`from` on what is built).
 - `look()` and `differ()`: numbers read from pictures, for the checks.
 - `eyeReport()`: what the asset's eye sees, in numbers, through the game's
   lens (the work is done by `eyeReport()` in `core/checks/eye.js`).
-- `pick()`: the part under a point of the picture.
-- `camOf()`: a state's camera as numbers a hand can turn.
-- `catalogue()`: what there is to look at (assets, lights, views, figures).
+- `hit()`: what is under a point of the picture: the piece, the declared
+  part it belongs to, and where on it. `pick()` is the piece alone.
+- `camOf()`: a state's camera as numbers a hand can turn. `camFor()`: the
+  same camera measured from another selection, so that selecting a part
+  does not move the view. `aim()`: a camera from any side that fills the
+  picture.
+- `catalogue()`: what there is to look at (assets with how each is laid
+  out for a person, lights, views, figures).
 - `quality()`: how finely the host draws (its own levels), for a window
   on a slower graphics card. The command line never asks.
 

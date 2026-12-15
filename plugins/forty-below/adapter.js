@@ -185,19 +185,31 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     gl.finish()
   }
 
-  // Keep a camera inside the hangar when an aircraft stands in it: nearer along its own line of sight and with a
-  // wider lens, so that the picture is framed the same. cam: { pos, at, tanY } in the asset's coordinates.
+  // Keep a camera inside the hangar when an aircraft stands in it. It stays on its bearing and is brought in across
+  // the floor to within the columns; it stands no higher than the rafters' lower chord lets it, so that no
+  // ironwork hangs between it and her; and its lens is widened to hold what it held, but never past the game's own
+  // lens in play (`widest` on what it returns). Past that the picture stops being one a person in the hangar could
+  // take: she is seen as large as the hangar allows, and what does not fit is cut off.
+  // cam: { pos, at, tanY } in the asset's coordinates.
   function indoors(lightId, span, cam, lift) {
     const light = lights.find(l => l.id === lightId)
     if (!light || light.kind !== 'hangar' || !(span > LAB_SHIP_SPAN)) return cam
     const stood = light.place(span), place = { at: [stood.at[0], stood.at[1] + lift, stood.at[2]], yaw: stood.yaw }
-    const roof = x => HGD.eave + (HGD.apex - HGD.eave) * (1 - Math.abs(x) / HGD.hw)
-    const inside = p => { const q = world(place, p); return Math.abs(q[0]) < HGD.hw - LAB_WALL_ROOM && q[2] > HGD.z0 + LAB_WALL_ROOM && q[2] < HGD.z1 - LAB_WALL_ROOM && q[1] > 0.3 && q[1] < roof(q[0]) - LAB_WALL_ROOM }
-    const along = t => cam.at.map((v, k) => v + (cam.pos[k] - v) * t)
-    if (inside(cam.pos) || !inside(cam.at)) return cam
-    let near = 0, far = 1
-    for (let k = 0; k < 24; k++) { const t = (near + far) / 2; if (inside(along(t))) near = t; else far = t }
-    return Object.assign({}, cam, { pos: along(near), tanY: cam.tanY / near })
+    const P = world(place, cam.pos), A = world(place, cam.at), room = LAB_WALL_ROOM
+    const wall = HGD.hw - LAB_RAFTER.inset - room, doors = HGD.z0 + room, back = HGD.z1 - room
+    // the highest a camera may stand at x: under the rafters' lower chord, which rises from the columns to the ridge
+    const ceiling = x => HGD.apex - LAB_RAFTER.drop - (HGD.apex - HGD.eave) * Math.min(1, Math.abs(x) / (HGD.hw - LAB_RAFTER.inset)) - room
+    if (Math.abs(A[0]) >= wall || A[2] <= doors || A[2] >= back) return cam          // it looks at something outside: not ours to place
+    // how much of the way from what it looks at to where it stands is inside, across the floor
+    let t = 1
+    if (Math.abs(P[0]) > wall) t = Math.min(t, (Math.sign(P[0]) * wall - A[0]) / (P[0] - A[0]))
+    if (P[2] < doors) t = Math.min(t, (doors - A[2]) / (P[2] - A[2]))
+    if (P[2] > back) t = Math.min(t, (back - A[2]) / (P[2] - A[2]))
+    const x = A[0] + (P[0] - A[0]) * t, y = Math.max(0.3, Math.min(ceiling(x), A[1] + (P[1] - A[1]) * t))
+    if (t === 1 && y === P[1]) return cam
+    // the same in the asset's own coordinates: the floor's two directions scale alike wherever it faces
+    const pos = [cam.at[0] + (cam.pos[0] - cam.at[0]) * t, cam.pos[1] + y - P[1], cam.at[2] + (cam.pos[2] - cam.at[2]) * t]
+    return Object.assign({}, cam, { pos, widest: Math.max(cam.tanY, TANY), tanY: Math.min(Math.max(cam.tanY, TANY), cam.tanY * vlen(vsub(cam.pos, cam.at)) / vlen(vsub(pos, cam.at))) })
   }
 
   // where a point of the asset falls in the hangar menu's own picture: x, y from -1 to 1, and how far off it is (m)
