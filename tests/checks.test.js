@@ -125,6 +125,37 @@ module.exports = async t => {
   t.ok('  and the finding says they pass through each other', gunned([0.8, 0.9, 0]).findings.some(f => /pass through each other, at \[0\.\d+, 0\.\d+, .*as built they do not/.test(f.text)))
   t.ok('  swung within the mouth, it is not', !/clip/.test(keys(gunned([0.15, 1.5, 0]))), keys(gunned([0.15, 1.5, 0])))
 
+  // ---- hooks: each is where it says it is ----
+  const gunOf = (aim = 0) => join(box({ size: [0.3, 0.3, 0.3], at: [0, 0.15, 0] }).named('mount'), rod({ path: [[0, 0.15, 0], [0, 0.15 + 0.6 * Math.sin(aim), 0.6 * Math.cos(aim)]], radius: 0.02, sides: 6 }).named('gun'))
+  const hooked = (hook, moved = hook) => K.checkVersions(set => ({ shape: gunOf(set && set.aim), hooks: [set && set.aim ? moved(set.aim) : hook(0)] }), { id: 'p', hooks: true, poses: [{ name: 'raised', set: { aim: 0.5 } }] }, budget).find(r => r.check === 'hooks')
+  const muzzle = aim => ({ name: 'muzzle', kind: 'muzzle', at: [0, 0.15 + 0.6 * Math.sin(aim), 0.6 * Math.cos(aim)], on: 'gun' })
+  t.ok('a hook on its part passes, as built and in every pose', hooked(muzzle).pass, hooked(muzzle).summary)
+  t.ok('one that stays behind when its part moves is caught', keys(hooked(muzzle, () => muzzle(0))) === 'hook: muzzle' && /raised: muzzle \(muzzle\) is \d+ mm off gun/.test(hooked(muzzle, () => muzzle(0)).findings[0].text), hooked(muzzle, () => muzzle(0)).findings.map(f => f.text).join())
+  t.ok('one on a part that is not there is caught', /which is not there/.test(hooked(() => ({ name: 'm', kind: 'muzzle', at: [0, 0, 0], on: 'barrel' })).findings[0].text))
+  t.ok('one inside its part passes; outside it is caught', hooked(() => ({ name: 'heart', kind: 'engine', at: [0, 0.15, 0], in: 'mount' })).pass && keys(hooked(() => ({ name: 'heart', kind: 'engine', at: [0, 0.6, 0], in: 'mount' }))) === 'hook: heart')
+
+  // ---- moves: turning the parts gives what the asset builds ----
+  const lever = { name: 'lever', setting: 'aim', parts: ['gun'], pivot: [0, 0.15, 0], axis: [-1, 0, 0] }, aimSetting = { name: 'aim', kind: 'number', default: 0, min: -30, max: 40 }
+  const moving = (list, shapeOf = set => gunOf(((set && set.aim) || 0) * Math.PI / 180), settings = [aimSetting], rebuilt = []) => K.checkVersions(set => ({ shape: shapeOf(set), moves: list }), { id: 'p', moves: { rebuilt } }, budget, settings).find(r => r.check === 'moves')
+  t.ok('a move that turns its part to where the asset builds it passes', moving([lever]).pass, moving([lever]).findings.map(f => f.text).join())
+  t.ok('  about the wrong pivot it is caught, and by how much', keys(moving([Object.assign({}, lever, { pivot: [0, 0.25, 0] })])) === 'move: lever' && /is \d+ mm from where the asset builds it/.test(moving([Object.assign({}, lever, { pivot: [0, 0.25, 0] })]).findings[0].text))
+  t.ok('  the wrong way round it is caught', !moving([Object.assign({}, lever, { per: -1 })]).pass)
+  t.ok('a setting that moves a part no move names is caught', /move: aim > mount/.test(keys(moving([lever], set => gunOf(((set && set.aim) || 0) * Math.PI / 180).move([0, 0, set && set.aim ? 0.01 : 0])))))
+  t.ok('a move for a setting the asset has not is caught', !moving([Object.assign({}, lever, { setting: 'lift' })]).pass)
+  const wearSetting = { name: 'wear', kind: 'number', default: 0.5, min: 0, max: 1 }
+  t.ok('a setting that is neither a move nor named as rebuilt is caught', keys(moving([lever], undefined, [aimSetting, wearSetting])) === 'move: wear', keys(moving([lever], undefined, [aimSetting, wearSetting])))
+  t.ok('  named as rebuilt, it passes', moving([lever], undefined, [aimSetting, wearSetting], ['wear']).pass)
+  // a turret: its base turns, and carries the gun's elevation
+  const pivot = [0, 0.4, 0], turret = set => join(box({ size: [0.3, 0.3, 0.3], at: [0, 0.15, 0] }).named('mount'),
+    box({ size: [0.2, 0.1, 0.2], at: [0, 0.35, 0] }).turn({ y: (set && set.turn) || 0 }, pivot).named('base'),
+    rod({ path: [pivot, [0, 0.4, 0.6]], radius: 0.02, sides: 6 }).turn({ x: -((set && set.aim) || 0), y: (set && set.turn) || 0 }, pivot).named('gun'))
+  const round = { name: 'round', setting: 'turn', parts: ['base'], pivot, axis: [0, 1, 0] }, raise = { name: 'raise', setting: 'aim', parts: ['gun'], pivot, axis: [-1, 0, 0], after: 'round' }
+  const turning = list => moving(list, turret, [aimSetting, { name: 'turn', kind: 'number', default: 0, min: -180, max: 180 }])
+  t.ok('a move carried by another passes: its own turn first, then the one that carries it', turning([round, raise]).pass, turning([round, raise]).findings.map(f => f.text).join())
+  t.ok('  not carried, the turn leaves its part behind, and that is caught', /move: turn > gun/.test(keys(turning([round, Object.assign({}, raise, { after: undefined })]))))
+  t.ok('  carried by a move that is not there, it is caught', !turning([round, Object.assign({}, raise, { after: 'spin' })]).pass)
+  t.ok('a turn whose two ends are the same place is tried a quarter of the way too', !turning([Object.assign({}, round, { per: -1 }), raise]).pass)
+
   // ---- a big piece is searched by where its triangles are: the answers must not change ----
   const ballShape = K.ball({ at: [0, 0.5, 0], radius: 0.5, sides: 48, rings: 24 }).named('ball'), spike = (y0, y1) => rod({ path: [[0, y0, 0], [0, y1, 0]], radius: 0.02, sides: 8 }).named('spike')
   t.ok('a spike right through a fine ball is caught', keys(result(join(ballShape, spike(-0.2, 1.2)), {}, 'poke-through')) === 'poke: spike > ball')

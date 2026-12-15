@@ -20,20 +20,24 @@ part('b17g/wings', ({ wing, detail }) => {
   return join(right, right.mirror('x'))
 })
 
-// The split flaps: plates under the trailing edge, from the hull to the outer wing.
+// The split flaps: plates under the trailing edge, from the hull to the outer wing. Each is one stiff plate on a
+// straight hinge along its front edge.
 part('b17g/flaps', ({ wing, detail, flaps }) => {
   if (!detail) return join()
   const [from, to] = wing.flaps, n = [0, 2, 8][detail], cove = u => 1 - wing.flapChord / wing.at(u).chord
   const stations = Array.from({ length: n + 1 }, (v, k) => from + (to - from) * k / n)
-  const right = loft({ rings: stations.map(u => wing.flap(u, { from: cove(u), turned: flaps })), colour: colour('#a9adb1'), material: 'aluminium' })
-  return join(right, right.mirror('x'))
+  const up = loft({ rings: stations.map(u => wing.flap(u, { from: cove(u) })), colour: colour('#a9adb1'), material: 'aluminium' })
+  const right = up.turnAbout(wing.flapHinge(from), wing.flapHinge(to), -flaps)
+  return { 'right flap': right, 'left flap': right.mirror('x') }
 })
 
-// The ailerons: fabric over a metal frame, doped silver. The wheel turned right lifts the right one.
+// The ailerons: fabric over a metal frame, doped silver. The wheel turned right lifts the right one. Each turns
+// about its hinge line, which is swept and tilted with the wing.
 part('b17g/ailerons', ({ wing, detail, ailerons }) => {
   if (!detail) return join()
   const [from, to] = wing.ailerons, n = [0, 2, 8][detail], points = [0, 2, 4][detail]
   const stations = Array.from({ length: n + 1 }, (v, k) => from + 0.01 + (to - from - 0.02) * k / n)
-  const one = turned => loft({ rings: stations.map(u => wing.hinged(u, { from: wing.aileronHinge(u), points, turned })), colour: colour('#a3a6a8'), material: 'paint' })
-  return join(one(-ailerons), one(ailerons).mirror('x'))
+  const level = loft({ rings: stations.map(u => wing.hinged(u, { from: wing.aileronHinge(u), points })), colour: colour('#a3a6a8'), material: 'paint' })
+  const hinge = [from, to].map(u => wing.point(u, wing.aileronHinge(u)))
+  return { 'right aileron': level.turnAbout(hinge[0], hinge[1], ailerons), 'left aileron': level.turnAbout(hinge[0], hinge[1], -ailerons).mirror('x') }
 })

@@ -13,13 +13,15 @@ part('b17g/tailplane', ({ tailplane, detail }) => {
   return join(right, right.mirror('x'))
 })
 
-// The elevators: fabric covered. The column pulled back lifts them.
+// The elevators: fabric covered. The column pulled back lifts them. The two are on one tube across the hull,
+// and turn as one about it.
 part('b17g/elevators', ({ tailplane, detail, elevators }) => {
   if (!detail) return join()
   const [from, to] = tailplane.elevators, n = [0, 2, 6][detail], points = [0, 2, 4][detail]
   const stations = Array.from({ length: n + 1 }, (v, k) => from + 0.01 + (to - from - 0.02) * k / n)
-  const right = loft({ rings: stations.map(u => tailplane.hinged(u, { from: tailplane.elevatorHinge(u), points, turned: -elevators })), colour: colour('#a3a6a8'), material: 'paint' })
-  return join(right, right.mirror('x'))
+  const right = loft({ rings: stations.map(u => tailplane.hinged(u, { from: tailplane.elevatorHinge(u), points })), colour: colour('#a3a6a8'), material: 'paint' })
+  const up = shape => shape.turn({ x: elevators }, tailplane.point(0, tailplane.elevatorHinge(0)))
+  return { 'right elevator': up(right), 'left elevator': up(right.mirror('x')) }
 })
 
 // The fin, from inside the hull to its round top, stopping at the rudder's hinge line in a hollow for its nose.
@@ -35,12 +37,13 @@ part('b17g/fin', ({ fin, detail }) => {
   return join(loft({ rings, colour: colour('#b3b7bb'), material: 'aluminium' }), arms)
 })
 
-// The rudder: fabric covered.
+// The rudder: fabric covered. It turns about its hinge line, which leans back with the fin.
 part('b17g/rudder', ({ fin, detail, rudder }) => {
   if (!detail) return join()
   const [from, to] = fin.rudder, n = [0, 4, 10][detail], points = [0, 2, 4][detail]
   const stations = Array.from({ length: n + 1 }, (v, k) => from + 0.01 + (to - from - 0.02) * k / n)
-  return loft({ rings: stations.map(u => fin.hinged(u, { from: fin.rudderHinge(u), points, turned: -rudder })), colour: colour('#a3a6a8'), material: 'paint' })
+  const straight = loft({ rings: stations.map(u => fin.hinged(u, { from: fin.rudderHinge(u), points })), colour: colour('#a3a6a8'), material: 'paint' })
+  return straight.turnAbout(fin.point(from, fin.rudderHinge(from)), fin.point(to, fin.rudderHinge(to)), -rudder)
 })
 
 // The dorsal fin: a long low fairing from behind the radio room up into the fin's leading edge.

@@ -97,6 +97,14 @@ describe it.
 - Name a pose for each end of every moving part's travel, in the company
   it keeps there. Two settings at their limits together may reach where
   neither does alone (a waist gun full down and full forward).
+- A part the game will turn is built once, in one place, and then turned
+  as a whole about its hinge (`turnAbout()` for a hinge line that leans).
+  Bent section by section, a surface on a swept hinge shears; and a part
+  that moves on its own is a part of its own, by name (the B-17G's
+  `left flap` and `right flap` come from one function).
+- Things several parts and the asset's `hooks` and `moves` must agree on
+  (where a gun turns, which settings point it) go in one table in the
+  asset's `layout`: `library/b17g/asset.js` has its guns there.
 - Two rods that end at the same point become one piece. End them a little
   apart if something crosses there.
 

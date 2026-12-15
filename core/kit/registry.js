@@ -40,6 +40,22 @@
 //                  shares: { part: [least, most] } of the frame. The viewer's view 'eye-<name>' stands there.
 //   sits: settings => pose   where a man's joints are when he uses it (see `sitter()` in core/scale/mannequin.js).
 //                  `node lab.js check` then says whether he fits, and the viewer can draw him in place.
+//   hooks: settings => [{ name, kind, at: [x, y, z], aim: [x, y, z], on | in: part }]   places on it that a game
+//                  hangs things from: a gun's muzzle, where an engine smokes, a lamp. In the asset's coordinates
+//                  as built with those settings. `on`: the part whose surface it is on; `in`: the part it is
+//                  inside. `node lab.js check` holds each to its part, as built and in every pose.
+//   moves: { set, rebuilt, list: settings => [{ name, setting, parts, pivot, axis, per, after }] }   how each
+//                  moving part moves, for a game that turns the parts itself rather than building the asset again:
+//                  the parts named turn about the line through `pivot` along `axis` (right-handed), `per` degrees
+//                  for each unit of the setting (default 1), counted from the setting's value in `set`. after: the
+//                  name of the move that carries this one (a gun's elevation is carried by its turret's turn: turn
+//                  the gun by this move first, then by that one). set: the settings the list is given for (an
+//                  aircraft level, not parked). rebuilt: the settings that change its shape in some other way (a
+//                  blade's pitch): the game needs a shape for each. `node lab.js check` builds the asset at both
+//                  ends of each setting and fails if turning the parts does not give the same shape, or if a
+//                  number setting is neither a move nor named as rebuilt.
+// A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
+// a part of its own (two things that are built alike but move apart).
 
 const STATUSES = ['draft', 'approved', 'rejected']
 const SEED_SETTING = { default: 1, min: 1, max: 99, step: 1, note: 'which dents, chips and rust: same seed, same object' }
@@ -81,7 +97,9 @@ function makeRegistry() {
     settings: settingsOf,
     resolve,
     // -> { shape, values (as given, with defaults), light (if the asset gives off light), wear (its layers of wear),
-    //      eye (if it has one) }
+    //      eye (if it has one), hooks (its places for a game to hang things from; none: []), moves (its moves as
+    //      listed for the settings given, or null), drop (how far it was moved down onto the floor: hooks and
+    //      moves are given where the shape is) }
     // The skin is not painted here: paintSkin(shape, wear) does that, and only pictures need it.
     build(id, given, { far = false } = {}) {
       const a = assets[id]
@@ -91,19 +109,24 @@ function makeRegistry() {
       const r = resolve(id, given), plain = r.plain, built = a.layout ? Object.assign({}, a.layout, r.built) : r.built, parts = {}
       if (!far) for (const [name, f] of Object.entries(a.parts)) {
         const s = f(built)
-        if (!(s instanceof Shape)) throw new Error(id + '/' + name + ' did not return a Shape')
-        parts[name] = s.named(name)
+        if (s instanceof Shape) parts[name] = s.named(name)
+        else if (s && typeof s === 'object' && Object.keys(s).length && Object.values(s).every(v => v instanceof Shape)) for (const [k, v] of Object.entries(s)) parts[k] = v.named(k)
+        else throw new Error(id + '/' + name + ' did not return a Shape, or shapes by name')
       }
       let shape = far ? a.far(built) : a.assemble ? a.assemble(parts, built) : join(Object.values(parts))
       if (!(shape instanceof Shape)) throw new Error(id + ': ' + (far ? 'far' : 'assemble') + ' did not return a Shape')
+      // an asset that rests on the floor is moved down onto it, and its hooks with it
+      const drop = a.rests !== false && shape.bounds() ? -shape.bounds().min[1] : 0
       if (a.rests !== false) shape = shape.settle()
+      const hooks = (a.hooks ? a.hooks(built) : []).map(h => Object.assign({}, h, { at: [h.at[0], h.at[1] + drop, h.at[2]] }))
+      const moves = a.moves ? a.moves.list(built).map(m => Object.assign({}, m, { pivot: [m.pivot[0], m.pivot[1] + drop, m.pivot[2]] })) : null
       const eye = typeof a.eye === 'function' ? a.eye(built) : a.eye, ahead = eye && v3norm(eye.ahead || [0, 0, 1])
       // a named eye is given in the true eye's own frame: to its right, above it, behind it
       const right = eye && v3norm(v3cross(Math.abs(ahead[1]) > 0.99 ? [0, 0, -1] : [0, 1, 0], ahead)), up = eye && v3cross(ahead, right), eyes = {}
       if (eye) for (const [name, g] of Object.entries(a.eyes || {}))
         eyes[name] = { at: v3mad(v3mad(v3mad(eye.at, right, g.right || 0), up, g.up || 0), ahead, -(g.back || 0)), ahead, fov: g.fov || null, near: g.near || null }
       return { shape, values: plain, light: a.light ? a.light(built) : null, wear: [...(a.finish ? a.finish(built) : []), ...(a.wear ? a.wear(built) : [])],
-        eye: eye ? { at: eye.at, ahead, eyes } : null, sits: a.sits ? a.sits(built) : null }
+        eye: eye ? { at: eye.at, ahead, eyes } : null, sits: a.sits ? a.sits(built) : null, hooks, moves, drop }
     },
   }
 }

@@ -2,16 +2,14 @@
 // Each door is hinged along its outer edge and hangs open about upright.
 part('b17g/bomb doors', ({ hull, detail, bombDoors }) => {
   if (!detail) return join()
-  const bay = hull.openings.find(o => o.name === 'bomb doors'), step = [0, 18, 9][detail]
+  const bay = hull.openings.find(o => o.name === 'bomb doors'), hinge = hull.doorHinge(detail), step = [0, 18, 9][detail]
   const stations = hull.stations([0, 0.8, 0.25][detail]).filter(s => s >= bay.from && s <= bay.to)
   // from the centre line out to the hinge: the faces of the skin this version leaves out for the door
-  const angles = [180]
-  while (angles[angles.length - 1] - step / 2 > bay.angles[0]) angles.push(angles[angles.length - 1] - step)
-  const hinge = angles[angles.length - 1]
+  const angles = Array.from({ length: Math.round((180 - hinge) / step) + 1 }, (v, k) => 180 - k * step)
   // half a millimetre inside the skin: a piece of its own, so that what a door swings into is found
   const shut = loft({ rings: stations.map(s => angles.map(a => hull.skin(s, a, -0.0005))), closed: false, facing: [0, -1, 0], colour: colour(hull.metal), material: 'aluminium' })
   const right = shut.turn({ z: bombDoors }, hull.skin(bay.from, hinge, -0.0005))
-  return join(right, right.mirror('x'))
+  return { 'right bomb door': right, 'left bomb door': right.mirror('x') }
 })
 
 // The bombs, the racks they hang on and the catwalk between them. The racks stand against the bay's side walls;

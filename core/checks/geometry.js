@@ -449,13 +449,113 @@ function checkSits(shape, pose, def) {
     + (tightest.room < 0.05 ? ', tightest at the ' + tightest.part + ' (' + (tightest.room < 0 ? mm(-tightest.room) + ' into it' : mm(tightest.room) + ' clear') + ', ' + tightest.limb + ')' : ', 50 mm clear everywhere'), allows)
 }
 
+/* Hooks: the places an asset names for a game to hang things from. Each must be where it says: `on` a part, within
+   HOOK of its surface, or `in` a part, within its box. builds: [{ name, shape, hooks }]: the asset as built and
+   in every pose, since a muzzle moves with its gun. */
+const HOOK = 0.03            // a hook `on` a part is within this (30 mm) of its surface
+function checkHooks(builds, def) {
+  const findings = [], seen = new Set(), add = (key, text) => { if (!seen.has(key)) { seen.add(key); findings.push({ key, text }) } }
+  let count = 0
+  for (const { name, shape, hooks } of builds) {
+    const names = new Set(), by = {}
+    for (const t of shape.tris) if (!t.mark) (by[t.part] = by[t.part] || []).push(t.p)
+    count = Math.max(count, (hooks || []).length)
+    for (const h of hooks || []) {
+      const key = 'hook: ' + h.name, where = name + ': ' + h.name + ' (' + h.kind + ') '
+      if (names.has(h.name)) add(key, where + 'is named twice')
+      names.add(h.name)
+      const part = h.on || h.in, tris = by[part]
+      if (!part) { add(key, where + 'says neither what part it is on nor what part it is in'); continue }
+      if (!tris) { add(key, where + 'is ' + (h.on ? 'on' : 'in') + ' "' + part + '", which is not there'); continue }
+      if (h.in) {
+        const b = _box(tris.flat(), HOOK)
+        if (!_boxesMeet([...h.at, ...h.at], b)) add(key, where + 'is outside ' + part)
+        continue
+      }
+      let d = Infinity
+      for (const t of tris) { if (d <= HOOK * HOOK) break; d = Math.min(d, _d2(h.at, _nearOnTri(h.at, t))) }
+      if (d > HOOK * HOOK) add(key, where + 'is ' + _mm(Math.sqrt(d)) + ' off ' + part)
+    }
+  }
+  return _result('hooks', findings, count + ' hooks, each on its part' + (builds.length > 1 ? ' in every pose' : ''), [])
+}
+
+/* Moves: how each moving part moves, as a game that turns the parts itself is told (see `moves` in registry.js).
+   The asset is built at both ends of each setting (and a quarter of the way, if the ends are a full turn apart); every corner
+   of the parts a move names, and of the parts of every move it carries, must then be where turning it from its
+   place as built puts it (within MOVE), and no other part may have moved at all. A move that is carried by
+   another is tried with both at the end of their travel too: its own turn first, then the one that carries it.
+   Every setting but the seed must be accounted for: a move, one of `rebuilt`, or given in `set`.
+   build: settings => { shape, moves, drop }. settings: the asset's settings as the registry lists them. */
+const MOVE = 0.001           // a turned part's corners are within this (1 mm) of the same part built in place
+function checkMoves(build, def, settings) {
+  const spec = def.moves, set = spec.set || {}, findings = [], add = (key, text) => { if (!findings.some(f => f.key === key)) findings.push({ key, text }) }
+  const first = build(set), moves = first.moves || [], byName = Object.fromEntries(moves.map(m => [m.name, m]))
+  // every build is compared where the first one stands: an asset that rests on the floor is stood on it anew each time
+  const partsOf = b => { const by = {}, rise = (first.drop || 0) - (b.drop || 0); for (const t of b.shape.tris) if (!t.mark) (by[t.part] = by[t.part] || []).push(rise ? t.p.map(p => [p[0], p[1] + rise, p[2]]) : t.p); return by }
+  const rest = partsOf(first), info = name => settings.find(x => x.name === name), from = name => name in set ? set[name] : info(name).default
+  const degrees = (m, value) => (m.per === undefined ? 1 : m.per) * (value - from(m.setting))
+  // the move that carries a move, and the one that carries that
+  const chain = m => { const list = [m]; while (list[list.length - 1].after && byName[list[list.length - 1].after] && list.length < 8) list.push(byName[list[list.length - 1].after]); return list }
+  // a move turns its own parts and the parts of everything it carries
+  const carried = m => [...new Set(moves.filter(o => chain(o).includes(m)).flatMap(o => o.parts))]
+  const off = (a, b, turn) => {
+    if (!a || !b) return 'is not there'
+    if (a.length !== b.length) return 'is built of other triangles'
+    let worst = 0
+    for (let i = 0; i < a.length; i++) for (let k = 0; k < 3; k++) worst = Math.max(worst, _d2(turn(a[i][k]), b[i][k]))
+    return worst > MOVE * MOVE ? 'is ' + _mm(Math.sqrt(worst)) + ' from where the asset builds it' : null
+  }
+  const bySetting = {}
+  for (const m of moves) {
+    if (m.after && !byName[m.after]) add('move: ' + m.name, m.name + ' is carried by "' + m.after + '", which is no move')
+    if (!info(m.setting) || info(m.setting).kind !== 'number') { add('move: ' + m.name, m.name + ': "' + m.setting + '" is not a number setting of the asset'); continue }
+    (bySetting[m.setting] = bySetting[m.setting] || []).push(m)
+  }
+  for (const [setting, list] of Object.entries(bySetting)) {
+    const s = info(setting), values = [s.min, s.max, ...(s.max - s.min >= 360 ? [s.min + (s.max - s.min) / 4] : [])].filter(v => v !== from(setting))
+    for (const value of values) {
+      const now = partsOf(build(Object.assign({}, set, { [setting]: value }))), moved = new Set()
+      for (const m of list) for (const part of carried(m)) {
+        moved.add(part)
+        const wrong = off(rest[part], now[part], p => v3about(p, m.pivot, m.axis, degrees(m, value)))
+        if (wrong) add('move: ' + m.name, m.name + ': with ' + setting + ' at ' + value + ', ' + part + ' turned ' + degrees(m, value).toFixed(1) + ' degrees about its pivot ' + wrong)
+      }
+      // everything else stays where it was
+      for (const part of Object.keys(rest)) if (!moved.has(part) && off(rest[part], now[part], p => p)) add('move: ' + setting + ' > ' + part, setting + ' at ' + value + ' also changes ' + part + ', which no move of it names')
+    }
+  }
+  // a move with the ones that carry it, all at the far end of their travel
+  for (const m of moves) {
+    const links = chain(m)
+    if (links.length < 2 || links.some(l => !bySetting[l.setting]) || new Set(links.map(l => l.setting)).size < links.length) continue
+    const far = l => { const s = info(l.setting); return s.max !== from(l.setting) ? s.max : s.min }
+    const now = partsOf(build(Object.assign({}, set, Object.fromEntries(links.map(l => [l.setting, far(l)])))))
+    for (const part of m.parts) {
+      const wrong = off(rest[part], now[part], p => links.reduce((q, l) => v3about(q, l.pivot, l.axis, degrees(l, far(l))), p))
+      if (wrong) add('move: ' + m.name + ' + ' + m.after, m.name + ', carried by ' + links.slice(1).map(l => l.name).join(' and ') + ': with all at the end of their travel, ' + part + ' ' + wrong)
+    }
+  }
+  // every setting is a move, or is said to be rebuilt, or is given
+  const rebuilt = spec.rebuilt || []
+  for (const s of settings) {
+    if (s.name === 'seed' || s.name in set) continue
+    if (!bySetting[s.name] && !rebuilt.includes(s.name)) add('move: ' + s.name, 'the setting "' + s.name + '" is neither a move nor named as rebuilt')
+    if (bySetting[s.name] && rebuilt.includes(s.name)) add('move: ' + s.name, 'the setting "' + s.name + '" is a move and is named as rebuilt too')
+  }
+  return _result('moves', findings, moves.length + ' moves: each turns its parts to where the asset builds them', [])
+}
+
 // The two checks above for an asset, if they apply to it. build: (settings, { far }) => { shape }.
-function checkVersions(build, def, hero) {
+function checkVersions(build, def, hero, settings) {
   const out = []
   if (def.far || def.tier === 'hero') out.push(checkFar(build({}).shape, def.far ? build({}, { far: true }).shape : null, def, hero))
   // a version between the two, for an asset seen at every distance: the `mid` choice of a setting named `detail`
   const detail = def.settings && def.settings.detail
   if (detail && detail.options && 'mid' in detail.options) out.push(checkFar(build({}).shape, build({ detail: 'mid' }).shape, def, hero, 'mid'))
-  if (def.poses) out.push(checkPoses(def.poses.map(p => ({ name: p.name, shape: build(p.set).shape })), def, build({}).shape))
+  const rest = def.poses || def.hooks ? build({}) : null, posed = (def.poses || []).map(p => Object.assign({ name: p.name }, build(p.set)))
+  if (def.poses) out.push(checkPoses(posed, def, rest.shape))
+  if (def.hooks) out.push(checkHooks([Object.assign({ name: 'as built' }, rest), ...posed], def))
+  if (def.moves) out.push(checkMoves(build, def, settings || []))
   return out
 }

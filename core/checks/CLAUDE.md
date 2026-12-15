@@ -30,6 +30,14 @@ checks that need pictures; `--verbose` prints the passing ones too.
     may not do so moved (`clip: <part> + <part>`). The first finds a
     wheel folded into a wall; the second a door swung through the skin
     beside it, or a gun barrel through the frame of its window.
+  - hooks (`checkHooks()`): each place the asset gives a game to hang
+    something from is on the part it names (within 30 mm, `HOOK`) or
+    inside it, as built and in every pose: a muzzle goes with its gun.
+  - moves (`checkMoves()`): the asset is built at both ends of every
+    setting, and each part must be where turning it about its move's
+    pivot puts it (within 1 mm, `MOVE`); nothing else may change. A move
+    carried by another is tried with both at the end of their travel.
+    Every setting must be a move, or named as rebuilt, or given.
   - sits (`checkSits()`): for an asset a man sits in. His limbs in the pose
     the asset gives are as long as the scale figure's own, and nothing he
     is not meant to touch is pressed more than 15 mm into him.
@@ -112,6 +120,10 @@ not allowed in the asset as built.
 - A moving sheet that shares corners with the skin beside it is one
   piece with the skin, and is checked against nothing. Stand it half a
   millimetre inside (the B-17G's doors and panes).
+- The moves check compares corner with corner, in the order they are
+  built. A part must be built once and then turned (`turn()`,
+  `turnAbout()`); built again from its angle, a rod's corners fall
+  elsewhere round it and a lathe's are counted from another place.
 - A piece's triangles are kept in grids (`_nearby()`, `_along()`) so that a
   hero asset's tens of thousands of triangles can be checked in seconds.
   They only narrow the search; the answers are the same as without them.

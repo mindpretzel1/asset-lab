@@ -52,6 +52,8 @@ const _hull = {
     { name: 'entry door', from: 15.2, to: 15.9, angles: [63, 135] },
     { name: 'tail wheel well', from: 15.9, to: 17.0, angles: [162, 198] },
   ],
+  // the bomb doors' hinge, degrees round from the top: the bay's edge, at a face of the skin as that version has them
+  doorHinge: detail => detail === 1 ? 162 : 153,
   // which opening the face between two stations and two angles lies in, if any
   opening(from, to, a0, a1) {
     const s = (from + to) / 2, a = (a0 + a1) / 2
@@ -145,8 +147,13 @@ Object.assign(_wing, {
   flaps: [1.2, 8.58],                           // split flaps, from the hull's side: 24 ft 5 in each
   flapChord: 0.874,
   ailerons: [8.92, 14.76],                      // 229.87 in each
-  // the aileron's hinge line: 72.7% of the chord at its inboard end, 78.6% at its outboard end
-  aileronHinge: u => 0.727 + (0.786 - 0.727) * (u - 8.92) / (14.76 - 8.92),
+})
+Object.assign(_wing, {
+  // the aileron's hinge line, as a share of the chord: 72.7% at its inboard end, 78.6% at its outboard end, and
+  // straight between them, as a hinge must be
+  aileronHinge: u => v3dot(v3sub(v3lerp(_wing.point(8.92, 0.727), _wing.point(14.76, 0.786), (u - 8.92) / (14.76 - 8.92)), _wing.at(u).le), _wing.back) / _wing.at(u).chord,
+  // the flap's hinge: the front edge of its underside, a flap's chord ahead of the trailing edge
+  flapHinge: u => _wing.flap(u, { from: 1 - _wing.flapChord / _wing.at(u).chord })[5],
 })
 
 const _tailplane = _surface({
@@ -158,8 +165,8 @@ Object.assign(_tailplane, {
   span: 6.553,
   root: 0.25,
   elevators: [0.5, 6.2],
-  // the elevators' hinge line is square to the aircraft, at station 18.4
-  elevatorHinge: u => (18.4 - (16.25 + u * 1.5 / 6.553)) / (3.175 - (3.175 - 1.52) * u / 6.553),
+  // the elevators' hinge line is square to the aircraft, at station 18.4: both turn about one line
+  elevatorHinge: u => (18.4 + _tailplane.at(u).le[2]) / _tailplane.at(u).chord,
 })
 
 // The fin's outline, [height, station]: its leading edge, the rudder's hinge line and the trailing edge.
@@ -195,6 +202,10 @@ const _gear = {
 }
 // the tail wheel's axle is where the ground is when the hull is tail down by that angle
 _gear.tail.axle = _gear.ground + (_gear.tail.station - _gear.main.station) * Math.tan(_gear.angle * _DEG) + _gear.tail.radius
+// the strut's foot, where the fork's crown is: just above the tyre, 40% of the way from the pivot to the axle
+_gear.tail.foot = v3lerp([0, _gear.tail.pivot[1], -_gear.tail.pivot[0]], [0, _gear.tail.axle, -_gear.tail.station], 0.4)
+// Tail down, she turns about the point where her main wheels touch the ground. -> what that does to a point.
+const _stance = ({ parked, gear }) => parked && gear === 1 ? { turn: { x: -_gear.angle }, about: [0, _gear.ground, -_gear.main.station] } : null
 
 // One .50 calibre M2 gun as it shows outside: the pierced jacket and the barrel's end. at: where it leaves its
 // mount; aim: the way it points; out: metres of it that show.
@@ -204,6 +215,90 @@ function _fifty({ at, aim, out = 0.6, sides = 8 }) {
     rod({ path: [at, v3mad(at, d, jacket)], radius: 0.024, sides, colour: steel, material: 'parkerized' }),
     rod({ path: [v3mad(at, d, jacket - 0.02), v3mad(at, d, out)], radius: 0.0125, sides, colour: steel, material: 'parkerized' }),
   )
+}
+
+// ---- gun positions ----
+// name: the part its guns are. pivot: the point they turn about. across: where each gun is, metres to the right of
+// the pivot. from: how far ahead of the pivot a gun starts; out: how much of it there is. turn, aim: the settings
+// that point it. Its heading is `ahead` degrees to the right of dead ahead when its `turn` is 0, and `way` degrees
+// more for each degree of it. with: a part that swings with it but does not rise (a turret's drum, its dome).
+const _guns = [
+  { name: 'chin turret guns', pivot: [0, _belly(1.2) - 0.17, -1.2], across: [-0.13, 0.13], from: 0.15, out: 0.9, turn: 'chinTurn', aim: 'chinAim', ahead: 0, way: 1, with: 'chin turret' },
+  { name: 'top turret guns', pivot: [0, _hull.top(5.02) + 0.12, -5.02], across: [-0.17, 0.17], from: 0.3, out: 0.9, turn: 'topTurn', aim: 'topAim', ahead: 0, way: 1, with: 'top turret dome' },
+  { name: 'ball turret', pivot: [0, -1.19, -10.8], across: [-0.3555, 0.3555], from: 0.3, out: 0.741, turn: 'ballTurn', aim: 'ballAim', ahead: 0, way: 1 },
+  { name: 'tail guns', pivot: [0, _hull.middle(_hull.end), -_hull.end - 0.07], across: [-0.1, 0.1], from: 0, out: 0.611, turn: 'tailTurn', aim: 'tailAim', ahead: 180, way: -1 },
+  { name: 'right waist gun', pivot: _hull.skin(13.3, 76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: 90, way: -1 },
+  { name: 'left waist gun', pivot: _hull.skin(13.3, -76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: -90, way: 1 },
+  // a cheek gun's middle position is half way between ahead and abeam; the two windows are not opposite each other
+  { name: 'right cheek gun', pivot: _hull.skin(2.2, 67, -0.04), across: [0], from: 0, out: 0.74, turn: 'cheekTurn', aim: 'cheekAim', ahead: 45, way: -1 },
+  { name: 'left cheek gun', pivot: _hull.skin(1.6, -67, -0.04), across: [0], from: 0, out: 0.74, turn: 'cheekTurn', aim: 'cheekAim', ahead: -45, way: 1 },
+  { name: 'radio gun', pivot: _hull.skin(9.85, 0, -0.05), across: [0], from: 0, out: 0.95, turn: 'radioTurn', aim: 'radioAim', ahead: 180, way: -1 },
+]
+// which way a gun position points with these settings: [degrees to the right of dead ahead, degrees above level]
+const _heading = (g, settings) => [g.ahead + g.way * settings[g.turn], settings[g.aim]]
+
+// ---- for the game ----
+// Places the game hangs things from. Each is `on` the part whose surface it is on or `in` the part it is inside,
+// and the check holds it there in every pose.
+function _hooks(settings) {
+  const stance = _stance(settings), list = []
+  for (const g of _guns) {
+    const [turn, aim] = _heading(g, settings), point = p => v3turn(p, { x: -aim, y: turn }, g.pivot)
+    g.across.forEach(x => list.push({
+      // of a pair, left and right are as the gunner sees them, looking along the barrels
+      name: 'muzzle: ' + g.name.replace(/ guns?$/, '') + (g.across.length > 1 ? (x < 0 ? ', left' : ', right') : ''),
+      kind: 'muzzle', at: point([g.pivot[0] + x, g.pivot[1], g.pivot[2] + g.from + g.out]), aim: v3turn([0, 0, 1], { x: -aim, y: turn }, [0, 0, 0]), on: g.name,
+    }))
+  }
+  for (const e of _engines) {
+    // the engine itself, for its sound; where it smokes and burns, at the cowl flaps on top of the nacelle; and its
+    // turbo's exhaust under the nacelle
+    list.push({ name: 'engine ' + e.number, kind: 'engine', at: [e.x, e.y, -(e.disc + 0.6)], aim: [0, 0, 1], in: 'engines' })
+    list.push({ name: 'engine ' + e.number + ' fire', kind: 'fire', at: [e.x, e.y + 0.7, -(e.disc + 1.3)], aim: [0, 0.3, -1], on: 'nacelles' })
+  }
+  // the fuel tanks between the spars: where a wing burns
+  for (const [name, u] of [['left outer tanks', -8.6], ['left inner tanks', -4.9], ['right inner tanks', 4.9], ['right outer tanks', 8.6]]) {
+    const at = _wing.point(Math.abs(u), 0.4, 1)
+    list.push({ name: 'fire: ' + name, kind: 'fire', at: [Math.sign(u) * at[0], at[1], at[2]], aim: [0, 0.3, -1], on: 'wings' })
+  }
+  // lamps: red on the left tip, green on the right, white on the tail
+  const tip = _wing.point(_HALF_SPAN - 0.12, 0.3, 1)
+  list.push({ name: 'lamp: left wing tip', kind: 'lamp', colour: '#ff2a1a', at: [-tip[0], tip[1], tip[2]], aim: [-1, 0, 0], on: 'wings' })
+  list.push({ name: 'lamp: right wing tip', kind: 'lamp', colour: '#1aff5a', at: tip, aim: [1, 0, 0], on: 'wings' })
+  list.push({ name: 'lamp: tail', kind: 'lamp', colour: '#ffffff', at: [0, _hull.top(21.9), -21.9], aim: [0, 0.3, -1], on: 'fuselage' })
+  // where the bombs leave: the middle of the bay, at the belly
+  list.push({ name: 'bombs away', kind: 'drop', at: [0, -1.0, -6.55], aim: [0, -1, 0], in: 'bulkheads' })
+  return stance ? list.map(h => Object.assign({}, h, { at: v3turn(h.at, stance.turn, stance.about), aim: v3turn(h.aim, stance.turn, [0, 0, 0]) })) : list
+}
+// How each moving part moves, for the game to turn the parts itself: see `moves` in core/kit/registry.js. Level, as
+// she flies. A part on the left is the right one's mirror image: its hinge line is mirrored and it turns the
+// other way.
+function _moves(settings) {
+  const { detail } = settings, left = p => [-p[0], p[1], p[2]], along = (a, b) => v3sub(b, a), list = []
+  const m = _gear.main, t = _gear.tail, bay = _hull.openings.find(o => o.name === 'bomb doors'), way = _hull.openings.find(o => o.name === 'entry door')
+  list.push({ name: 'main gear', setting: 'gear', parts: ['main gear'], pivot: [0, m.trunnion[1], -m.trunnion[0]], axis: [1, 0, 0], per: m.swing })
+  list.push({ name: 'tail wheel up', setting: 'gear', parts: ['tail wheel strut'], pivot: [0, t.pivot[1], -t.pivot[0]], axis: [1, 0, 0], per: -t.swing })
+  list.push({ name: 'tail wheel castor', setting: 'tailWheelTurn', parts: ['tail wheel'], pivot: t.foot, axis: along([0, t.axle, -t.station], t.foot), per: -1, after: 'tail wheel up' })
+  const flap = _wing.flaps.map(u => _wing.flapHinge(u)), aileron = _wing.ailerons.map(u => _wing.point(u, _wing.aileronHinge(u)))
+  list.push({ name: 'right flap', setting: 'flaps', parts: ['right flap'], pivot: flap[0], axis: along(flap[0], flap[1]), per: -1 })
+  list.push({ name: 'left flap', setting: 'flaps', parts: ['left flap'], pivot: left(flap[0]), axis: left(along(flap[0], flap[1])), per: 1 })
+  list.push({ name: 'right aileron', setting: 'ailerons', parts: ['right aileron'], pivot: aileron[0], axis: along(aileron[0], aileron[1]), per: 1 })
+  list.push({ name: 'left aileron', setting: 'ailerons', parts: ['left aileron'], pivot: left(aileron[0]), axis: left(along(aileron[0], aileron[1])), per: 1 })
+  list.push({ name: 'elevators', setting: 'elevators', parts: ['left elevator', 'right elevator'], pivot: _tailplane.point(0, _tailplane.elevatorHinge(0)), axis: [1, 0, 0], per: 1 })
+  const rudder = _fin.rudder.map(u => _fin.point(u, _fin.rudderHinge(u)))
+  list.push({ name: 'rudder', setting: 'rudder', parts: ['rudder'], pivot: rudder[0], axis: along(rudder[0], rudder[1]), per: -1 })
+  const hinge = _hull.skin(bay.from, _hull.doorHinge(detail), -0.0005)
+  list.push({ name: 'right bomb door', setting: 'bombDoors', parts: ['right bomb door'], pivot: hinge, axis: [0, 0, 1], per: 1 })
+  list.push({ name: 'left bomb door', setting: 'bombDoors', parts: ['left bomb door'], pivot: left(hinge), axis: [0, 0, 1], per: -1 })
+  list.push({ name: 'entry door', setting: 'entryDoor', parts: ['entry door'], pivot: _hull.skin(way.from, 90, -0.0005), axis: [0, 1, 0], per: -1 })
+  // a gun position swings about an upright line through its pivot, and that carries its guns' rise and fall
+  for (const g of _guns) {
+    const swing = g.name.replace(/ guns?$/, '') + ': swing', [turn] = _heading(g, settings)
+    list.push({ name: swing, setting: g.turn, parts: g.with ? [g.with] : [], pivot: g.pivot, axis: [0, 1, 0], per: g.way })
+    list.push({ name: g.name.replace(/ guns?$/, '') + ': rise', setting: g.aim, parts: [g.name], pivot: g.pivot, axis: v3turn([-1, 0, 0], { y: turn }, [0, 0, 0]), per: 1, after: swing })
+  }
+  for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
+  return list
 }
 
 asset('b17g', {
@@ -245,7 +340,11 @@ asset('b17g', {
     tailWheelTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'tail wheel: castored to the right. It is locked at 0 to take off and land' },
     wear: { default: 0.5, min: 0, max: 1, note: 'how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle' },
   },
-  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty },
+  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
+  hooks: _hooks,
+  // The settings the game does not turn a part for: each needs a shape of its own (a level of detail, a blade's
+  // pitch, a feathered or a running propeller, cowl flaps open) or is paint (wear).
+  moves: { set: { parked: false }, rebuilt: ['detail', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
   // Every moving part at both ends of its travel, in the company it keeps there. Each pose is checked for what
   // comes apart, what pokes through, and what clips into its neighbours.
   poses: [
@@ -261,10 +360,10 @@ asset('b17g', {
     { name: 'number 3 feathered', set: { parked: false, gear: 0, feathered: 'number 3', pitch: 80, propTurn: 60 } },
     { name: 'engines running', set: { parked: false, gear: 0, running: true, feathered: 'number 2', cowlFlaps: 28 } },
   ],
-  // Tail down, it turns about the point where its main wheels touch the ground.
-  assemble: (parts, { parked, gear, landing }) => {
-    const whole = join(Object.values(parts))
-    return parked && gear === 1 ? whole.turn({ x: -landing.angle }, [0, landing.ground, -landing.main.station]) : whole
+  // Tail down, she turns about the point where her main wheels touch the ground.
+  assemble: (parts, settings) => {
+    const whole = join(Object.values(parts)), stance = _stance(settings)
+    return stance ? whole.turn(stance.turn, stance.about) : whole
   },
   // her paint and her stains are in finish.js; over them, the dirt every surface gathers
   wear: ({ wear }) => [

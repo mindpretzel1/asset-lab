@@ -750,3 +750,39 @@ so reads as a joint.
   door, a blur for a running propeller, travel for the waist, cheek and
   radio room guns, the tail wheel's castor. Ranges not found in a source
   are in `docs/round-5/research/details.md` as recalled, and stay marked so.
+
+### 2026-12-15: The game is told how each part moves, and the lab proves it
+
+The game will not build the B-17G again for every frame: it takes the
+parts once and turns them. So the asset now says how.
+
+- **`moves`**: for each moving part, the pivot, the axis and the degrees
+  for each unit of its setting; a gun's rise is carried by its turret's
+  swing. **`hooks`**: places the game hangs things from: thirteen
+  muzzles (with the way each points), the four engines, where each
+  engine and each pair of tanks burns, three lamps, where the bombs
+  leave. Both are in `library/b17g/asset.js`.
+- **Why a check and not a note**: a table of pivots that is only written
+  down goes wrong the first time a part is rebuilt. `node lab.js check`
+  builds the asset at both ends of every setting and fails unless
+  turning the parts gives the same shape to a millimetre, and unless
+  every hook is still on its part in every pose. Every setting must be
+  a move, or be named as one the game needs a shape for (`rebuilt`:
+  level of detail, blade pitch, feathered, running, cowl flaps, wear).
+- **What had to change in the aircraft**: every mover is a part of its
+  own (left and right flap, aileron, elevator, bomb door; each
+  propeller and cowling; each gun position), built once and turned as
+  a whole. Flaps, ailerons and rudder were bent section by section
+  before, which on a swept or raked hinge is a shear, not a turn; the
+  aileron's hinge line is now exactly straight. The gun positions are
+  one table (`guns`) that the parts, the hooks and the moves all read.
+- **The tail wheel's fork** had its crown inside the tyre (one part, so
+  never checked). The crown is now above the tyre, in the well, and the
+  fork castors about the strut's own line.
+- **Not yet parts that can be shot away**: wing tips, outer wing panels,
+  the fin's top, the stabilisers' tips. The control surfaces, doors,
+  cowlings and propellers are.
+- **The turret interior's four combat views** each have a gun in or
+  through a rib of the opened front. The clip check found it; the views
+  are parked, so it is recorded as a deviation there, to be put right
+  when one is picked.

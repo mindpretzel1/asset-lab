@@ -7,7 +7,9 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   const DEG = Math.PI / 180, tailDown = parked && gear === 1, pivot = [0, landing.ground, -landing.main.station]
   // the game's own marking colours (game:src/models/b17.js, USC)
   const BLUE = colour('#1b2b50'), WHITE = colour('#dfdfd8'), OLIVE = colour('#4c4e36'), RED = colour('#a3231a'), RUBBER = colour('#0f0f10'), BLACK = colour('#101011'), YELLOW = colour('#d9a514')
-  const metalParts = { fuselage: 1, wings: 1, flaps: 1, tailplane: 1, fin: 1, 'dorsal fin': 1, nacelles: 1, cowlings: 1, 'bomb doors': 1, 'chin turret': 1 }
+  // a part that is one of a pair, or one of four, by what it is: 'left flap' is a 'flap', 'cowling 3' a 'cowling'
+  const is = (c, ...names) => names.includes(c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''))
+  const metal = c => is(c, 'fuselage', 'wings', 'flap', 'tailplane', 'fin', 'dorsal fin', 'nacelles', 'cowling', 'bomb door', 'chin turret')
   // paint over metal: the colour, dull, and no longer a mirror
   const coat = (c, col, rough = 0.85) => { c.col[0] = col[0]; c.col[1] = col[1]; c.col[2] = col[2]; c.metal = 0; c.rough = rough }
   // a number 0..1 that is the same all over one sheet of metal and differs from the next
@@ -25,8 +27,8 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     const o = surface.at(Math.max(0, out)), le = surface === fin ? o.le : [Math.sign(c.q[0]) * o.le[0], o.le[1], o.le[2]]
     return { out, chord: o.chord, f: v3dot(v3sub(c.q, le), surface.back) / o.chord, top: lift > 0 }
   }
-  const where = c => c.part === 'wings' || c.part === 'flaps' || c.part === 'ailerons' ? onSurface(wing, c, Math.abs(c.q[0]), v3dot(c.m, wing.up))
-    : c.part === 'tailplane' || c.part === 'elevators' ? onSurface(tailplane, c, Math.abs(c.q[0]), c.m[1])
+  const where = c => is(c, 'wings', 'flap', 'aileron') ? onSurface(wing, c, Math.abs(c.q[0]), v3dot(c.m, wing.up))
+    : is(c, 'tailplane', 'elevator') ? onSurface(tailplane, c, Math.abs(c.q[0]), c.m[1])
       : c.part === 'fin' || c.part === 'rudder' ? onSurface(fin, c, c.q[1], c.m[0]) : null
   const engineAt = c => engines.reduce((best, e) => Math.abs(c.q[0] - e.x) < Math.abs(c.q[0] - best.x) ? e : best)
 
@@ -51,12 +53,12 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   }
   const between = (list, v) => { let k = 0; while (k < list.length && list[k] < v) k++; const a = k ? list[k - 1] : list[0] - 1, b = k < list.length ? list[k] : list[list.length - 1] + 1; return { k, lo: v - a, hi: b - v, f: (v - a) / (b - a) } }
   const sheets = { kind: 'sheets of metal', paint(c) {
-    if (c.mat !== 'aluminium' || !metalParts[c.part]) return
-    if (c.part === 'fuselage' || c.part === 'bomb doors' || c.part === 'dorsal fin' || c.part === 'chin turret') {
+    if (c.mat !== 'aluminium' || !metal(c)) return
+    if (is(c, 'fuselage', 'bomb door', 'dorsal fin', 'chin turret')) {
       const s = between(frames, c.station), r = hull.radius(c.station), a = Math.atan2(c.q[0], c.q[1] - hull.middle(c.station)) / DEG + 180
       const j = Math.floor(a / 24), fa = a / 24 - j
       sheet(c, s.k, j, 0, Math.min(s.lo, s.hi), Math.min(fa, 1 - fa) * 24 * DEG * r, s.f, fa)
-    } else if (c.part === 'nacelles' || c.part === 'cowlings') {
+    } else if (is(c, 'nacelles', 'cowling')) {
       const e = engineAt(c), back = c.station - e.disc, a = Math.atan2(c.q[0] - e.x, c.q[1] - e.y) / DEG + 180
       const i = Math.floor(back / 0.7), fi = back / 0.7 - i, j = Math.floor(a / 45), fa = a / 45 - j
       sheet(c, i, j, 10 + e.number, Math.min(fi, 1 - fi) * 0.7, Math.min(fa, 1 - fa) * 45 * DEG * 0.7, fi, fa)
@@ -71,7 +73,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   // ---- doped fabric: ailerons, elevators and rudder ----
   // Aluminium dope over fabric: duller than the metal round it, with a rib showing every foot or so.
   const fabric = { kind: 'doped fabric', paint(c) {
-    if (c.part !== 'ailerons' && c.part !== 'elevators' && c.part !== 'rudder') return
+    if (!is(c, 'aileron', 'elevator', 'rudder')) return
     const w = where(c), t = w.out / 0.28, f = t - Math.floor(t)
     c.rough = 0.62; c.metal = 0.35
     if (Math.min(f, 1 - f) * 0.28 < 0.012) { c.high += 0.6; c.col[0] *= 1.06; c.col[1] *= 1.06; c.col[2] *= 1.06 }   // the tape over a rib
@@ -86,7 +88,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     if (c.part === 'fuselage') {
       const a = Math.abs(Math.atan2(c.q[0], c.q[1] - hull.middle(c.station))) / DEG
       if (c.station < 2.9 && a < 38) coat(c, OLIVE, 0.9)
-    } else if (c.part === 'nacelles' || c.part === 'cowlings') {
+    } else if (is(c, 'nacelles', 'cowling')) {
       const e = engineAt(c), out = Math.abs(e.x), o = wing.at(out), spar = -o.le[2] + 0.15 * o.chord
       const toCockpit = -(c.q[0] - e.x) * Math.sign(e.x)                       // metres toward the centre line from the thrust line
       if (toCockpit > 0.05 && c.q[1] - e.y > -0.45 && c.station < spar - 0.3) coat(c, OLIVE, 0.9)
@@ -126,7 +128,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
     if (c.mat === 'glass') return
     let k = 0
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) k = insigniaAt(c.station - starOnHull.station, c.q[1] - hull.middle(starOnHull.station) - 0.08, starOnHull.radius)
-    else if (c.part === 'wings' || c.part === 'flaps' || c.part === 'ailerons') {
+    else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       // upper left and lower right; the star's point is toward the leading edge
       if ((c.q[0] < 0) === w.top) { const o = wing.at(starOnWing.out); k = insigniaAt(w.out - starOnWing.out, -(c.station - (-o.le[2] + starOnWing.f * o.chord)), starOnWing.radius) }
@@ -162,14 +164,14 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
       }
       const start = finMark.station - widthOf(ship.tail, NUMBER) / 2
       if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, BLACK, 0.8)
-    } else if (c.part === 'wings' || c.part === 'ailerons' || c.part === 'flaps') {
+    } else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       if (w.out > wing.span - 2.0) return coat(c, RED, 0.75)
       if (w.top && c.q[0] > 0) {
         const o = wing.at(wingMark.out), x = w.out - wingMark.out, y = (-o.le[2] + wingMark.f * o.chord) - c.station
         if (inTriangle(x, y, wingMark.base)) coat(c, blockInk(ship.group, x / 0.7 + 1 / 3, (y - 0.2) / 0.7) ? WHITE : BLACK, 0.8)
       }
-    } else if (c.part === 'tailplane' || c.part === 'elevators') {
+    } else if (is(c, 'tailplane', 'elevator')) {
       if (Math.abs(c.q[0]) > tailplane.span - 1.4) coat(c, RED, 0.75)
     }
   } }
@@ -187,7 +189,7 @@ finish('b17g', ({ hull, wing, tailplane, fin, engines, landing, parked, gear, we
   // wing's underside behind it, widening as it goes. Oil thrown back from the cowl flaps: thin dark streaks along
   // the nacelle and over the wing behind it.
   const stained = { kind: 'exhaust and oil', paint(c) {
-    if (!wear || c.mat === 'glass' || (c.part !== 'nacelles' && c.part !== 'wings' && c.part !== 'flaps')) return
+    if (!wear || c.mat === 'glass' || !is(c, 'nacelles', 'wings', 'flap')) return
     const e = engineAt(c), side = c.q[0] - e.x, back = c.station - e.disc
     if (back < 1.1 || Math.abs(side) > 1.1) return
     const under = c.m[1] < -0.2

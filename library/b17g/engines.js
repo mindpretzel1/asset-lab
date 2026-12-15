@@ -32,7 +32,8 @@ part('b17g/cowlings', ({ engines, detail, cowlFlaps }) => {
   const open = cowlFlaps * Math.PI / 180, FLAP = 0.23
   const flaps = lathe({ profile: [[0.735, -1.05], [0.74 + FLAP * Math.sin(open), -1.05 - FLAP * Math.cos(open)]], open: true, sides, colour: colour('#a9adb1'), material: 'aluminium' })
   const one = join(ring, flaps).turn({ x: 90 })
-  return join(engines.map(e => one.move([e.x, e.y, -e.disc])))
+  // one part to each engine: a cowling can be shot away
+  return Object.fromEntries(engines.map(e => ['cowling ' + e.number, one.move([e.x, e.y, -e.disc])]))
 })
 
 // The engine as it shows in the cowl's mouth: the nose case, nine cylinders, and the baffle plate behind them.
@@ -64,12 +65,13 @@ part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn, running 
     }),
     colour: black, material: 'painted aluminium',
   })
-  const one = angle => join(hub, [0, 120, 240].map(a => blade(angle).turn({ z: a + propTurn })))
+  const one = angle => join(hub, [0, 120, 240].map(a => blade(angle).turn({ z: a }))).turn({ z: propTurn })
   // Running, the blades are a blur (a part of its own, below). The hub is then in two halves that each end inside
   // the blur's lens: one shaft through it would show on both sides of it.
   const nose = lathe({ profile: [[0, 0.33], [0.06, 0.31], [0.11, 0.22], [0.13, 0.05], [0.13, 0.004], [0, 0.004]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
   const back = lathe({ profile: [[0, -0.004], [0.125, -0.004], [0.125, -0.2], [0, -0.2]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
-  return join(engines.map(e => (running && feathered !== e.number ? join(nose, back) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])))
+  // one part to each engine: each turns on its own, and one may be stopped while the others run
+  return Object.fromEntries(engines.map(e => ['propeller ' + e.number, (running && feathered !== e.number ? join(nose, back) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])]))
 })
 
 // A running propeller: a thin lens of smoked glass out to the blades' tips. All glass, so that the game draws it
