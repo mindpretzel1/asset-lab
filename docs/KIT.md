@@ -415,15 +415,18 @@ More that an asset may declare:
                  of its own, and it must have a far version: a small shape that fills the same space, drawn
                  when it is too far off for its detail to show.
                  An asset seen at every distance (an aircraft) may also have a version between the two: the
-                 `mid` choice of a setting it names `detail`, held to a budget of its own.
+                 `mid` choice of a setting it names `detail`, held to a budget of its own. If `detail` has a
+                 `far` choice too, that is its far version and it needs no far(): every level is then the same
+                 parts, asked for more or less finely.
   poses: [{ name, set: { setting: value } }]   positions of its moving parts in which it must still be sound
   skin: 2048     how many points square its painted sheet is (1024 if not said; false for none), or
+                 { size, mid: 1024, far: 256 }: the sheet of each coarser choice of `detail`
                  { size, unseen: 0.4 }: surfaces its eye cannot see are painted at that share of the fineness
                  { size, fine: { part: 2 } }: that part is painted twice as finely as the rest
   layout: { name: value }   measurements that several of its parts share (a wall's thickness, a list of
-                 openings). Handed to every part and to `assemble`, `wear`, `eye`, `sits` and the far version,
-                 beside the settings. They are not settings: nobody turns them, and a setting of the same
-                 name wins.
+                 openings), and lines they share (a hull's belly as a function of the station). Handed to
+                 every part and to `assemble`, `wear`, `eye`, `sits` and the far version, beside the
+                 settings. They are not settings: nobody turns them, and a setting of the same name wins.
   rests: false   it does not stand on the floor (the inside of a turret, a thing that hangs). It is left where it
                  was built, and the floor check is not run.
   eye: { at: [x, y, z], ahead: [0, 0, 1] }   where someone's eye is when they use it, in the asset's own
@@ -515,11 +518,12 @@ The asset stands on the floor and would not tip: its middle is over what it stan
 
 Nothing goes in one side of another piece and out the other, and no two pieces share a face.
 
-### `checkDimensions(shape, ref, def)`
+### `checkDimensions(shape, ref, def, build)`
 
 Real dimensions against the reference. A row of reference.dimensions is
   { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
 with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
+set: { setting: value }: the row is measured on the asset built with these settings (build: settings => { shape }).
 rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab.
 
 ### `checkTriangles(shape, budgets, def, hero)`

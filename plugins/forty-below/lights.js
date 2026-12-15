@@ -3,16 +3,22 @@
 // coordinates: metres, floor y = 0, the doors at the -z end). kind 'play': the flying frame's sun and sky.
 // yaw: which way the asset's front faces, as a compass angle from +z toward +x.
 
+// An aircraft stands where the game's own bomber stands (game:src/hangar/state.js, HG_SHIP): on the centre line,
+// nose to the doors, its nose 23.7 m into the hangar. Anything wider than a truck counts as one.
+const LAB_SHIP_STAND = { at: [0, 0, -23.7], yaw: Math.PI }
+const LAB_SHIP_SPAN = 12
+const LAB_WALL_ROOM = 0.6                 // metres a camera keeps from the hangar's walls and roof when it looks at her
+
 // Clear floor off her port wing, in view of the menu's camera and under the lit pendant by the stove.
 // The game-distance view uses this place too, among the real clutter.
 LAB_HOST.addLight({ id: 'hangar-lamp', label: 'Hangar, lamp light', kind: 'hangar', gameView: true,
   note: 'warm pendant lamps overhead, a little cold day from the doors: where most hangar props stand',
-  place: () => ({ at: [5.4, 0, -13.4], yaw: 0.41 }) })
+  place: span => span > LAB_SHIP_SPAN ? LAB_SHIP_STAND : { at: [5.4, 0, -13.4], yaw: 0.41 } })
 
 // Four metres inside the open doors, in the middle of the gap, its front turned toward the day.
 LAB_HOST.addLight({ id: 'hangar-door', label: 'Hangar, overcast doorway', kind: 'hangar',
   note: 'cold flat daylight from the open doors, the dark hangar behind',
-  place: () => ({ at: [(HGD.gap[0] + HGD.gap[1]) / 2, 0, HGD.z0 + 4], yaw: Math.PI + 0.6 }) })
+  place: span => span > LAB_SHIP_SPAN ? LAB_SHIP_STAND : { at: [(HGD.gap[0] + HGD.gap[1]) / 2, 0, HGD.z0 + 4], yaw: Math.PI + 0.6 } })
 
 // The play frame as the game starts it (ENV before any mission sets its weather): sun, sky and haze at altitude.
 // There is no floor up there and the play shader casts no shadows: the asset hangs in the air.

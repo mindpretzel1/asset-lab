@@ -250,8 +250,9 @@ function checkPoke(ps, meet, allows, floor = 0) {
 /* Real dimensions against the reference. A row of reference.dimensions is
      { name, measure: 'height' | { what, part }, value (m), tolerance (share, default 0.10), source: n }
    with, instead of value: like: a key of EVERYDAY, or landmark: a height on the scale figure.
+   set: { setting: value }: the row is measured on the asset built with these settings (build: settings => { shape }).
    rows: [{ name, measured, expected, tolerance, off, pass, source }] is kept for the reference tab. */
-function checkDimensions(shape, ref, def) {
+function checkDimensions(shape, ref, def, build) {
   const rows = [], findings = [], usual = def && def.tier === 'hero' ? TOLERANCE_HERO : TOLERANCE
   for (const d of (ref && ref.dimensions) || []) {
     const spec = typeof d.measure === 'string' ? { what: d.measure } : d.measure
@@ -259,7 +260,9 @@ function checkDimensions(shape, ref, def) {
     if (d.like) { if (!EVERYDAY[d.like]) throw new Error('dimension "' + d.name + '": no everyday size "' + d.like + '"'); if (expected === undefined) expected = EVERYDAY[d.like].value; basis = 'everyday: ' + d.like }
     if (d.landmark) { expected = landmark(d.landmark, d.stature); basis = 'figure: ' + d.landmark }
     if (!spec || expected === undefined) { rows.push({ name: d.name, expected, note: 'not measured on the model', pass: true, source: d.source, basis }); continue }
-    const measured = measure(shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? usual : d.tolerance, off = measured / expected - 1
+    // a row may be measured with settings of its own (set: { parked: false }): the asset is built again for it
+    if (d.set && !build) { rows.push({ name: d.name, expected, note: 'measured with settings of its own: see the checks', pass: true, source: d.source, basis }); continue }
+    const measured = measure(d.set ? build(d.set).shape : shape, spec.what, spec.part), tolerance = d.tolerance === undefined ? usual : d.tolerance, off = measured / expected - 1
     const pass = Math.abs(off) <= tolerance + 1e-9
     rows.push({ name: d.name, measured, expected, tolerance, off, pass, source: d.source, basis })
     if (!pass) findings.push({ key: 'size: ' + d.name, text: d.name + ' is ' + measured.toFixed(3) + ' m, the reference says ' + expected.toFixed(3) + ' m (' + (off > 0 ? '+' : '') + (off * 100).toFixed(0) + '%, allowed ' + (tolerance * 100).toFixed(0) + '%)' })
@@ -300,10 +303,10 @@ function allowPictures(findings, def, keys) {
   for (const a of allows) if (!findings.some(f => f.key === a)) findings.push({ key: 'stale: ' + a, text: 'allowed but not found: ' + a })
   return findings.filter(f => !f.allowed)
 }
-function checkShape(shape, def, budgets, hero) {
+function checkShape(shape, def, budgets, hero, build) {
   const ref = (def && def.reference) || {}, allows = (ref.deviations || []).flatMap(d => d.allows || [])
   const ps = pieces(shape), meet = _meetings(ps)
-  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def), checkTriangles(shape, budgets, def, hero)]
+  const results = [checkAttached(ps, meet, allows), checkFloor(shape, def, allows), checkPoke(ps, meet, allows, shape.bounds().min[1]), checkDimensions(shape, ref, def, build), checkTriangles(shape, budgets, def, hero)]
   const used = new Set(results.flatMap(r => r.findings.filter(f => f.allowed).map(f => f.key))), inPose = a => (def.poses || []).some(p => a.startsWith(p.name + ': ')), stale = allows.filter(a => !used.has(a) && !EYE_KEYS.test(a) && !PICTURE_KEYS.test(a) && !inPose(a))
   if (stale.length) results.push({ check: 'deviations', pass: false, summary: 'the reference allows what no check finds: ' + stale.join('; '), findings: stale.map(a => ({ key: a, text: 'allowed but not found: ' + a })) })
   return results

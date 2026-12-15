@@ -18,7 +18,8 @@ const LABVIEW = (() => {
 
   const DEFAULTS = { version: 'current', part: null, show: 'ghost', set: {}, light: 'hangar-lamp', film: true, mode: 'lit', man: 'none', game: false, view: 'three-quarter', cam: null, hide: null, far: false }
   // named views. yaw: degrees round from the front (toward the asset's +x side); pitch: degrees above level;
-  // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top)
+  // zoom: 1 fits the whole subject; rise: how far up the subject the camera aims (0 foot, 1 top);
+  // dist (an asset's own close-up, or a `cam`): metres from what it looks at, in place of zoom
   const VIEWS = {
     'three-quarter': { yaw: 35, pitch: 20, zoom: 1 },
     front: { yaw: 0, pitch: 3, zoom: 1 },
@@ -117,7 +118,10 @@ const LABVIEW = (() => {
     const at = K.v3add(def && def.at ? def.at : [focus.centre[0], v.rise === undefined ? focus.centre[1] : focus.min[1] + focus.size[1] * v.rise, focus.centre[2]], v.pan)
     let dist = R * 1.06 / Math.sin(Math.atan(lens * Math.min(1, aspect))) / v.zoom, tanY = lens
     const least = R + host.nearest
-    if (dist < least) { tanY = lens * dist / least; dist = least }       // a longer lens, not a nearer camera
+    // a view that gives `dist` stands that many metres from what it looks at: a part of something too big to be
+    // seen whole from close (an aircraft's nose)
+    if (v.dist) dist = v.dist
+    else if (dist < least) { tanY = lens * dist / least; dist = least }  // a longer lens, not a nearer camera
     const y = v.yaw * K.DEG, p = v.pitch * K.DEG
     return { pos: K.v3add(at, [dist * Math.sin(y) * Math.cos(p), dist * Math.sin(p), dist * Math.cos(y) * Math.cos(p)]), at, tanY }
   }
@@ -141,7 +145,11 @@ const LABVIEW = (() => {
     const f = sc.focus, d = K.v3dist(f.centre, e.at), R = K.v3len(f.size) / 2
     return { pos: e.at, at: f.centre, tanY: Math.min(L.tanY, R * 1.1 / Math.max(d, 1e-3) / Math.min(1, aspect)), near: L.near }
   }
-  const cameraFor = (state, sc, aspect, focus) => fromEye(state) ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect)
+  // a host may keep the camera inside its own walls (host.indoors): an aircraft in a hangar is seen from in the hangar
+  const cameraFor = (state, sc, aspect, focus) => {
+    const cam = fromEye(state) ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect)
+    return host.indoors && !state.game ? host.indoors(state.light, spanOf(sc.s), cam, sc.s.lift || 0) : cam
+  }
 
   // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture
   function camOf(state) {
@@ -150,8 +158,11 @@ const LABVIEW = (() => {
     const sc = scene(st), v = Object.assign({}, VIEWS[st.view] || VIEWS['three-quarter']), def = st.view === 'close-up' && sc.s.def && sc.s.def.closeup
     if (def) Object.assign(v, def)
     const rise = v.rise === undefined ? 0 : (v.rise - 0.5) * sc.focus.size[1]
-    return { yaw: v.yaw, pitch: v.pitch, zoom: v.zoom, pan: [0, rise, 0] }
+    return Object.assign({ yaw: v.yaw, pitch: v.pitch, zoom: v.zoom, pan: [0, rise, 0] }, v.dist ? { dist: v.dist } : {})
   }
+
+  // how far an asset reaches across the floor: a host may stand a very large one somewhere of its own
+  const spanOf = s => s.bounds ? Math.max(s.bounds.max[0] - s.bounds.min[0], s.bounds.max[2] - s.bounds.min[2]) : 0
 
   // ---- pictures ----
   // draw one state into the host's canvas. o.focus: frame this box instead (so two subjects share one camera)
@@ -160,7 +171,7 @@ const LABVIEW = (() => {
     if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
     const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
     const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus)
-    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift,
+    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s),
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
     return { subject: sc.s, focus: sc.focus, camera: cam, light }
   }
@@ -177,7 +188,7 @@ const LABVIEW = (() => {
     } else if (state.game) {
       // the hangar menu's own frame at 16:9, and from it the square round the asset at one picture point per frame point
       const fw = Math.round(w * 10 / 3), fh = Math.round(fw * 9 / 16), f = frame(state, fw, fh, o)
-      const spot = host.gameSpot(f.light, [0, f.subject.bounds.centre[1], 0], fw / fh)
+      const spot = host.gameSpot(f.light, f.subject.bounds.centre, fw / fh, spanOf(f.subject))
       const cx = Math.round((spot.x * .5 + .5) * fw), cy = Math.round((.5 - spot.y * .5) * fh)
       const x0 = Math.max(0, Math.min(fw - w, cx - w / 2)), y0 = Math.max(0, Math.min(fh - h, cy - h / 2))
       g.drawImage(host.canvas, x0, y0, w, h, 0, 0, w, h)

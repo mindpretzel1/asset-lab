@@ -363,5 +363,7 @@ function paintAsset(def, built, { lens = null, size, from = null } = {}) {
   if (def.skin === false) return { shape: built.shape, skin: null }
   const ask = typeof def.skin === 'object' ? def.skin : { size: def.skin }
   const seen = ask.unseen && built.eye && lens ? { from: from || built.eye, lens, unseen: ask.unseen } : null
-  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || ask.size, seen, fine: ask.fine || null })
+  // a coarser choice of `detail` may have a smaller sheet of its own
+  const level = built.values.detail && ask[built.values.detail]
+  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || level || ask.size, seen, fine: ask.fine || null })
 }

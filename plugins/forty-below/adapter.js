@@ -145,26 +145,42 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
             camera: { pos, at, tanY, near } in the asset's coordinates (near: the near plane, for a camera inside
             the asset; the play frame only), or 'game' for the hangar menu's own camera,
             lift: metres to raise the asset by (one that does not stand on the floor is hung clear of it),
+            span: how far the asset reaches across the floor, metres (a light may stand an aircraft elsewhere),
             inSitu: among the hangar's clutter, glow: how bright self-lit parts are, lamp: { at, colour, reach } } */
   function draw(req) {
     const light = lights.find(l => l.id === req.light)
     if (!light) throw new Error('no light "' + req.light + '" (have: ' + lights.map(l => l.id).join(', ') + ')')
     if (req.camera === 'game' && light.kind !== 'hangar') throw new Error('the game camera is the hangar menu\'s: use a hangar light')
     size(req.width, req.height)
-    const stood = light.place(), place = { at: [stood.at[0], stood.at[1] + (req.lift || 0), stood.at[2]], yaw: stood.yaw }
+    const stood = light.place(req.span || 0), place = { at: [stood.at[0], stood.at[1] + (req.lift || 0), stood.at[2]], yaw: stood.yaw }
     const cam = req.camera === 'game' ? null : { p: world(place, req.camera.pos), at: world(place, req.camera.at), tanY: req.camera.tanY, near: req.camera.near }
     CUR = { req, light, place, cam, M: m4basis(hgYaw(place.yaw), place.at) }
     try { light.kind === 'hangar' ? drawHangar(CUR) : drawPlay(CUR) } finally { CUR = null }
     gl.finish()
   }
 
+  // Keep a camera inside the hangar when an aircraft stands in it: nearer along its own line of sight and with a
+  // wider lens, so that the picture is framed the same. cam: { pos, at, tanY } in the asset's coordinates.
+  function indoors(lightId, span, cam, lift) {
+    const light = lights.find(l => l.id === lightId)
+    if (!light || light.kind !== 'hangar' || !(span > LAB_SHIP_SPAN)) return cam
+    const stood = light.place(span), place = { at: [stood.at[0], stood.at[1] + lift, stood.at[2]], yaw: stood.yaw }
+    const roof = x => HGD.eave + (HGD.apex - HGD.eave) * (1 - Math.abs(x) / HGD.hw)
+    const inside = p => { const q = world(place, p); return Math.abs(q[0]) < HGD.hw - LAB_WALL_ROOM && q[2] > HGD.z0 + LAB_WALL_ROOM && q[2] < HGD.z1 - LAB_WALL_ROOM && q[1] > 0.3 && q[1] < roof(q[0]) - LAB_WALL_ROOM }
+    const along = t => cam.at.map((v, k) => v + (cam.pos[k] - v) * t)
+    if (inside(cam.pos) || !inside(cam.at)) return cam
+    let near = 0, far = 1
+    for (let k = 0; k < 24; k++) { const t = (near + far) / 2; if (inside(along(t))) near = t; else far = t }
+    return Object.assign({}, cam, { pos: along(near), tanY: cam.tanY / near })
+  }
+
   // where a point of the asset falls in the hangar menu's own picture: x, y from -1 to 1, and how far off it is (m)
-  function gameSpot(lightId, p, aspect) {
-    const k = hangarCamera(0), B = lookB(k.p, k.at, 0), v = vsub(world(lights.find(l => l.id === lightId).place(), p), k.p), z = vdot(v, B[2])
+  function gameSpot(lightId, p, aspect, span) {
+    const k = hangarCamera(0), B = lookB(k.p, k.at, 0), v = vsub(world(lights.find(l => l.id === lightId).place(span || 0), p), k.p), z = vdot(v, B[2])
     return { x: vdot(v, B[0]) / (z * k.tanY * aspect), y: vdot(v, B[1]) / (z * k.tanY), distance: vlen(v) }
   }
 
-  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, nearest: NEAR_LAB + 0.05,
+  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, gameSpot, indoors, nearest: NEAR_LAB + 0.05,
     // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
     eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },
