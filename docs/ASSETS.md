@@ -18,12 +18,14 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propeller blur, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
 | detail | hero | hero, mid, far | how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off |
 | ship | ours | ours, formation | whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed |
+| finish | by her seed | by her seed, bare metal, olive drab | a formation ship's finish: bare metal, olive drab over grey, or as her seed has it (one in four olive). Ours is bare metal |
+| lettered | true | on, off | her squadron's code, her letter and her tail number painted on her; off: left off, for a game that draws them on each ship itself |
 | parked | true | on, off | standing on its wheels, tail down; off: level, as it flies |
 | gear | 1 | 0 to 1 | landing gear: 1 down, 0 up in its nacelles |
 | flaps | 0 degrees | 0 to 45 | wing flaps: 0 up, 45 full |
@@ -50,7 +52,7 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | pitch | 24 degrees | 20 to 80 | propeller blades, at three quarters of their length: 20 fine, 80 coarse |
 | feathered | none | none, number 1, number 2, number 3, number 4 | an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left |
 | propTurn | 0 degrees | 0 to 120 | how far round the propellers stand |
-| running | false | on, off | engines running: each propeller a blur, but for a feathered one |
+| running | false | on, off | engines running: each propeller a whirling disc, which the game draws at the propeller's hook; a feathered one stands still |
 | tailWheelTurn | 0 degrees | -180 to 180 | tail wheel: castored to the right. It is locked at 0 to take off and land |
 | wear | 0.5 | 0 to 1 | how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle |
 
@@ -82,9 +84,18 @@ Deviations, on purpose:
 - The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
 - The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
 - The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
+- The exhaust pipes along the nacelles are not built: each try crossed the cowling, the nacelle, the wing and the folded wheel. The turbos' wheels and waste gates are there.
+- A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller's hook says.
+- The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
+- Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders' fins, the ball turret's window and door.
+- The main gear is a leg and a wheel: no drag struts, no retraction links, no wheel well.
+- A formation ship's tail number is made up from her seed, within the block ours is from.
 
 Not confirmed:
 
+- How many cowl flaps an engine has: eleven are built.
+- The colours inside: green forward of the bomb bay, bare metal aft.
+- The size and place of everything in the nose and the cockpit: judged from photographs.
 - Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.
 
 Reference photos (1, in `library/b17g/reference/`): 1 October 2011, Kaboldy (Wikimedia Commons).

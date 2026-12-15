@@ -53,6 +53,9 @@ module.exports = async t => {
     // copies: the subject drawn again beside itself, as a formation is one ship many times
     const alone = { asset: 'fixture', light: 'neutral', view: 'three-quarter' }
     t.ok('copies draw the subject again at their offsets', differs(await whole(alone), await whole(Object.assign({ copies: [[0.4, 0, 0], [-0.4, 0, 0]] }, alone))) > 200)
+    // a hook of kind 'propeller' that is turning is drawn as the game draws a running propeller: its own disc
+    const fan = { asset: 'fixture-fan', light: 'altitude-sun', view: 'front' }, still = await whole(fan), turning = await whole(Object.assign({ set: { running: true } }, fan))
+    t.ok('a turning propeller\'s hook gets the game\'s whirling disc', differs(still, turning) > 200, differs(still, turning) + ' values differ')
     const lamp = Object.assign({}, eye, { light: 'hangar-lamp' }), dark = await at(lamp), darkNo = await at(Object.assign({ hide: ['pane'] }, lamp))
     t.ok('glass in the hangar is clear too', near(dark, darkNo) < 12, dark.join() + ' with, ' + darkNo.join() + ' without')
     t.ok('  and is not nothing there either', differs(await whole(lamp), await whole(Object.assign({ hide: ['pane'] }, lamp))) > 0)

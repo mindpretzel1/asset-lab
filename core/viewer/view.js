@@ -86,7 +86,7 @@ const LABVIEW = (() => {
       const painted = K.paintAsset(def, b, { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
       // one that does not stand on the floor is hung so that its lowest point just clears it
       const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
-      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, lift })
+      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift })
     })
   }
   function figure(kind, x) {
@@ -172,7 +172,7 @@ const LABVIEW = (() => {
     if (sc.s.def && sc.s.def.closeup) st.closeup = sc.s.def.closeup
     const game = st.game, light = game ? host.lights.find(l => l.gameView).id : st.light
     const cam = game ? 'game' : cameraFor(st, sc, width / height, o.focus)
-    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s), copies: st.copies,
+    host.draw({ items: sc.items, light, film: st.film, mode: st.mode, camera: cam, width, height, inSitu: game, glow: sc.s.glow, lift: sc.s.lift, span: spanOf(sc.s), copies: st.copies, hooks: sc.s.hooks,
       lamp: sc.s.light && sc.s.light.reach ? sc.s.light : null })
     return { subject: sc.s, focus: sc.focus, camera: cam, light }
   }

@@ -17,6 +17,9 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `adapter.js`: `LAB_HOST`, the only code in the lab's page that touches the
   game's names. It wraps `game:src/hangar/scene.js` (`hangarCollect`,
   `hangarPass`) to put the lab's meshes in the game's own frame.
+  In the play frame a hook of kind `propeller` that is `turning` is drawn
+  as the game draws a running propeller (`whirl()`: the game's `propDisc`
+  and `drawProps`); the hangar frame has no such pass, and draws none.
 - `pack.js`: `labPack()` turns a lab shape into the game's mesh data,
   `labSheet()` a painted skin into its two textures (colours, and the
   surface sheet) and `labMesh()` makes the game's mesh of both. Used by

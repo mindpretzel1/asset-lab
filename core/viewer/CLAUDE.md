@@ -30,6 +30,9 @@ figure, camera). The same state always gives the identical picture, and
 - `far: true` in a state shows the asset's far version. `copies` draws
   the subject again at each offset it lists (a formation of one ship);
   the camera still frames the first.
+- The subject's hooks (its places for a game) go to the host with its
+  meshes. The host may draw what the game hangs there: the game's plugin
+  draws the game's own whirling disc at a propeller that is turning.
 - A camera stands far enough back to fit the whole subject, and `zoom`
   shortens that, but never to inside the subject's own bounding sphere. A
   close-up of a part of something large (an aircraft's nose) gives `dist`

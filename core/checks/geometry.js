@@ -399,7 +399,7 @@ function checkPoses(shapes, def, rest) {
     const through = new Set(poked.findings.filter(f => f.key.startsWith('poke: ')).map(f => f.key.slice(6).split(' > ').sort().join(' + ')))
     if (built) for (const [pair, m] of _cuts(ps, meet)) {
       const was = built.get(pair) || { cut: 0, cross: 0 }, parts = pair.split(' + '), spot = p => 'at [' + p.map(v => v.toFixed(2)).join(', ') + ']'
-      // a part that is only there in the pose (a propeller's blur) has nothing as built to be held to
+      // a part that is only there in the pose (a lamp's beam, lit) has nothing as built to be held to
       if (through.has(pair) || !parts.every(p => there.has(p))) continue
       if (m.cut > was.cut + CLIP) clips.push({ key: 'clip: ' + pair, text: parts[0] + ' and ' + parts[1] + ' are ' + _mm(m.cut) + (m.cut >= DEEP ? ' or more' : '') + ' into each other, ' + spot(m.at) + ' (' + _mm(was.cut) + ' as built)' })
       else if (m.cross && !was.cross) clips.push({ key: 'clip: ' + pair, text: parts[0] + ' and ' + parts[1] + ' pass through each other, ' + spot(m.crossAt) + ': as built they do not' })

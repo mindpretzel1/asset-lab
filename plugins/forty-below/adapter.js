@@ -126,6 +126,15 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   }
 
   // ---- the sky: the game's play frame (sun, sky light, haze), or the same pass under the lab's neutral light ----
+  // A running propeller is the game's own: one flat square to a propeller, on which its shader draws the whirling
+  // blades. The lab draws it wherever an asset has a hook of kind 'propeller' that is turning: { at, aim, radius,
+  // blades, tipped (yellow warning tips) }. One mesh for each size of propeller, kept.
+  const discs = {}
+  const disc = h => discs[[h.radius, h.blades, !!h.tipped]] || (discs[[h.radius, h.blades, !!h.tipped]] = mkMesh(new MB(1).propDisc([0, 0, 0], h.radius, h.blades, h.tipped ? 1 : 0)))
+  function whirl(h, M, k) {
+    const f = vnorm(h.aim), across = vcross([0, 1, 0], f), r = vlen(across) > 1e-6 ? vnorm(across) : [1, 0, 0]
+    drawProps(disc(h), m4mul(M, m4basis([r, vcross(f, r), f], h.at)), 1, k * 1.7)
+  }
   function drawPlay(c) {
     const env = Object.assign({}, ENV), sd = sceneDraw, L = c.light
     if (L.env) Object.assign(ENV, L.env)
@@ -133,8 +142,10 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     if (c.req.mode === 'lit') {
       // a part that is all glass (labMesh marks it) goes to the game's own glazing pass, as an aircraft's canopy does
       // the subject where it stands, and again at each of its copies (a formation)
-      for (const M of [c.M, ...(c.req.copies || []).map(by => m4basis(hgYaw(c.place.yaw), world(c.place, by)))])
+      for (const [k, M] of [c.M, ...(c.req.copies || []).map(by => m4basis(hgYaw(c.place.yaw), world(c.place, by)))].entries()) {
         for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, M) : drawMesh(it.mesh.mesh, M, null, null, c.req.glow)
+        ;(c.req.hooks || []).forEach((h, i) => { if (h.kind === 'propeller' && h.turning) whirl(h, M, k * 7 + i) })
+      }
       sceneDraw = function (sun) { sd(sun); ghosts(c) }
       if (L.backdrop) backDrop = () => { gl.clearColor(L.backdrop[0], L.backdrop[1], L.backdrop[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT) }
       lastPass = c.req.film ? null : plainPass
@@ -149,6 +160,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
             lift: metres to raise the asset by (one that does not stand on the floor is hung clear of it),
             span: how far the asset reaches across the floor, metres (a light may stand an aircraft elsewhere),
             copies: [[x, y, z]] the items drawn again at these offsets (the play frame only),
+            hooks: the asset's places for a game; a turning propeller's gets the game's disc (the play frame only),
             inSitu: among the hangar's clutter, glow: how bright self-lit parts are, lamp: { at, colour, reach } } */
   function draw(req) {
     const light = lights.find(l => l.id === req.light)

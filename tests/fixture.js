@@ -43,4 +43,8 @@ part('fixture-cabin/post', () => box({ size: [0.06, 0.5, 0.06], base: [0.25, -0.
 // plain strong colour, painted skin: for showing that colour does not shine
 asset('fixture-red', { about: 'a red block', status: 'draft', skin: 256, settings: {} })
 part('fixture-red/block', () => box({ size: [0.4, 0.3, 0.3], bevel: 0.01, colour: colour('#a02818') }))
+asset('fixture-fan', { about: 'a block with a propeller on its nose', status: 'draft', skin: 256,
+  settings: { running: { default: false, note: 'the propeller turning' } },
+  hooks: ({ running }) => [{ name: 'propeller', kind: 'propeller', at: [0, 0.15, 0.16], aim: [0, 0, 1], radius: 0.4, blades: 3, tipped: true, turning: running, on: 'block' }] })
+part('fixture-fan/block', () => box({ size: [0.2, 0.3, 0.3], bevel: 0.01, colour: colour('#a02818') }))
 `

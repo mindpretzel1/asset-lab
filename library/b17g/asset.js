@@ -196,6 +196,7 @@ Object.assign(_fin, {
 // Four Wright R-1820-97 Cyclones, numbered from the left. x: the thrust line from the centre line; y: its height;
 // disc: the station of the propeller's plane.
 const _engines = [-6.539, -3.039, 3.039, 6.539].map((x, k) => ({ number: k + 1, x, inboard: Math.abs(x) < 4, y: Math.abs(x) < 4 ? -0.2 : 0.07, disc: Math.abs(x) < 4 ? 2.77 : 3.28 }))
+const _PROPELLER = 3.531                               // across the blades' tips: 11 ft 7 in
 
 // ---- landing gear and stance ----
 const _gear = {
@@ -263,6 +264,9 @@ function _hooks(settings) {
     // turbo's exhaust under the nacelle
     list.push({ name: 'engine ' + e.number, kind: 'engine', at: [e.x, e.y, -(e.disc + 0.6)], aim: [0, 0, 1], in: 'engines' })
     list.push({ name: 'engine ' + e.number + ' fire', kind: 'fire', at: [e.x, e.y + 0.7, -(e.disc + 1.3)], aim: [0, 0.3, -1], on: 'nacelles' })
+    // its propeller: where the game draws the whirling disc when the engine runs, how big, and of how many blades
+    const turning = !!settings.running && settings.feathered !== e.number
+    list.push({ name: 'propeller ' + e.number, kind: 'propeller', at: [e.x, e.y, -e.disc], aim: [0, 0, 1], radius: _PROPELLER / 2, blades: 3, tipped: true, turning, in: 'propeller ' + e.number })
   }
   // the fuel tanks between the spars: where a wing burns
   for (const [name, u] of [['left outer tanks', -8.6], ['left inner tanks', -4.9], ['right inner tanks', 4.9], ['right outer tanks', 8.6]]) {
@@ -319,6 +323,8 @@ asset('b17g', {
   settings: {
     detail: { default: 'hero', options: { hero: 2, mid: 1, far: 0 }, note: 'how finely it is built: hero for the hangar and the cinematics, mid for a ship in the formation, far for one a long way off' },
     ship: { default: 'ours', options: { ours: 0, formation: 1 }, note: 'whose markings she wears: ours, or a ship of the formation, whose squadron, letter, tail number and finish go by her seed' },
+    finish: { default: 'by her seed', options: { 'by her seed': 0, 'bare metal': 1, 'olive drab': 2 }, note: 'a formation ship\'s finish: bare metal, olive drab over grey, or as her seed has it (one in four olive). Ours is bare metal' },
+    lettered: { default: true, note: 'her squadron\'s code, her letter and her tail number painted on her; off: left off, for a game that draws them on each ship itself' },
     parked: { default: true, note: 'standing on its wheels, tail down; off: level, as it flies' },
     gear: { default: 1, min: 0, max: 1, note: 'landing gear: 1 down, 0 up in its nacelles' },
     flaps: { default: 0, min: 0, max: 45, unit: 'degrees', note: 'wing flaps: 0 up, 45 full' },
@@ -345,15 +351,15 @@ asset('b17g', {
     pitch: { default: 24, min: 20, max: 80, unit: 'degrees', note: 'propeller blades, at three quarters of their length: 20 fine, 80 coarse' },
     feathered: { default: 'none', options: { none: 0, 'number 1': 1, 'number 2': 2, 'number 3': 3, 'number 4': 4 }, note: 'an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left' },
     propTurn: { default: 0, min: 0, max: 120, unit: 'degrees', note: 'how far round the propellers stand' },
-    running: { default: false, note: 'engines running: each propeller a blur, but for a feathered one' },
+    running: { default: false, note: 'engines running: each propeller a whirling disc, which the game draws at the propeller\'s hook; a feathered one stands still' },
     tailWheelTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'tail wheel: castored to the right. It is locked at 0 to take off and land' },
     wear: { default: 0.5, min: 0, max: 1, note: 'how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle' },
   },
-  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
+  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, propeller: _PROPELLER, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
   hooks: _hooks,
   // The settings the game does not turn a part for: each needs a shape of its own (a level of detail, a blade's
   // pitch, a feathered or a running propeller, cowl flaps open) or is paint (whose ship, wear).
-  moves: { set: { parked: false }, rebuilt: ['detail', 'ship', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
+  moves: { set: { parked: false }, rebuilt: ['detail', 'ship', 'finish', 'lettered', 'pitch', 'feathered', 'running', 'cowlFlaps', 'wear'], list: _moves },
   // Every moving part at both ends of its travel, in the company it keeps there. Each pose is checked for what
   // comes apart, what pokes through, and what clips into its neighbours.
   poses: [

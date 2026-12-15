@@ -6,6 +6,11 @@ the formation's, in the hangar, in formation and in the cinematics.
 - `docs/round-5/SPEC.md`: the numbers the model is built to, each with how
   it was got, and what was not found. Read it before changing a
   measurement of the aircraft.
+- `docs/round-5/REPORT.md`: the round's report. Its pictures lie beside
+  it: the whole plane, close-ups, moving parts, the three versions,
+  formation ships, before and after, and the model over the drawing.
+- `docs/round-5/INTEGRATION.md`: how the game would take her. Nothing in
+  it has been done to the game.
 - `docs/round-5/research/`: the two research files behind it, as they
   were written.
 - `library/b17g/`: the aircraft itself. Its `library/b17g/asset.js` holds

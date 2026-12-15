@@ -24,7 +24,9 @@ finish('b17g', settings => {
   const ship = formation
     ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '297' + String(58 + Math.floor(chance(3) * 350)).padStart(3, '0'), group: 'A' }
     : { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
-  const drab = formation && chance(4) < 0.25, GREY = colour('#74777a'), PALE = colour('#b9b9b0')
+  // `finish` can say which instead of the seed, and `lettered: false` leaves her code, letter and number off: a
+  // game that draws those on each ship itself then needs only two sheets, one bare and one olive.
+  const drab = formation && (settings.finish === 2 || (settings.finish === 0 && chance(4) < 0.25)), lettered = settings.lettered, GREY = colour('#74777a'), PALE = colour('#b9b9b0')
 
   // ---- where a point is, in the terms each layer needs ----
   const own = { kind: 'her own frame', paint(c) {
@@ -165,7 +167,7 @@ finish('b17g', settings => {
     if (c.mat === 'glass') return
     if (c.part === 'fuselage' && Math.abs(c.m[0]) > 0.3) {
       const foot = hull.middle(starOnHull.station) + 0.08 - CODE / 2
-      if (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12)) coat(c, drab ? PALE : BLACK, 0.8)
+      if (lettered && (written(c, ship.code, CODE, starOnHull.station - 2.125 * starOnHull.radius - 0.3 - widthOf(ship.code, CODE), foot) || written(c, ship.letter, CODE, 14.0, foot + 0.12))) coat(c, drab ? PALE : BLACK, 0.8)
     } else if (c.part === 'fin' || c.part === 'rudder') {
       if (c.q[1] > fin.top - 1.15) return coat(c, RED, 0.75)
       if (Math.abs(c.m[0]) < 0.3) return
@@ -175,7 +177,7 @@ finish('b17g', settings => {
         return coat(c, lit ? WHITE : BLACK, 0.8)
       }
       const start = finMark.station - widthOf(ship.tail, NUMBER) / 2
-      if (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42)) coat(c, drab ? YELLOW : BLACK, 0.8)
+      if (lettered && (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42))) coat(c, drab ? YELLOW : BLACK, 0.8)
     } else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       if (w.out > wing.span - 2.0) return coat(c, RED, 0.75)
