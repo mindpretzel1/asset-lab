@@ -92,9 +92,9 @@ part('b17g/turbos', ({ engines, detail }) => {
 })
 
 // The propellers: Hamilton Standard Hydromatic, three paddle blades, 11 ft 7 in across.
-part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn, running }) => {
-  if (!detail) return join()                                                  // a long way off they are a blur
-  const R = 3.531 / 2, black = colour('#1b1c1d'), around = [4, 6, 10][detail], along = [3, 5, 9][detail]
+part('b17g/propellers', ({ engines, propeller, detail, pitch, feathered, propTurn, running }) => {
+  if (!detail) return join()                                                  // a long way off only their discs show
+  const R = propeller / 2, black = colour('#1b1c1d'), around = [4, 6, 10][detail], along = [3, 5, 9][detail]
   const hub = lathe({ profile: [[0, 0.33], [0.06, 0.31], [0.11, 0.22], [0.13, 0.05], [0.13, -0.2], [0, -0.2]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
   // a blade's chord and thickness along its length, as shares of the radius: a round shank, then a wide paddle
   const chord = curveThrough([[0.05, 0.13], [0.2, 0.17], [0.45, 0.3], [0.7, 0.31], [0.9, 0.24], [1, 0.07]]), thick = curveThrough([[0.05, 0.13], [0.2, 0.1], [0.45, 0.045], [1, 0.012]])
@@ -108,18 +108,8 @@ part('b17g/propellers', ({ engines, detail, pitch, feathered, propTurn, running 
     colour: black, material: 'painted aluminium',
   })
   const one = angle => join(hub, [0, 120, 240].map(a => blade(angle).turn({ z: a }))).turn({ z: propTurn })
-  // Running, the blades are a blur (a part of its own, below). The hub is then in two halves that each end inside
-  // the blur's lens: one shaft through it would show on both sides of it.
-  const nose = lathe({ profile: [[0, 0.33], [0.06, 0.31], [0.11, 0.22], [0.13, 0.05], [0.13, 0.004], [0, 0.004]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
-  const back = lathe({ profile: [[0, -0.004], [0.125, -0.004], [0.125, -0.2], [0, -0.2]], sides: around + 2, colour: colour('#9a9da0'), material: 'steel' }).turn({ x: 90 })
+  // Running, the blades are not built: the game draws a whirling propeller itself, as a disc of its own, where
+  // this asset's hook for that propeller says (`_hooks` in asset.js). The hub is all that is left to see.
   // one part to each engine: each turns on its own, and one may be stopped while the others run
-  return Object.fromEntries(engines.map(e => ['propeller ' + e.number, (running && feathered !== e.number ? join(nose, back) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])]))
-})
-
-// A running propeller: a thin lens of smoked glass out to the blades' tips. All glass, so that the game draws it
-// as it draws a canopy: seen through.
-part('b17g/propeller blur', ({ engines, detail, feathered, running }) => {
-  if (!detail || !running) return join()
-  const blur = lathe({ profile: [[0, 0.012], [3.531 / 2, 0.003], [3.531 / 2, -0.003], [0, -0.012]], sides: [0, 16, 36][detail], colour: colour('#55554f'), material: 'glass' }).turn({ x: 90 })
-  return join(engines.filter(e => feathered !== e.number).map(e => blur.move([e.x, e.y, -e.disc])))
+  return Object.fromEntries(engines.map(e => ['propeller ' + e.number, (running && feathered !== e.number ? hub.turn({ z: propTurn }) : one(feathered === e.number ? 88 : pitch)).move([e.x, e.y, -e.disc])]))
 })

@@ -786,3 +786,105 @@ parts once and turns them. So the asset now says how.
   through a rib of the opened front. The clip check found it; the views
   are parked, so it is recorded as a deviation there, to be put right
   when one is picked.
+
+### 2026-12-15: The B-17G's first detail passes, and what they left out
+
+Stage 3 of the round, in the order the camera comes close: nose, engines,
+cockpit, then the small fittings.
+
+- **A second skin inside the hull** (`lining`), 8 mm in, wherever glass
+  looks in: the nose, the flight deck, the radio room, the waist, the tail
+  gunner's place. Without it the inside of the skin wore the outside's
+  paint and markings. It is left open where a turret stands in the skin,
+  and there is none in the bomb bay or the tail cone. Interior green
+  forward of the bomb bay and bare metal aft is the common account of a
+  late G, not a sourced one: it is in the report's list of what was not
+  verified.
+- **The inside is painted darker than it is** (bulkheads to 45%, the rest
+  to 55 to 80%). The game's glass is clear, and a sunlit green bulkhead
+  seen through it read as a yellow-green pane. A cabin seen from outside
+  in daylight is dark.
+- **Furniture stands on a floor**, every piece: the attached check wants
+  it, and it is how the real thing is. No people, as the brief says.
+- **Three windows a side in the nose**, the two small ones only in the
+  hero version (`small: true`): at the formation's distance they are a
+  few points across and cost triangles in the skin's lattice.
+- **Eleven cowl flaps an engine** as hinged plates over two faces of the
+  cowling each. The count was not found in a source; eleven is what the
+  cowling's 24 faces allow with a fixed fairing over the top.
+- **The exhaust pipe along each nacelle is not built.** Three attempts
+  crossed the cowling, the nacelle, the wing and the folded wheel. The
+  turbo's wheel and waste gate are there, so the underside reads; the
+  pipe is the first thing a second pass on the engines should add.
+- **Window frames are bars on the skin's own lattice**, 4 mm proud: a bar
+  anywhere else on a faceted skin dips into it or floats.
+- **Trim tabs, fuel caps, lamps, the ball turret's window and door, the
+  dials and the cylinders' fins are paint**, not shape: they cost nothing
+  at any distance and sharpen with the sheet.
+- **The middle version keeps one cowl-flap cone and the plain engine**:
+  it must stay under 9,000 triangles.
+
+### 2026-12-15: A ship of the formation is the same asset with another seed
+
+- **`ship`**: `ours` is our ship as the game's `docs/MARKINGS.md` has
+  her, whatever the seed. `formation` is another ship of the 91st: her
+  squadron (LG, OR, DF or LL), her letter and her tail number go by the
+  seed, and one in four is an older ship still in olive drab over grey,
+  with her markings in the colours that go with that. Wear already went
+  by the seed.
+- **Why a setting and not a second asset**: all levels of detail and all
+  ships come from one source, as the brief asks; a fix to the hull is a
+  fix to every ship.
+- **The tail numbers are invented** (42-97058 to 42-97407, the block ours
+  is from). They are not checked against real aircraft, and some will be
+  real ships of other groups.
+- **The viewer can draw the subject again at offsets** (`copies`), which
+  is how a formation is looked at in the lab. Every copy is the same
+  ship: a formation of different ships is the game's to draw, one bake
+  to a seed.
+
+### 2026-12-15: A running propeller is the game's own disc, placed by a hook
+
+The first try was a lens of glass for the blur, drawn by the game's
+glazing pass. Next to the game's formation it was plainly wrong: a dark
+disc, where the game draws a faint smear of blades with yellow tips.
+
+- **The game already has the right thing**: one flat square to a
+  propeller and a shader that draws the whirling blades on it. So the
+  asset no longer builds a blur. It gives a hook for each propeller
+  (`kind: 'propeller'`: where, which way it faces, radius, blades, yellow
+  tips, and whether it is turning), and the game draws its disc there.
+- **The lab draws the same**: the viewer hands an asset's hooks to the
+  host, and the game's plugin draws the game's disc at each propeller
+  that turns. In the play frame only; the hangar frame has no such pass.
+- **A running propeller is its hub alone**, with no blades: the disc
+  stands for them.
+
+### 2026-12-15: Budgets for the B-17G's three versions
+
+In `plugins/forty-below/budgets.js` (`HERO_BUDGETS`), held by the check.
+
+| version | for | triangles | sheet |
+| --- | --- | --- | --- |
+| hero | the hangar, the cinematics, our own ship | 150,000 (42,454 used) | 2048 now; 4096 for the final bake |
+| mid | each ship of the formation, ten or more on screen | 9,000 (about 8,900 used) | 1024 |
+| far | a ship a long way off | 1,500 (1,038 used) | 256 |
+
+- **Measured against the game as it is** (its built page, 15 December):
+  the game's own ship has 10,042 triangles, its formation ship 4,866
+  and its distant one 1,404. So the far version is level with the game's
+  (1,038), and the hero is four times the game's own ship.
+- **The middle version is nearly twice the game's formation ship.** The
+  9,000 was a first figure set before the game's was measured. With the
+  seventeen ships the game flies, that is about 150,000 triangles where
+  the game draws 83,000 today. Either the game can afford it (it is one
+  draw to a ship either way) or the middle version comes down to about
+  5,000: the cowlings, the nacelles and the turrets are where it would
+  come from. Not decided here; it is in the report as a question.
+- **The hero has room left** on purpose: wheel wells, the waist and radio
+  room inside, the exhaust pipes and shoot-away sections are still to
+  come.
+- **The hero's sheet is 2048 while it is worked on**, because every
+  picture and check paints it. At 2048 the edge of the anti-glare panel
+  and small painted fittings show steps close up; 4096 halves them.
+

@@ -116,7 +116,7 @@ not allowed in the asset as built.
   250 mm (`DEEP`) as built, and nothing in a pair that already passes
   through each other as built (a leg whose top is inside its nacelle
   hides the wheel folding into the same nacelle). A part that only a
-  pose has (a propeller's blur) is held to nothing.
+  pose has is held to nothing.
 - A moving sheet that shares corners with the skin beside it is one
   piece with the skin, and is checked against nothing. Stand it half a
   millimetre inside (the B-17G's doors and panes).

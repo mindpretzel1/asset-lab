@@ -18,7 +18,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propeller blur, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aileron
 | pitch | 24 degrees | 20 to 80 | propeller blades, at three quarters of their length: 20 fine, 80 coarse |
 | feathered | none | none, number 1, number 2, number 3, number 4 | an engine stopped with its blades edge on to the air (88 degrees). Engines are numbered from the left |
 | propTurn | 0 degrees | 0 to 120 | how far round the propellers stand |
-| running | false | on, off | engines running: each propeller a blur, but for a feathered one |
+| running | false | on, off | engines running: each propeller a whirling disc, which the game draws at the propeller's hook; a feathered one stands still |
 | tailWheelTurn | 0 degrees | -180 to 180 | tail wheel: castored to the right. It is locked at 0 to take off and land |
 | wear | 0.5 | 0 to 1 | how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle |
 

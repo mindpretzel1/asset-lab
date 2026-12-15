@@ -44,6 +44,8 @@
 //                  hangs things from: a gun's muzzle, where an engine smokes, a lamp. In the asset's coordinates
 //                  as built with those settings. `on`: the part whose surface it is on; `in`: the part it is
 //                  inside. `node lab.js check` holds each to its part, as built and in every pose.
+//                  A hook may say more for its kind (a lamp's colour; a propeller's radius, blades and whether
+//                  it is turning): the viewer hands the hooks to the host, which may draw what the game hangs there.
 //   moves: { set, rebuilt, list: settings => [{ name, setting, parts, pivot, axis, per, after }] }   how each
 //                  moving part moves, for a game that turns the parts itself rather than building the asset again:
 //                  the parts named turn about the line through `pivot` along `axis` (right-handed), `per` degrees
