@@ -222,6 +222,11 @@ module.exports = async t => {
   t.ok('  a pose button sets what poses her, and the link says so', s.set.parked === false && s.set.gear === 0 && s.set.bombDoors === 90 && /s=parked:false;gear:0;bombDoors:90/.test(await hash()) && (await page.$eval('#poses .on', b => b.textContent)) === 'Bombs away', await hash())
   await page.keyboard.press('2'); await page.waitForTimeout(300); await page.keyboard.press('t'); await page.waitForTimeout(300)
   t.ok('under a hangar light, a view she cannot all be seen from says so', /does not all fit/.test(await text('#hint')) && /Studio/.test(await text('#hint')), await text('#hint'))
+  // a camera a hand has put far off: free under the plain light, brought inside the walls under a hangar light
+  await page.evaluate(() => LABUI.change({ light: 'neutral', cam: { yaw: 60, pitch: 15, zoom: 1, pan: [0, 0, 0] } })); await settled(); await page.waitForTimeout(200)
+  const free = await page.$eval('#hint', h => h.hidden)
+  await page.keyboard.press('2'); await page.waitForFunction(() => !document.getElementById('hint').hidden, null, { timeout: 60000 })
+  t.ok('  and a camera a hand put far off is brought in, and the page says it stands nearer', free && /nearer than you put it/.test(await text('#hint')) && /Studio/.test(await text('#hint')), await text('#hint'))
 
   // ---- reviewing: the questions, notes pinned on the model, the verdict, and the text handed over ----
   await go('#a=enamel-mug&l=neutral&fit=1')
@@ -311,6 +316,8 @@ module.exports = async t => {
   await page.goto('about:blank'); await page.goto(here); await settled()
   rv = await review()
   t.ok('opened again, the review is where it was left, at its first open question', rv && rv.verdict === 'reject' && rv.answers.first.score === 4 && rv.notes.length === 1 && await page.evaluate(() => LABUI.tab()) === 'review' && await text('#question') === 'Shape and proportions' && (await page.$$('#pins .pin')).length === 1, JSON.stringify(rv))
+  await page.evaluate(() => { LABUI.review.of('enamel-mug').stamp = 'an-older-one'; LABUI.panel() })
+  t.ok('a review begun on an older version of the asset says so', /has changed since you began this review/.test(await text('#changed')))
   await page.click('#steps button.end'); await page.click('#start-again')
   t.ok('starting again asks first', /Clear every score and note\?/.test(await text('#really')) && (await review()).notes.length === 1)
   await page.click('#yes-again'); await settled()
@@ -321,6 +328,13 @@ module.exports = async t => {
   t.ok('a link that pins a spot rings it', (await state()).pin.join() === '0,0.05,0.04' && (await page.$$('#pins .ring')).length === 1 && await hash() === '#a=enamel-mug&l=neutral&view=front&fit=1&pin=0,0.05,0.04', await hash())
   await page.keyboard.press('Escape'); await settled()
   t.ok('  and Esc takes the ring away', !(await state()).pin && (await page.$$('#pins .ring')).length === 0 && await hash() === '#a=enamel-mug&l=neutral&view=front&fit=1')
+  // the app's window has no address bar: a link is pasted into the window itself
+  const paste = words => page.evaluate(words => { const e = new ClipboardEvent('paste', { clipboardData: new DataTransfer(), bubbles: true, cancelable: true }); e.clipboardData.setData('text/plain', words); document.body.dispatchEvent(e) }, words)
+  await paste('Note 1, on the part "body":\n      > Dented.\n      #a=oil-drum&l=neutral&view=side&fit=1&pin=0,0.4,0.29\n'); await settled()
+  t.ok('a link pasted into the window opens its view, with whatever text came round it', await hash() === '#a=oil-drum&l=neutral&view=side&fit=1&pin=0,0.4,0.29' && (await state()).asset === 'oil-drum' && (await page.$$('#pins .ring')).length === 1, await hash())
+  await paste('#a=no-such-thing&view=top'); await page.waitForTimeout(60)
+  t.ok('  and one that leads nowhere changes nothing and says so', (await state()).asset === 'oil-drum' && /not a link to a view/.test(await text('#hint')), await text('#hint'))
+  await page.keyboard.press('Escape'); await settled()
   await tab('settings')
 
   // ---- remembering, saving, keys ----

@@ -52,7 +52,9 @@ figure, camera). The same state always gives the identical picture, and
   `indoors()`, which may bring it inside them. A view that fills the
   picture is then fitted again from where the camera was put
   (`heldFrom()`), through a lens no wider than the host allows; `cropped`
-  on the camera says the subject does not all fit from there.
+  on the camera says the subject does not all fit from there. A camera a
+  hand has put is only brought in, not fitted again; `nearer` on it says
+  it does not stand where it was put.
 - A part is named in a state by its own name or by the declared part it
   was made from: `flaps` is both flaps (`from` on what is built).
 - `look()` and `differ()`: numbers read from pictures, for the checks.

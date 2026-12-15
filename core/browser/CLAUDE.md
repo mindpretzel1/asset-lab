@@ -80,6 +80,9 @@ open.
   for an asset with an eye it is the view from that eye.
 - Every key is named in the tooltip of the control it stands for, and
   `?` lists them all. Keys are ignored while typing.
+- A link pasted into the window (Ctrl+V, not into a text box) opens its
+  view: the app's own window has no address bar. Any text with a link in
+  it will do, a line of a review included.
 
 ## Reviewing
 

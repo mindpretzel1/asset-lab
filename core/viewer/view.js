@@ -215,11 +215,13 @@ const LABVIEW = (() => {
   // A host may keep the camera inside its own walls (host.indoors): an aircraft in a hangar is seen from in the
   // hangar. A view that fills the picture is then fitted again from where the camera was put, through a lens no
   // wider than the host allows (`widest`); `cropped` on the camera says the subject does not all fit from there.
+  // A camera a hand has put is not fitted again, only brought in: `nearer` on it says it is not where it was put.
   const cameraFor = (state, sc, aspect, focus, points) => {
     const eye = fromEye(state), held = focus ? points || [corners(focus)] : sc.points, cam = eye ? eyeCamera(state, sc, aspect) : camera(state, focus || sc.focus, aspect, held)
     if (!host.indoors || state.game) return cam
     const put = host.indoors(state.light, spanOf(sc.s), cam, sc.s.lift || 0)
-    return put !== cam && cam.filled ? Object.assign({}, put, heldFrom(put, held, aspect, put.widest)) : put
+    if (put === cam) return cam
+    return cam.filled ? Object.assign({}, put, heldFrom(put, held, aspect, put.widest)) : Object.assign({}, put, { nearer: !eye })
   }
 
   // a state's camera as numbers a hand can turn: what `cam` would have to be to give the same picture. aspect: how

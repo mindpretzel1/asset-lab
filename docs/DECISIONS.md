@@ -1264,3 +1264,12 @@ judgement back to a session. Nothing in it changes a repo.
   yesterday may be about an older aircraft.
 - **Starting again asks first.** A review is an hour of someone's
   attention.
+- **A link is pasted into the window itself.** The app's window has no
+  address bar, so a link from a review or from a session had nowhere to
+  go. Ctrl+V anywhere outside a text box opens the first link in what
+  was copied; "Open a copied link" in the menu does the same.
+- **A camera the hangar has pulled in says so.** A view turned by hand
+  under the plain light and then looked at under a hangar light is seen
+  from inside the walls, much nearer. The page now says that the camera
+  stands nearer than it was put, as it already said when a fitted view
+  could not hold the whole.
