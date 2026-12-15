@@ -28,11 +28,17 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   choice of every setting still builds.
 - `page.test.js`: the page with its controls, driven as a person would: the
   tree, turning and picking, settings, the tabs, comparing, saving, links.
+- `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
+  fetching the latest version (against git repos of its own), the server
+  (what it serves, what it refuses, commands, reviews as files, stopping
+  with its window), then the real launcher with the real page: quality,
+  commands from buttons, closing the window. It also renders through a
+  plain browser with no Playwright and compares.
 - `fixture.js`: small assets the picture tests give to the page, one of them
   a room seen from inside, which is also the tests' hero asset. Not in the
   library.
 
-`plugin`, `bake`, `render`, `assets` and `page` need the game's checkout and
+`plugin`, `bake`, `render`, `assets`, `page` and `app` need the game's checkout and
 Chromium. Without the
 checkout they fail and say so; they are never skipped quietly.
 
