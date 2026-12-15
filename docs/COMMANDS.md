@@ -16,6 +16,7 @@ Run from the repo root. Output is one line when something passes and details onl
 | `node lab.js bake <asset> [--sheet n] [--only version,...] [--out folder] [--check]` | the asset as data the game can carry, in the game's own baked format: its versions' meshes and painted sheets, and its hooks and moves, in out/bake/ (--sheet: the largest sheet's size; --check: only say whether the files are up to date) |
 | `node lab.js check [<asset> ...] [--geometry]` | the checks: one line per asset, details on failure |
 | `node lab.js build [--check]` | write asset-lab.html, the page (--check: only say whether it is up to date) |
+| `node lab.js app [--serve] [--setup] [--port n] [--no-pull] [--no-window]` | the lab as an app on this computer: starts a small local server in the background and opens its window (--serve: be the server here, until the window is closed; --setup: once after cloning, fetch the game's checkout and make the shortcuts) |
 | `node lab.js docs [--check]` | write the generated docs (--check: only say whether they are up to date) |
 | `node lab.js status <asset> <draft\|approved\|rejected>` | set an asset's review status in its asset.js |
 | `node lab.js test [<name> ...]` | the tests in tests/ (all of them without a name) |

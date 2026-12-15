@@ -12,6 +12,7 @@ const COMMANDS = {
   bake: { args: '<asset> [--sheet n] [--only version,...] [--out folder] [--check]', does: "the asset as data the game can carry, in the game's own baked format: its versions' meshes and painted sheets, and its hooks and moves, in out/bake/ (--sheet: the largest sheet's size; --check: only say whether the files are up to date)", run: a => require('./core/cli/commands').bake(a) },
   check: { args: '[<asset> ...] [--geometry]', does: 'the checks: one line per asset, details on failure', run: a => require('./core/cli/commands').check(a) },
   build: { args: '[--check]', does: 'write asset-lab.html, the page (--check: only say whether it is up to date)', run: a => require('./core/cli/commands').build(a) },
+  app: { args: '[--serve] [--setup] [--port n] [--no-pull] [--no-window]', does: 'the lab as an app on this computer: starts a small local server in the background and opens its window (--serve: be the server here, until the window is closed; --setup: once after cloning, fetch the game\'s checkout and make the shortcuts)', run: a => require('./core/app/launch').command(a) },
   docs: { args: '[--check]', does: 'write the generated docs (--check: only say whether they are up to date)', run: a => require('./core/cli/docs').command(a) },
   status: { args: '<asset> <draft|approved|rejected>', does: "set an asset's review status in its asset.js", run: a => require('./core/cli/docs-more').status(a) },
   test: { args: '[<name> ...]', does: 'the tests in tests/ (all of them without a name)', run: a => require('./tests/run').run(a) },

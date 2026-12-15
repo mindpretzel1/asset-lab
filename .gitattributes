@@ -1,0 +1,2 @@
+# every .cmd file is kept byte for byte, with Windows line ends: one of them is downloaded on its own, straight from GitHub
+*.cmd -text
