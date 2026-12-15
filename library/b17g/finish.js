@@ -178,9 +178,23 @@ finish('b17g', settings => {
   } }
 
   // ---- propellers: black, the last four inches of each blade yellow ----
-  const blades = { kind: 'propeller tips', part: 'propellers', paint(c) {
+  const blades = { kind: 'propeller tips', paint(c) {
+    if (!is(c, 'propeller')) return
     const e = engineAt(c)
     if (Math.hypot(c.q[0] - e.x, c.q[1] - e.y) > 3.531 / 2 - 0.102) coat(c, YELLOW, 0.6)
+  } }
+  // ---- the engines, and the air they breathe ----
+  // A cylinder's cooling fins, as bands across it; and the intakes in the wing's leading edge between the
+  // nacelles and outboard of them (oil cooler, intercooler, carburettor): dark mouths.
+  const INTAKES = [4.2, 4.78, 5.36, 7.75]                                       // metres out along the wing
+  const breathing = { kind: 'fins and intakes', paint(c) {
+    if (c.part === 'engines') {
+      const e = engineAt(c), r = Math.hypot(c.q[0] - e.x, c.q[1] - e.y)
+      if (r > 0.31 && r < 0.72 && c.station > e.disc + 0.5 && c.station < e.disc + 0.75) { const f = r / 0.035 - Math.floor(r / 0.035); c.high += f < 0.5 ? 0.5 : -0.5; if (f >= 0.5) { c.col[0] *= 0.7; c.col[1] *= 0.7; c.col[2] *= 0.7 } }
+    } else if (c.part === 'wings') {
+      const w = where(c), out = INTAKES.find(u => Math.abs(w.out - u) < 0.2)
+      if (out && w.f < 0.035 && Math.abs(c.m[2]) > 0.55 && Math.pow((w.out - out) / 0.2, 2) + Math.pow(w.f / 0.035, 2) < 1) { coat(c, BLACK, 0.9); c.high -= 1.5 }
+    }
   } }
 
   // ---- inside, and the chin turret ----
@@ -228,5 +242,5 @@ finish('b17g', settings => {
     }
   } }
 
-  return [own, sheets, fabric, antiGlare, boots, insignia, markings, blades, inside, turret, stained]
+  return [own, sheets, fabric, antiGlare, boots, breathing, insignia, markings, blades, inside, turret, stained]
 })
