@@ -82,9 +82,18 @@ Deviations, on purpose:
 - The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
 - The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
 - The main wheels fold into solid nacelles: no wheel well is cut. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
+- The exhaust pipes along the nacelles are not built: each try crossed the cowling, the nacelle, the wing and the folded wheel. The turbos' wheels and waste gates are there.
+- A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller's hook says.
+- The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
+- Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders' fins, the ball turret's window and door.
+- The main gear is a leg and a wheel: no drag struts, no retraction links, no wheel well.
+- A formation ship's tail number is made up from her seed, within the block ours is from.
 
 Not confirmed:
 
+- How many cowl flaps an engine has: eleven are built.
+- The colours inside: green forward of the bomb bay, bare metal aft.
+- The size and place of everything in the nose and the cockpit: judged from photographs.
 - Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.
 
 Reference photos (1, in `library/b17g/reference/`): 1 October 2011, Kaboldy (Wikimedia Commons).

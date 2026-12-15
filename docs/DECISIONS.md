@@ -888,3 +888,32 @@ In `plugins/forty-below/budgets.js` (`HERO_BUDGETS`), held by the check.
   picture and check paints it. At 2048 the edge of the anti-glare panel
   and small painted fittings show steps close up; 4096 halves them.
 
+### 2026-12-15: How the B-17G is proposed to go into the game
+
+`docs/round-5/INTEGRATION.md` is the note. Nothing in it is built in the
+game, and the lab has no command yet that writes the baked file. What it
+proposes, so that a later session does not propose the opposite by
+accident:
+
+- **Data baked at the game's build**, beside the game's own baked sheets:
+  meshes in the game's layout, two pictures a version, the hooks and
+  moves as tables. The hero in a file of its own, not in the page: the
+  page is 1.5 MB and the hero's two 2048 pictures are 6 MB.
+- **The ball turret stays where the game has it** ([0, -0.36, 7.3] added
+  to every point), and the nose and tail move, because the real hull is
+  0.6 m shorter than the game's and its turret 1.7 m further forward.
+- **Formation ships as two plain sheets** with the game drawing code,
+  letter and number on top, rather than a baked sheet for each ship. It
+  needs a choice in the finish to leave those markings off; not built.
+- **A formation ship is joined into one mesh and one glass mesh** when
+  baked; only a ship that is shown moving its parts keeps them apart.
+- **The tour's paint is thrown on the new hull's outside only**: not on
+  the glass, the lining or anything inside.
+- **Left open on purpose**: where the nose art goes on the new hull, and
+  whether the middle version comes down to the game's 4,866 triangles.
+
+The before and after pictures in the hangar were made from one camera in
+both pages: the lab says where its camera stood, and the game's own page
+is given the same through `HG.view`, which the game already honours. The
+game's checkout was only read and opened.
+
