@@ -3,7 +3,7 @@
 // three ways of comparing, the info tab, the review (its questions, notes pinned on the model, the verdict and the
 // text handed over), saving, and a link that brings back exactly one view. Opened in the test browser without
 // ?cli=1, so its controls are there.
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process')
+const fs = require('fs'), path = require('path'), { spawnSync } = require('../core/cli/quiet')
 const { labPage, personPage } = require('../core/cli/page'), { ROOT } = require('../core/cli/files')
 module.exports = async t => {
   const link = '#a=enamel-mug&p=handle&show=alone&l=neutral&f=0&m=flat&man=standing&cam=120,10,2,0,0,0&s=wear:0.8;seed:4'

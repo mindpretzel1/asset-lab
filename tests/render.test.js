@@ -204,7 +204,7 @@ module.exports = async t => {
   t.ok('the page reported no errors', lab.errors.length === 0, lab.errors.join(' | '))
 
   // ---- one linked view from the command line: what the page draws for the same link ----
-  const { spawnSync } = require('child_process')
+  const { spawnSync } = require('../core/cli/quiet')
   const noted = '#a=enamel-mug&l=neutral&cam=40,25,1.5,0,0.01,0&pin=0,0.05,0.04&s=wear:0.6'
   const want = await lab.run((V, l) => V.png(V.picture(V.unlink(l), 320, 180)), noted)
   const ran = spawnSync(process.execPath, [path.join(ROOT, 'lab.js'), 'view', noted, '--size', '320x180'], { encoding: 'utf8', timeout: 240000 })

@@ -100,6 +100,9 @@ and a few words on what it was), the icon, and the browser's own profile.
   out by one.
 - The last page that worked is the page only. Its buttons that run the
   lab's commands run the newest files, and may fail where the page did.
+- A program started without being hidden flashes a console window on
+  the PC, once for each git question the build asks. Start programs only
+  through `core/cli/quiet.js`.
 - On the PC every text file of both checkouts has Windows line ends:
   Git for Windows converts them. A file read line by line must take
   both: split on the line feed and trim each line, as `gameOrder` in the

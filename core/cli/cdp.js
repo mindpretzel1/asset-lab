@@ -1,7 +1,7 @@
 // A page in a headless browser without Playwright: the browser's own remote-control protocol (the one its developer
 // tools speak), over the WebSocket that Node has built in. For a computer that has Edge or Chrome and nothing else
 // installed: the app's buttons run the lab's commands there. Where Playwright is installed, page.js uses that.
-const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process')
+const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('./quiet')
 const { headlessArgs } = require('./browser')
 
 const wait = ms => new Promise(r => setTimeout(r, ms))
@@ -16,7 +16,7 @@ async function until(test, limit, what) {
 async function cdpPage(exe, url, { width = 1280, height = 800, ready, timeout = 60000 } = {}) {
   if (typeof WebSocket === 'undefined') throw new Error('rendering without Playwright needs Node 22 or newer (this is ' + process.version + ')')
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'asset-lab-page-'))
-  const child = spawn(exe, headlessArgs(profile), { stdio: 'ignore', windowsHide: true })
+  const child = spawn(exe, headlessArgs(profile), { stdio: 'ignore' })
   let gone = null
   child.on('error', e => { gone = e.message }); child.on('exit', code => { gone = gone || 'it stopped (code ' + code + ')' })
   const close = async () => {

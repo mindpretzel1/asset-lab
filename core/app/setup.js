@@ -1,7 +1,7 @@
 // node lab.js app --setup: what the Windows setup file runs once the lab itself is cloned. It fetches the game's
 // checkout beside the lab, draws the icon, and makes the "Asset Lab" shortcuts on the desktop and in the Start
 // menu. Safe to run again: it only adds what is missing and rewrites the shortcuts.
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process')
+const fs = require('fs'), path = require('path'), { spawnSync } = require('../cli/quiet')
 const { ROOT } = require('../cli/scope'), files = require('../cli/files'), { dataDir } = require('./server')
 
 const NAME = 'Asset Lab'

@@ -1,6 +1,6 @@
 // The app: the server, the launcher, the setup's pieces and the page behind them. Nothing here needs Windows; what
 // can only be tried there is in docs/SETUP.md's checklist.
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { execFileSync, spawnSync } = require('child_process')
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { execFileSync, spawnSync } = require('../core/cli/quiet')
 const { ROOT } = require('../core/cli/scope'), browser = require('../core/cli/browser'), { startServer, pull, PORT } = require('../core/app/server')
 const setup = require('../core/app/setup'), icon = require('../core/app/icon'), zlib = require('zlib')
 
@@ -10,6 +10,28 @@ module.exports = async t => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'asset lab test ')), data = path.join(tmp, 'the data')
   const changed = () => execFileSync('git', ['-C', ROOT, 'status', '--porcelain'], { encoding: 'utf8' })
   const before = changed()
+
+  // ---- no console windows: every program is started hidden, through one module ----
+  // (On Windows the server has no console, so each git or node it starts would open a window of its own.)
+  const quietFile = 'core/cli/quiet.js', CP = 'child' + '_process'   // spelt in two halves so that this file passes its own check
+  const skip = new Set(['.git', 'node_modules', 'out']), reach = []
+  const walkAll = d => { for (const e of fs.readdirSync(path.join(ROOT, d), { withFileTypes: true })) { const f = d ? d + '/' + e.name : e.name
+    if (e.isDirectory()) { if (!skip.has(e.name)) walkAll(f) } else if (/\.(js|cjs|mjs)$/.test(e.name) && f !== quietFile && new RegExp(CP + '|process\\.binding').test(fs.readFileSync(path.join(ROOT, f), 'utf8'))) reach.push(f) } }
+  walkAll('')
+  const walkAllCount = (text, d = '') => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).reduce((n, e) => { const f = d ? d + '/' + e.name : e.name
+    return n + (e.isDirectory() ? (skip.has(e.name) ? 0 : walkAllCount(text, f)) : /\.js$/.test(e.name) && !f.startsWith('tests/') && f !== quietFile ? fs.readFileSync(path.join(ROOT, f), 'utf8').split(text).length - 1 : 0) }, 0)
+  t.ok('only one file starts other programs (it starts each one hidden); every other file goes through it', reach.length === 0, reach.join(', ') + ' must use ' + quietFile + ' instead of ' + CP)
+  const cp = require(CP), real = {}, got = []
+  for (const n of ['execFile', 'execFileSync', 'spawn', 'spawnSync']) { real[n] = cp[n]; cp[n] = (cmd, args, o, done) => { got.push([n, cmd, args, o, typeof done]); return n } }
+  delete require.cache[require.resolve('../' + quietFile)]
+  try {
+    const q = require('../' + quietFile)
+    q.execFile('git', ['a'], { timeout: 5 }, () => {}); q.execFile('git', () => {}); q.execFileSync('git', ['a'], { windowsHide: false }); q.execFileSync('git'); q.spawn('node', { cwd: '.' }); q.spawn('node', ['b']); q.spawnSync('node', ['b'], { encoding: 'utf8' }); q.spawnShown('edge', ['c'], { detached: true })
+  } finally { for (const n in real) cp[n] = real[n]; delete require.cache[require.resolve('../' + quietFile)] }
+  t.ok('  it hides every one, however it is called, and keeps the other options', got.length === 8 && got.slice(0, 7).every(c => c[3].windowsHide === true && Array.isArray(c[2])) && got[0][3].timeout === 5 && got[0][4] === 'function' && got[1][4] === 'function' && got[4][3].cwd === '.' && got[6][3].encoding === 'utf8', JSON.stringify(got))
+  t.ok('  but not the app\'s own window or the file manager, which are there to be seen', got[7] && got[7][0] === 'spawn' && got[7][3].windowsHide === false && got[7][3].detached === true)
+  const seenBy = ['core/app/launch.js', 'core/app/server.js'].map(f => (fs.readFileSync(path.join(ROOT, f), 'utf8').match(/spawnShown\(/g) || []).length)
+  t.ok('  those are the only three shown: the window, the page in another browser, the reviews folder', seenBy.join() === '2,1' && walkAllCount('spawnShown(') === 3, seenBy.join())
 
   // ---- finding the browser ----
   const win = { 'ProgramFiles(x86)': 'C:\\Program Files (x86)', ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: 'C:\\Users\\Pip Z\\AppData\\Local' }
