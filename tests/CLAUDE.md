@@ -4,6 +4,13 @@
 A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
 `run.js`.
 
+Every run begins by bringing the game's checkout to its latest main
+(`latestGame()` in `run.js`, the same fast-forward the app does at every
+start) and says in its first line which commit it tests. The game moves on
+without the lab: tests that pass against an older game prove little. A
+checkout on main that cannot be brought up to date fails the run; one on a
+branch of its own is tested as it is, and the line says so.
+
 - `docs.test.js`: the docs check (`checkDocs()` in `core/cli/docs.js`).
 - `kit.test.js`: the kit. Primitives are closed and face outward, bevels and
   wear do what they say, the same seed gives the same shape, the registry
@@ -44,7 +51,8 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   files left out): the plain message with the file and line, the same
   for the command line, and a first picture that cannot be drawn.
 - `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
-  fetching the latest version (against git repos of its own), the server
+  fetching the latest version (against git repos of its own; what a test
+  run says about the game it tests is checked there too), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
   with its window), then the real launcher with the real page: quality,
   commands from buttons, a review kept and handed over as files, closing
