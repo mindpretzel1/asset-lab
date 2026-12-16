@@ -42,8 +42,31 @@ const LABUI = (() => {
   }
   // the older one of a comparison: this asset's previous version, or the prop the game has today
   const older = () => ui.split.with === 'previous' ? Object.assign({}, state, { version: 'previous' }) : Object.assign({}, state, { asset: ui.split.with, set: {}, part: null, hide: null, version: 'current' })
+  // ---- nothing waits for paint ----
+  // Painting a skin takes seconds. The window does not wait for it: it draws a stand-in at once (the shape as newly
+  // built, each part that has only moved drawn as it was last painted: standIn() in core/viewer/view.js) and has
+  // the skin painted on the computer's other cores (LABPOOL). When the paint is there the picture is drawn again.
+  // While a slider is dragged only a small skin is asked for, and only if nothing has moved: wear, say.
+  // If the page cannot paint on the side it paints as it used to, with "Working" over the picture.
+  let aside = typeof LABPOOL !== 'undefined' && LABPOOL.on(), dragging = false, asked = '', final = false       // final: the picture in the window is the painted one
+  const live = () => aside ? Object.assign({}, state, { live: true }) : state
+  const coarse = () => Object.assign({}, state, { quick: true })
+  const painted = () => !aside || V.has(state)
+  function paintAside(info) {
+    const only = info.subject.standIn, want = dragging ? coarse() : state
+    // dragging: a small skin, when the stand-in shows nothing new (paint is all that changed)
+    if (dragging && (!only || only.moved || only.reshaped || only.plain || V.has(want))) return
+    // turning the view while it paints asks for nothing new: the same skin is on its way
+    const key = JSON.stringify([want.asset, want.version, want.set, !!want.quick, !!want.far, want.view])
+    if (asked === key) return
+    asked = key; $('painting').hidden = false
+    V.prepare(want).then(() => { if (asked === key) asked = ''; soon(false) },
+      e => { aside = false; asked = ''; $('painting').hidden = true; console.warn('painting on the side is off: ' + e.message); slowly(() => draw(false)) })
+  }
   function draw(quick) {
-    const [w, h] = points(), now = Object.assign({}, state, { quick })
+    const [w, h] = points(), now = aside ? live() : Object.assign({}, state, { quick })
+    // the small skin a drag asked for, until the full one is there
+    if (aside && !V.has(state) && V.has(coarse())) now.quick = true
     try {
       let o = {}
       if (ui.split) {
@@ -56,13 +79,15 @@ const LABUI = (() => {
         const c = $('before'), pic = V.tile(was, w, h, o); c.width = w; c.height = h; c.getContext('2d').drawImage(pic, 0, 0)
       }
       lastInfo = V.frame(now, w, h, o)
+      final = !lastInfo.subject.standIn && !now.quick
+      if (aside) { if (painted()) $('painting').hidden = true; else paintAside(lastInfo) }
       const st = V.fill(state)
       say(lastInfo.camera.cropped ? 'It does not all fit from here: under this light the camera cannot stand further back. ' + lights[0].short + ' light shows the whole.'
         : lastInfo.camera.nearer ? 'Under this light the camera cannot stand that far back, so it is nearer than you put it. ' + lights[0].short + ' light shows the whole.'
         : st.game ? 'The game\'s own camera, where the game shows it. It cannot be turned.' : '')
       // the first picture: the page has started (start.js watches for it)
       if (!drawn) { drawn = true; LABSTART.done() }
-    } catch (e) { say(e.message, true); LABSTART.fail(e) }
+    } catch (e) { final = true; say(e.message, true); LABSTART.fail(e) }
     tools()
     for (const f of afterDraw) f()
   }
@@ -82,10 +107,12 @@ const LABUI = (() => {
   // how.panel: the side panel shows something that has changed with it.
   function change(part, how = {}) {
     state = Object.assign({}, state, part)
+    dragging = !!how.quick; final = false
     history.replaceState(null, '', V.link(state))
     LABAPP.remember({ link: V.link(state) })
     controls()
-    if (how.slow) slowly(() => { draw(false); if (how.panel !== false) panel() })
+    if (how.slow && aside) { draw(false); if (how.panel !== false) panel() }
+    else if (how.slow) slowly(() => { draw(false); if (how.panel !== false) panel() })
     else { soon(!!how.quick); if (how.panel) panel() }
   }
   // the view an asset opens on: the whole of it, filling the picture
@@ -94,13 +121,14 @@ const LABUI = (() => {
   function open(st) {
     state = st; ui.split = null; ui.beside = null
     history.replaceState(null, '', V.link(state)); LABAPP.remember({ link: V.link(state) })
-    closeLayers(); controls(); slowly(() => { draw(false); panel() })
+    dragging = false; final = false
+    closeLayers(); controls(); if (aside) { draw(false); panel(); ready = true } else slowly(() => { draw(false); panel() })
   }
   function choose(asset, part = null) {
     if (asset === state.asset) {
       // the camera stays where it is: a click on the model must not make the view jump. "Zoom to it" goes nearer.
       if (part) openGroupOf(part)
-      return change(Object.assign({ part }, fixed() ? {} : { cam: V.camFor(state, part, aspect()) }), { slow: true, panel: true })
+      return change(Object.assign({ part }, fixed() ? {} : { cam: V.camFor(live(), part, aspect()) }), { slow: true, panel: true })
     }
     // the light and how it is drawn stay as they are; the rest starts again
     const keep = {}; for (const k of ['light', 'film', 'mode']) if (state[k] !== undefined) keep[k] = state[k]
@@ -109,7 +137,7 @@ const LABUI = (() => {
   // the game's own cameras stand where they stand: the one the game shows it from, and the one at the asset's eye
   const fixed = () => { const st = V.fill(state); return st.game || (!st.cam && /^eye/.test(st.view)) }
   // fill the picture with what is selected (or the whole), seen from where the camera is now
-  function zoomTo() { if (fixed()) return; const cam = V.camOf(state, aspect()); change({ cam: V.aim(state, cam.yaw, cam.pitch, aspect()) }) }
+  function zoomTo() { if (fixed()) return; const cam = V.camOf(live(), aspect()); change({ cam: V.aim(live(), cam.yaw, cam.pitch, aspect()) }) }
   const known = st => !!(st && st.asset && (assetOf(st.asset) || propOf(st.asset)))
   const first = () => cat.assets.length ? cat.assets[0].id : cat.legacy[0].id
 
@@ -228,7 +256,7 @@ const LABUI = (() => {
     c.addEventListener('pointerdown', e => {
       c.setPointerCapture(e.pointerId)
       if (fixed()) { from = { x: e.clientX, y: e.clientY, fixed: true }; return }
-      from = { x: e.clientX, y: e.clientY, cam: V.camOf(state, aspect()), moved: false, slide: e.shiftKey || e.button === 2, span: K.v3len(V.scene(V.fill(state)).focus.size) }
+      from = { x: e.clientX, y: e.clientY, cam: V.camOf(live(), aspect()), moved: false, slide: e.shiftKey || e.button === 2, span: K.v3len(V.scene(V.fill(live())).focus.size) }
     })
     c.addEventListener('pointermove', e => {
       if (!from || from.fixed) return
@@ -247,7 +275,7 @@ const LABUI = (() => {
       const was = from; from = null
       if (!was || was.moved) return
       // what is under the pointer, through the camera the picture was drawn with (two versions side by side share one)
-      const [nx, ny] = spot(e), under = () => V.hit(state, nx, ny, aspect(), lastInfo && lastInfo.through)
+      const [nx, ny] = spot(e), under = () => V.hit(live(), nx, ny, aspect(), lastInfo && lastInfo.through)
       // a tool that wants the next click (a note being pinned) gets it; otherwise a click selects the part under it
       if (ui.click) return ui.click(under())
       if (!assetOf(state.asset) || V.fill(state).game) return
@@ -257,7 +285,7 @@ const LABUI = (() => {
     c.addEventListener('wheel', e => {
       if (fixed()) return
       e.preventDefault()
-      const cam = V.camOf(state, aspect()); cam.zoom = Math.max(0.02, Math.min(60, cam.zoom * Math.exp(-e.deltaY * 0.0015)))
+      const cam = V.camOf(live(), aspect()); cam.zoom = Math.max(0.02, Math.min(60, cam.zoom * Math.exp(-e.deltaY * 0.0015)))
       change({ cam })
     }, { passive: false })
     new ResizeObserver(() => soon(false)).observe($('view'))
@@ -448,7 +476,7 @@ const LABUI = (() => {
     open(known(linked) ? linked : known(last) ? last : opening(first()))
   }))
   return {
-    state: () => state, ready: () => ready && $('busy').hidden, info: () => lastInfo, change, choose, open, opening, look, setTab, tab: () => tab,
+    state: () => state, live, aside: () => aside, ready: () => ready && $('busy').hidden && final && !waiting, info: () => lastInfo, change, choose, open, opening, look, setTab, tab: () => tab,
     // for the tabs (panels.js, and the review): the page's own building blocks
     el, cat, ui, lights, assetOf, propOf, nameOf, words, tip, aspect, draw, soon, slowly, say, panel, controls, addTab, sec, ran, show, showFile, save, copy, shortcuts, KEYS, MENU, afterDraw, afterControls, cardNotes, stampOf, openLink,
     // set by panels.js: seeing the asset as the game shows it

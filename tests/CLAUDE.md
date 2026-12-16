@@ -50,6 +50,13 @@ branch of its own is tested as it is, and the line says so.
   interface is a grey. Then a page that cannot start (one of the game's
   files left out): the plain message with the file and line, the same
   for the command line, and a first picture that cannot be drawn.
+- `live.test.js`: settings that feel live in the window. The move that
+  takes one set of points onto another; dragging a setting that only
+  moves parts (they move as painted, at once, nothing is painted);
+  turning the view while the skin is painted on the side; the painted
+  result is the command line's byte for byte; going back to an earlier
+  value paints nothing; parts that change shape; paint alone painted
+  again from what was kept; and a page with no workers.
 - `app.test.js`: the app. That every program is started hidden and
   through one file, finding Edge, the shortcut command, the icon,
   fetching the latest version (against git repos of its own; what a test
@@ -68,7 +75,7 @@ branch of its own is tested as it is, and the line says so.
   a room seen from inside, which is also the tests' hero asset. Not in the
   library.
 
-`plugin`, `bake`, `render`, `assets`, `page` and `app` need the game's checkout and
+`plugin`, `bake`, `render`, `assets`, `page`, `live` and `app` need the game's checkout and
 Chromium. Without the
 checkout they fail and say so; they are never skipped quietly.
 

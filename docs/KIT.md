@@ -397,7 +397,7 @@ crevice, a joint, the gap under a part) or further off (under or behind somethin
 No direction of light is in it: it says only where light of any kind has trouble getting to.
 -> (p, n) => 0 (open) .. 1 (shut in)
 
-### `paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {})`
+### `paintSkin(shape, layers = [], o = {})`
 
 Paint a shape's skin. layers: the wear, in order (materials.js makes them). seed: which wear.
 seen: { from: { at, ahead }, lens, unseen: 0.4 } spends the sheet where an eye can see: a patch of surface no
@@ -410,13 +410,33 @@ surface is the second sheet, four numbers 0..255 a point: how the surface leans 
 is flat, 127 to a slope of one; a face that rises to the right or downward on the sheet is below 128), how rough
 it is, how much of it is metal.
 
-### `paintAsset(def, built, { lens = null, size, from = null } = {})`
+### `skinPlan(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {})`
+
+The same painting in three steps, for a window that paints on several cores at once (core/viewer/pool.js): each
+core makes the plan and paints some rows of the sheet, and one of them puts the rows together. paintSkin() above
+is the three in a row, so there is one painter.
+  skinPlan(shape, layers, o)   everything the shape says, worked out once: where each point of the sheet lies on
+                               the model, its edges, its pieces. Nothing in it depends on what the layers paint
+                               (only on whether one of them asks for baked shade).
+  plan.rows(layers, y0, y1, fields)   rows y0 up to y1 of the sheet, painted -> { y0, y1, pixels, surface, high,
+                               sum, count }. fields: an object the caller keeps for these rows of this plan. What
+                               the shape alone says of each point (how near an edge, a crease, another piece, a
+                               drip's start, how shaded) is kept in it the first time and read from it after, so
+                               that painting the same shape again with other layers (more wear) only paints.
+  plan.finish(parts)           the painted rows, in order, covering the sheet -> what paintSkin() returns
+
+### `paintAsset(def, built, o = {})`
 
 An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen, fine } (see
 paintSkin), or skin: false for none. built: what buildAsset() gave. lens: the lens of the eye that will look (the game
 plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
 from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
 -> { shape, skin } (skin: null if the asset has none)
+
+### `skinAsk(def, built, { lens = null, size, from = null } = {})`
+
+What paintAsset() hands to the painter: { layers, o } for paintSkin(shape, layers, o), or null for an asset with
+no skin. Apart, so that a window can hand the same to skinPlan() on several cores.
 
 ## core/kit/registry.js
 

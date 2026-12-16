@@ -80,6 +80,30 @@ The figure `in-place` is drawn where the asset's `sits` puts him, instead of
 beside it. A `quick` state paints a sheet a quarter the size each way, and
 never under 256 points: smaller, and a big asset's patches run together.
 
+## For a window: nothing waits for paint
+
+Painting a skin takes seconds; building the shape takes a twentieth of
+one. A window (the app) therefore never paints on the page's own thread:
+
+- `live: true` in a state means "do not wait". If the state's painted
+  subject is not kept yet, `subject()` gives a stand-in (`standIn()`): the
+  shape as newly built, compared part by part with the last painted
+  subject of the same asset. A part that has only moved as a whole is
+  that subject's painted mesh under the one move that takes the old
+  points onto the new (`moveOf()`); a part that has changed shape but
+  kept its triangles carries its paint along; any other is drawn in its
+  plain colours. Nothing is declared for this by an asset.
+- `prepare()` has the skin painted on the side by `LABPOOL` (`pool.js`):
+  workers that each load the lab's scope and the assets, build the shape,
+  and paint bands of the sheet with the kit's own painter (`skinPlan()`
+  in `core/kit/skin.js`). The subject is then kept exactly as `subject()`
+  would have made it. `has()` says whether it is there.
+- A worker keeps, for the last shape at each sheet size, what the shape
+  alone says of every point (edges, creases, gaps, shade). A change that
+  is only paint (wear) is painted again from that, several times faster.
+- The command line never says `live` and never starts a worker. The live
+  test holds the window's result to the command line's, byte for byte.
+
 The viewer knows nothing about the game. It draws through `LAB_HOST`, the
 object the game plugin provides (`plugins/forty-below/adapter.js`).
 
@@ -96,5 +120,11 @@ object the game plugin provides (`plugins/forty-below/adapter.js`).
 - The "game distance" tile is cut from a full 16:9 frame at one picture point
   per frame point. It shows the size the asset really has on screen, so do
   not scale it.
+- A stand-in borrows the meshes of a kept subject. When that subject is
+  freed the stand-in is made again (`standIn()` checks), never drawn.
+- Under a hangar light the shade on the floor is made from the meshes
+  where they were painted; while a stand-in is shown it does not follow
+  a moved part. The painted picture puts it right.
 
-Test: `node lab.js test render`.
+Test: `node lab.js test render`, and `node lab.js test live` for the
+window's stand-ins and painting on the side.

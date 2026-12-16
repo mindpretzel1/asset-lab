@@ -57,6 +57,7 @@ button.quiet { background: none; border-color: transparent; color: var(--dim); }
 #divider::before { content: ""; position: absolute; left: 10px; top: 0; bottom: 0; width: 1px; background: #fff; } #divider::after { content: "\2194"; position: absolute; left: -4px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 14px; background: #fff; color: #111; text-align: center; line-height: 27px; font-style: normal; }
 #chosen { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 12px; border-radius: 6px; background: #1c1c1ce6; border: 1px solid var(--line); white-space: nowrap; }
 #hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: 80%; padding: 5px 12px; border-radius: 6px; background: #1c1c1ce6; border: 1px solid var(--line); color: var(--ink); text-align: center; } #hint.fail { background: var(--pick); color: var(--on-pick); }
+#painting { position: absolute; left: 10px; bottom: 10px; background: #000a; color: #bbb; padding: 3px 9px; border-radius: 4px; font-size: 12px; pointer-events: none; }
 #busy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000c; padding: 7px 16px; border-radius: 5px; }
 #fatal:empty { display: none; } #fatal { position: absolute; inset: 0; padding: 20px; background: var(--back); z-index: 5; }
 #beside { flex: 0 0 46%; margin: 0; display: flex; flex-direction: column; min-width: 0; background: #1a1a1a; border-right: 1px solid var(--line); }

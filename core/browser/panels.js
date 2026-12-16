@@ -3,7 +3,7 @@
 // the state as it is now and made again when the state changes. The frame they hang in is ui.js.
 if (LABUI) (() => {
   const { el, cat, ui, change, sec, ran, show, slowly, nameOf, words, tip, assetOf, propOf, lights } = LABUI, V = LABVIEW, K = LAB, $ = id => document.getElementById(id)
-  const state = () => LABUI.state(), filled = () => V.fill(LABUI.state())
+  const state = () => LABUI.state(), filled = () => V.fill(LABUI.live())
   const dirOf = id => V.DATA.assets.find(a => a.id === id).dir
   // a small round "i" that shows and hides the long note of a control
   function about(label, note) {

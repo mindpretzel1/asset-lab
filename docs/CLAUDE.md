@@ -25,6 +25,8 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
   behind it, the report and the integration notes.
 - `round-6/`: the lab as an app on a Windows PC, the page redesigned for
   reviewing, and review mode: the report, with before and after.
+- `round-7/`: two fixes from the app in use: no console windows at start,
+  and settings that feel live. The report, with before and after times.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.

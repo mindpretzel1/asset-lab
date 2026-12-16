@@ -142,9 +142,19 @@ every script after it down with it.
 
 - The page cannot write files. Status is shown, and changed with
   `node lab.js status`; a picture is saved as a download.
-- A new shape takes a second or two (its skin is painted). While a slider is
-  dragged the page asks the viewer for a small skin (`quick`), and for the
-  full one when the slider is let go.
+- Painting a skin takes seconds, and the window never waits for it
+  (`paintAside()` in `ui.js`; the how is in `core/viewer/CLAUDE.md`). A
+  change is drawn at once as a stand-in: parts that only moved are moved
+  as painted. The skin is painted on the other cores and the picture is
+  drawn again when it arrives; "Painting" shows quietly in a corner
+  meanwhile, and the view can be turned. While a slider is dragged
+  nothing is painted, except a small skin when paint is all that changes
+  (wear). `ready()` is true only when the painted picture is on screen.
+- Everything the page asks of the viewer for the current view goes
+  through `live()`, the state with `live: true`. A call with the plain
+  state would paint on the page's own thread and stop the window.
+- Where workers cannot be started the page paints as it used to, with
+  "Working" over the picture.
 - A click on the model picks a part; a drag turns it. A drag of less than
   4 points counts as a click.
 - The views from the eye and the game's own view cannot be turned: those

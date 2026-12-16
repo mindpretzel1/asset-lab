@@ -1,7 +1,7 @@
 // Runs the tests: node lab.js test [<name> ...]. A test is tests/<name>.test.js exporting async t => { ... }.
 // One line per test when it passes; every failed check is printed.
 const fs = require('fs'), path = require('path')
-const ORDER = ['docs', 'kit', 'checks', 'review', 'plugin', 'bake', 'render', 'assets', 'page', 'app']
+const ORDER = ['docs', 'kit', 'checks', 'review', 'plugin', 'bake', 'render', 'assets', 'page', 'live', 'app']
 
 // The game moves on without the lab, and the app fetches the newest game every time it starts. So every run of the
 // tests begins by bringing the game's checkout to its latest main (a fast-forward, exactly as the app does) and

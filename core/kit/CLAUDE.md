@@ -36,6 +36,12 @@ pictures). `docs/KIT.md` is the reference, generated from the comments here.
   paint is a list of layers from its `finish()`; `blockInk()` in
   `materials.js` says where the strokes of block capitals fall, for
   markings on a surface that is not flat.
+  `paintSkin()` is three steps in a row, which a window runs on several
+  cores at once: `skinPlan()` (what the shape says, worked out once),
+  its `rows` (some bands of the sheet, painted) and its `finish`. There
+  is one painter: a sheet painted in bands is the same sheet, byte for
+  byte, and the kit test holds it to that. `skinAsk()` is what
+  `paintAsset()` hands the painter.
 - `registry.js`: `asset()`, `part()`, `reference()`, `buildAsset()`,
   `makeRegistry()`, `runSource()`. `layoutFor()` reads how an asset is
   laid out for a person in the app (`name`, `groups` of parts, `panels`

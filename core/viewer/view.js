@@ -17,6 +17,8 @@
 // plane; 'eye-close' looks from the true eye at the selected part.
 // One more thing is not part of what is seen, only of how finely: quick: true paints a small skin, for a picture
 // that must come at once (a slider being dragged). It is never written into a link.
+// Nor is live: true, a window's word for "do not wait for paint": if the state's painted subject is not there yet,
+// a stand-in is drawn (see standIn() below). The command line never says it.
 const LABVIEW = (() => {
   const host = LAB_HOST, K = LAB
   const DATA = JSON.parse(document.getElementById('lab-data').textContent)
@@ -78,21 +80,114 @@ const LABVIEW = (() => {
   }
   function drop(s) { for (const h of Object.values(s.meshes)) host.free(h); if (s.sheet) host.freeSheet(s.sheet) }
   // forget everything built so far (the tests use it after changing what a material means)
-  function forget() { for (const s of kept.values()) drop(s); kept.clear() }
+  function forget() { for (const s of stood.values()) freeStandIn(s); stood.clear(); for (const s of kept.values()) drop(s); kept.clear() }
+  // what a state's subject is kept under, and what it is made from
+  function wanted(state) {
+    const reg = registryFor(state.asset, state.version), values = reg.resolve(state.asset, state.set).plain
+    // a composition of its own (a named eye with settings) has its sheet spent for that eye, not for the true one
+    const E = eyeNamed(state), own = E && E.set ? eyeName(state) : null
+    return { reg, values, own, def: reg.assets[state.asset], far: !!state.far, key: JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far, own]), family: JSON.stringify([state.asset, state.version, !!state.far, own]) }
+  }
+  // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
+  const skinFor = (state, w, b) => { const from = w.own && b.eye && b.eye.eyes[w.own]; return { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(w.def) : undefined } }
+  // what is built, with what goes with a subject. One that does not stand on the floor is hung so that its lowest
+  // point just clears it
+  const about = (w, b, shape) => ({ values: w.values, light: b.light, glow: b.light ? b.light.glow : undefined, def: w.def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift: w.def.rests === false ? -shape.bounds().min[1] : 0, from: b.from, family: w.family })
+  const latest = {}                                    // family -> the key of the painted subject of it that was last used
   function subject(state) {
     const old = legacy(state.asset)
     if (old) return keep('legacy ' + old.id, () => withMeshes(host.shapeOf(old.build(), 'whole'), { values: {}, glow: old.glow, legacy: old }))
-    const reg = registryFor(state.asset, state.version)
-    const values = reg.resolve(state.asset, state.set).plain
-    // a composition of its own (a named eye with settings) has its sheet spent for that eye, not for the true one
-    const E = eyeNamed(state), own = E && E.set ? eyeName(state) : null
-    return keep(JSON.stringify([state.asset, state.version, values, !!state.quick, !!state.far, own]), () => {
-      const b = reg.build(state.asset, values, { far: !!state.far }), def = reg.assets[state.asset], from = own && b.eye && b.eye.eyes[own]
-      // the painted skin: materials and wear. skin: false in the asset leaves it in its plain colours
-      const painted = K.paintAsset(def, b, { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(def) : undefined })
-      // one that does not stand on the floor is hung so that its lowest point just clears it
-      const lift = def.rests === false ? -painted.shape.bounds().min[1] : 0
-      return withMeshes(painted.shape, { values, skin: painted.skin, light: b.light, glow: b.light ? b.light.glow : undefined, def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift, from: b.from })
+    const w = wanted(state)
+    // a window that will not wait for paint (live: true) takes a stand-in until the painted one is there
+    if (state.live && !kept.has(w.key) && state.view !== 'skin') return standIn(w)
+    const s = keep(w.key, () => {
+      const b = w.reg.build(state.asset, w.values, { far: w.far }), painted = K.paintAsset(w.def, b, skinFor(state, w, b))
+      return withMeshes(painted.shape, Object.assign(about(w, b, painted.shape), { skin: painted.skin }))
+    })
+    latest[w.family] = w.key
+    return s
+  }
+  // ---- for a window: nothing waits for paint ----
+  // Painting a skin takes seconds; building the shape takes a twentieth of one. So a window draws a stand-in at
+  // once and has the skin painted on the side (prepare(), below). The stand-in is the shape as newly built, drawn
+  // with what is already painted: every part that has only moved as a whole since the last painted subject (a gun
+  // raised, a wheel swung up, the whole turned) is that subject's own painted mesh, moved to where the part now
+  // is; a part whose shape has changed carries its paint along if it can, and is drawn in its plain colours if not. Nothing is declared for this: the two shapes
+  // are compared, part by part. It is never what a link or the command line gets: those wait for the paint.
+  const cornersOf = shape => { const by = {}; for (const t of shape.tris) (by[t.part] || (by[t.part] = [])).push(t.p[0], t.p[1], t.p[2]); return by }
+  // The move that takes every point of `a` onto the same point of `b` (lists of [x, y, z], in the same order), as
+  // sixteen numbers, a 4 by 4 matrix by columns; 'same' if they have not moved; null if no turn and shift does it.
+  function moveOf(a, b) {
+    if (a.length !== b.length || !a.length) return null
+    const size = K.v3dist(a[0], a.reduce((far, p) => K.v3dist(a[0], p) > K.v3dist(a[0], far) ? p : far, a[0])), tol = 2e-5 + 1e-6 * size
+    if (a.every((p, i) => K.v3dist(p, b[i]) < tol)) return 'same'
+    // three corners well apart make a frame on each: the first, the one furthest from it, the one furthest off their line
+    let i1 = 0, i2 = 0, best = 0
+    a.forEach((p, i) => { const d = K.v3dist(a[0], p); if (d > best) { best = d; i1 = i } })
+    if (best < 1e-6) return null
+    const along = K.v3norm(K.v3sub(a[i1], a[0])); best = 0
+    a.forEach((p, i) => { const d = K.v3len(K.v3cross(along, K.v3sub(p, a[0]))); if (d > best) { best = d; i2 = i } })
+    if (best < 1e-6) return null
+    const frame = q => { const x = K.v3norm(K.v3sub(q[i1], q[0])), z = K.v3norm(K.v3cross(x, K.v3sub(q[i2], q[0]))); return [x, K.v3cross(z, x), z] }
+    const A = frame(a), B = frame(b)
+    // a point p of a goes to  b0 + B * (A-transposed * (p - a0)): the turn's columns are what it does to x, y and z
+    const col = k => [0, 1, 2].map(r => B[0][r] * A[0][k] + B[1][r] * A[1][k] + B[2][r] * A[2][k]), X = col(0), Y = col(1), Z = col(2)
+    const to = p => [X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]]
+    const shift = K.v3sub(b[0], to(a[0]))
+    if (!a.every((p, i) => K.v3dist(K.v3add(to(p), shift), b[i]) < tol)) return null
+    return [X[0], X[1], X[2], 0, Y[0], Y[1], Y[2], 0, Z[0], Z[1], Z[2], 0, shift[0], shift[1], shift[2], 1]
+  }
+  const stood = new Map()                              // the last few stand-ins, by the key of what they stand in for
+  const freeStandIn = s => { for (const h of s.own) host.free(h) }
+  function standIn(w) {
+    const baseKey = latest[w.family], base = (baseKey && kept.get(baseKey)) || [...kept.values()].reverse().find(k => k.family === w.family) || null
+    let s = stood.get(w.key)
+    if (s && s.base === base) { stood.delete(w.key); stood.set(w.key, s); return s }
+    if (s) { stood.delete(w.key); freeStandIn(s) }
+    const b = w.reg.build(w.def.id, w.values, { far: w.far }), shape = b.shape, now = cornersOf(shape)
+    if (base && !base.corners) base.corners = cornersOf(base.shape)
+    const meshes = {}, moves = {}, own = [], counts = { moved: 0, reshaped: 0, plain: 0 }
+    for (const p of shape.parts()) {
+      const move = base && base.corners[p] ? moveOf(base.corners[p], now[p]) : null
+      if (move) { meshes[p] = base.meshes[p]; if (move !== 'same') { moves[p] = move; counts.moved++ }; continue }
+      // Not one move: the part has changed its shape. If it is still the same triangles in the same order (two guns
+      // set wider apart, a blade twisted), each keeps its place on the painted sheet: the paint is carried along.
+      // If not (a belt with fewer rounds), there is no paint to carry, and it is shown in its plain colours.
+      const fresh = shape.only(p), was = base && base.corners[p] && base.corners[p].length === now[p].length ? base.shape.only(p).tris : null
+      const carried = was && base.sheet && fresh.tris.every((tr, i) => tr.mat === was[i].mat && !tr.mark === !was[i].mark)
+      own.push(meshes[p] = carried ? host.upload(new K.Shape(fresh.tris.map((tr, i) => was[i].uv ? Object.assign({}, tr, { uv: was[i].uv }) : tr)), base.sheet) : host.upload(fresh, null))
+      counts[carried ? 'reshaped' : 'plain']++
+    }
+    s = Object.assign({ shape, meshes, moves, sheet: null, bounds: shape.bounds(), parts: shape.parts(), skin: null, standIn: counts, base, own }, about(w, b, shape))
+    stood.set(w.key, s)
+    while (stood.size > 3) { const [k0, gone] = stood.entries().next().value; stood.delete(k0); freeStandIn(gone) }
+    return s
+  }
+  // is a state's painted subject there already? (a window asks before it decides to wait)
+  const has = state => { const st = fill(state); return !!legacy(st.asset) || kept.has(wanted(st).key) }
+  /* Have a state's skin painted on the side (LABPOOL), and its subject kept as subject() would have made it.
+     -> a promise of true when it is newly there, of false when it was there already or a newer request took this
+     one's place. Rejects if the page cannot paint on the side: the caller then paints as before. */
+  const coming = new Map()                             // what is being painted now, by its key: asked for twice, painted once
+  function prepare(state) {
+    const st = fill(state)
+    if (has(st)) return Promise.resolve(false)
+    const w = wanted(st)
+    if (!coming.has(w.key)) { const p = painting(st, w); coming.set(w.key, p); const over = () => coming.delete(w.key); p.then(over, over) }
+    return coming.get(w.key)
+  }
+  function painting(st, w) {
+    const b = w.reg.build(st.asset, w.values, { far: w.far }), o = skinFor(st, w, b), ask = K.skinAsk(w.def, b, o)
+    if (!ask) { subject(Object.assign({}, st, { live: false })); return Promise.resolve(true) }
+    return LABPOOL.paint({ asset: st.asset, version: st.version, values: w.values, far: w.far, own: w.own, lens: o.lens, size: o.size, sheet: ask.o.size }, DATA).then(r => {
+      if (!r) return false
+      if (!kept.has(w.key)) {
+        // the shape as the painter returns it: every triangle that is not a mark with its place on the sheet
+        const tris = b.shape.tris.map((t, i) => t.mark ? t : Object.assign({}, t, { uv: [0, 1, 2].map(k => [r.uv[i * 6 + k * 2], r.uv[i * 6 + k * 2 + 1]]) })), shape = new K.Shape(tris)
+        keep(w.key, () => withMeshes(shape, Object.assign(about(w, b, shape), { skin: r.skin })))
+      }
+      latest[w.family] = w.key
+      return true
     })
   }
   function figure(kind, x) {
@@ -115,7 +210,7 @@ const LABVIEW = (() => {
   function scene(state) {
     const s = subject(state), mine = meant(s, state.part), part = state.part && s.parts.some(mine) ? state.part : null
     const out = (state.hide || []).map(h => meant(s, h)), hidden = p => out.some(h => h(p))
-    const items = s.parts.filter(p => (!part || mine(p) || state.show === 'ghost') && !(hidden(p) && !(part && mine(p)))).map(p => ({ mesh: s.meshes[p], ghost: !!part && !mine(p) }))
+    const items = s.parts.filter(p => (!part || mine(p) || state.show === 'ghost') && !(hidden(p) && !(part && mine(p)))).map(p => ({ mesh: s.meshes[p], ghost: !!part && !mine(p), move: (s.moves && s.moves[p]) || null }))
     const sel = chosen(s, part), points = [sel.points]
     let focus = sel.bounds
     if (state.man === 'in-place') {
@@ -532,7 +627,7 @@ const LABVIEW = (() => {
     return sheet
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, covered, eyeReport, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, has, prepare, moveOf, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, covered, eyeReport, link, unlink, catalogue, legacy,
     // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
     quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
     // for the command line: pictures as PNG data
