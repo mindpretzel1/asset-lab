@@ -11,7 +11,8 @@ async function until(test, limit, what) {
   throw new Error(what)
 }
 
-// exe: the browser's path. url: the page. -> { evaluate(expression): its value, errors: [text], close() }
+// exe: the browser's path. url: the page. ready: an expression that is truthy in the page once it has started.
+// -> { evaluate(expression): its value, ready: what that expression gave, errors: [text], close() }
 async function cdpPage(exe, url, { width = 1280, height = 800, ready, timeout = 60000 } = {}) {
   if (typeof WebSocket === 'undefined') throw new Error('rendering without Playwright needs Node 22 or newer (this is ' + process.version + ')')
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'asset-lab-page-'))
@@ -50,8 +51,8 @@ async function cdpPage(exe, url, { width = 1280, height = 800, ready, timeout = 
       return r.result.value
     }
     await send('Page.navigate', { url })
-    if (ready) await until(() => evaluate(ready).catch(() => false), timeout, 'the page did not start' + (errors.length ? ': ' + errors.join('; ') : ''))
-    return { evaluate, errors, close: async () => { try { ws.close() } catch (e) { /* already closed */ } await close() } }
+    const was = ready ? await until(() => evaluate(ready).catch(() => false), timeout, 'the page did not start' + (errors.length ? ': ' + errors.join('; ') : '')) : true
+    return { evaluate, ready: was, errors, close: async () => { try { ws.close() } catch (e) { /* already closed */ } await close() } }
   } catch (e) { await close(); throw e }
 }
 module.exports = { cdpPage }

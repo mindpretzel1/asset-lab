@@ -26,7 +26,7 @@
   <div id="bar"><i></i></div>
   <div id="step">Starting</div>
   <div id="failed" hidden>
-    <p>The page could not be built. Copy the text below and send it to Fable.</p>
+    <p>The page could not be put together. Copy the text below and send it to Fable.</p>
     <pre id="why"></pre>
   </div>
 </main>
@@ -41,7 +41,7 @@ async function ask() {
   try {
     const s = await (await fetch('/api/status', { cache: 'no-store' })).json()
     if (s.step === 'ready') return location.reload()
-    if (s.step === 'failed') { $('bar').hidden = true; $('step').textContent = ''; $('failed').hidden = false; $('why').textContent = s.error + '\n\nlab folder: ' + s.root; return }
+    if (s.step === 'failed') { $('bar').hidden = true; $('step').textContent = ''; $('failed').hidden = false; $('why').textContent = 'Asset Lab could not start.\nWhat failed: ' + s.error + '\nLab folder: ' + s.root + '\nThe log: ' + s.log; return }
     $('step').textContent = STEPS[s.step] || s.step
   } catch (e) { /* the server is between two lives: ask again */ }
   setTimeout(ask, 500)

@@ -10,6 +10,10 @@ a person looking at assets and reviewing them: nothing in it edits one.
 - `ui.css`: the look. Every colour in it is a neutral grey, so that nothing
   round the picture tints how the asset's colours are seen; the page test
   fails on any other.
+- `start.js`: `LABSTART`, the first script of the page. It watches the
+  page start and says so plainly when it does not, so that a page the
+  game has moved on from is never a black window (see "When it does not
+  start" below).
 - `app.js`: `LABAPP`, the page's line to the app's server
   (`core/app/server.js`) when it is served by one: running the lab's
   commands, and what the page remembers between visits. Opened as a
@@ -83,6 +87,31 @@ open.
 - A link pasted into the window (Ctrl+V, not into a text box) opens its
   view: the app's own window has no address bar. Any text with a link in
   it will do, a line of a review included.
+
+## When it does not start
+
+The app fetches the newest game every time it starts, and the game moves
+on without the lab. A file of the game's that throws as it loads takes
+every script after it down with it.
+
+- The page has started when its first picture is drawn (`ui.js` tells
+  `LABSTART`). With `?cli=1` there is no picture to wait for: it has
+  started when every script has run and the viewer is there.
+- An error before that is a failed start. The first one is the cause;
+  the rest follow from it. The message lies over the whole window: what
+  failed, in which file and on which line, the two versions, and one
+  main action. `build()` leaves a table of the line each file begins on
+  (`fileLines()`), so the file named is the game's or the lab's own, not
+  a line of the built page.
+- Served by the app, the same words go into its log, the message says
+  where the log is, and it offers the last version that worked
+  (`core/app/server.js` keeps the last page that started). That version
+  opens with a line under the bar saying which it is (`note` of `LABAPP`,
+  which also carries "could not get the latest version").
+- A first picture that cannot be drawn is a failed start too. A picture
+  that fails later is a line under the picture, as before.
+- After the start, an error nobody caught changes nothing in the window
+  and is a line in the app's log.
 
 ## Reviewing
 

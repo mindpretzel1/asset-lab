@@ -11,7 +11,11 @@ two files Windows runs.
 - `server.js`: `startServer()`. Serves the built page to the window, runs
   the lab's own commands for its buttons, keeps reviews and where the
   person left off as files, and stops when the window is closed. `pull()`
-  is the one thing that changes a checkout: a fast-forward of main.
+  is the one thing that changes a checkout: a fast-forward of main. It
+  also hears from the page how its start went: `started()` keeps the
+  page as the last one that worked, `failedToStart()` writes what failed
+  into the log, and `olderPage()` serves the last one that worked when
+  the person asks for it.
 - `loading.html`: the first screen, shown while the server fetches the
   latest version and builds the page. It asks the server for its status
   twice a second.
@@ -43,7 +47,8 @@ A folder named asset-lab-data beside the two checkouts, in neither (the
 environment variable ASSET_LAB_DATA names another). The server refuses a
 data folder inside a checkout. In it: the reviews folder (a draft for each
 asset, and each finished review as a dated text file), place.json (where
-the person left off), app.log, the icon, and the browser's own profile.
+the person left off), app.log, the last page that started (an HTML file
+and a few words on what it was), the icon, and the browser's own profile.
 
 ## How it starts and stops
 
@@ -54,12 +59,21 @@ the person left off), app.log, the icon, and the browser's own profile.
    The window shows the loading screen.
 3. The server fast-forwards both checkouts (30 s each at most; a checkout
    that is not on main is left as it is), builds the page, and the loading
-   screen reloads into it. Offline, or if the newest version does not
-   build, it serves the last build that worked and says so.
-4. If the pull changed the lab itself, the server starts a fresh copy of
+   screen reloads into it. Offline it builds what is already there and
+   says so in a line under the page's bar. If the newest version cannot
+   be put together, it serves the last page that started and says so
+   the same way.
+4. The page draws its first picture and tells the server, which keeps
+   that page in the data folder as the last one that worked. If instead
+   the page fails to start (the game has moved on from the lab), the
+   window says what failed and where, the server writes the same into
+   the log, and the person can open the last page that worked. Nothing
+   is rolled back in either checkout: the older page is one file, served
+   as it was built.
+5. If the pull changed the lab itself, the server starts a fresh copy of
    itself on the same port with the same token and stops; the waiting
    window does not notice.
-5. Each window holds one connection open. Ten seconds after
+6. Each window holds one connection open. Ten seconds after
    the last one goes, the server stops. A server no window ever opens on
    stops after five minutes.
 
@@ -79,7 +93,18 @@ the person left off), app.log, the icon, and the browser's own profile.
   straight to a `.cmd` cannot be pinned.
 - The server's log is the thing to ask for when something fails on a
   person's computer: every start, update, build, command and stop is a
-  line in app.log.
+  line in app.log, and so is a page that did not start (in capitals, to
+  be found) and any error in the page after it did.
+- The server puts its line for the page (the token) on the line `<head>`
+  is on. One line more, and every line number the page reports would be
+  out by one.
+- The last page that worked is the page only. Its buttons that run the
+  lab's commands run the newest files, and may fail where the page did.
+- On the PC every text file of both checkouts has Windows line ends:
+  Git for Windows converts them. A file read line by line must take
+  both: split on the line feed and trim each line, as `gameOrder` in the
+  plugin does. The app test builds and opens the page from such a copy
+  of both.
 
 Test: `node lab.js test app`. It starts the real launcher, opens the page
 from the server, runs commands from its buttons and closes the window; a

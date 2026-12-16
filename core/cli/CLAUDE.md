@@ -9,13 +9,18 @@ the code for each is here.
   function, runs it, then runs every asset file inside it. Returns the scope:
   an object with every public name of the kit.
 - `build.js`: `build()` makes the page as text (the lab's own commit goes
-  in with it, for a review to say what it was made on). `fingerprint()` is what a
-  picture depends on; `previousVersion()` finds an asset's earlier source
-  in git.
+  in with it, for a review to say what it was made on). Every script in
+  it begins with a line naming its file, and `fileLines()` leaves a table
+  of where each begins, so that an error can be told by file and line.
+  `fingerprint()` is what a picture depends on; `previousVersion()` finds
+  an asset's earlier source in git.
 - `page.js`: `labPage()` opens the built page in a headless browser, once,
   and runs viewer calls in it. With Playwright installed it drives
   Playwright's Chromium; without (a person's own PC, where the app's
   buttons run these commands) it drives the Edge or Chrome that is there.
+  A page that does not start fails the command in one line, in the
+  page's own words: what failed, and in which file
+  (`core/browser/start.js`).
 - `browser.js`: `findBrowser()` finds that Edge or Chrome, and holds the
   arguments for the app's window and for a headless page.
 - `cdp.js`: `cdpPage()`, the headless page without Playwright: the

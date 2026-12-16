@@ -4,7 +4,8 @@
 //
 // What it will and will not do:
 //  - It runs only the commands in COMMANDS below, each built from checked parts, and never through a shell.
-//  - It writes only under the data folder (reviews, where the person left off, its log) and out/ (pictures).
+//  - It writes only under the data folder (reviews, where the person left off, its log, the last page that
+//    started) and out/ (pictures).
 //  - It never commits or pushes. The one thing it asks git to change is a fast-forward of each checkout at start.
 //  - A request must come from its own page: the right address (Host), and for anything but a picture or the
 //    status, the token the page was given when it was served.
@@ -15,6 +16,8 @@ const PORT = 4517                                  // the app's usual port: the 
 const LINGER = 10000                               // ms the server waits for a window to come back (a reload, a laptop waking) before it stops
 const IDLE = 5 * 60000                             // ms it waits for a first window
 const LIMIT = 2 << 20                              // bytes of request it will read
+const LOG = 'app.log'                              // the log's name in the data folder: what a person is asked to send when something fails
+const WORKED = 'last-page-that-worked'             // the last page that started, kept in the data folder: .html, and .json saying what it was
 
 // The data folder: beside the checkouts, in neither. ASSET_LAB_DATA names another.
 const dataDir = (root = ROOT) => path.resolve(process.env.ASSET_LAB_DATA || path.join(root, '..', 'asset-lab-data'))
@@ -68,8 +71,11 @@ async function startServer(o = {}) {
   fs.mkdirSync(reviews, { recursive: true })
   const token = o.token || crypto.randomBytes(18).toString('hex'), outDir = path.join(root, 'out')
   // step: starting, updating, building, ready or failed. windows: how many have this server's page open
-  const status = { app: 'asset-lab', root, step: 'starting', note: '', error: '', updated: {}, versions: {}, reviews, windows: 0 }
-  let html = null, port = 0
+  const status = { app: 'asset-lab', root, step: 'starting', note: '', error: '', updated: {}, versions: {}, reviews, log: path.join(data, LOG), windows: 0 }
+  // html: the page being served. fresh: it is this start's own build, so if it starts it becomes the last that worked
+  let html = null, port = 0, fresh = false
+  const worked = path.join(data, WORKED + '.html'), workedAs = path.join(data, WORKED + '.json')
+  const short = v => ((v || {}).commit || '?').slice(0, 7)
 
   // ---- getting ready: the latest of both checkouts, then the page ----
   async function prepare() {
@@ -84,16 +90,39 @@ async function startServer(o = {}) {
     status.step = 'building'
     await new Promise(r => setTimeout(r, 20))        // let the window hear that before the build keeps this process busy
     const kept = path.join(root, require('../cli/build').PAGE)
-    try { html = await (o.build || require('../cli/build').build)(); if (!o.build) fs.writeFileSync(kept, html) }
+    try { html = await (o.build || require('../cli/build').build)(); fresh = true; if (!o.build) fs.writeFileSync(kept, html) }
     catch (e) {
       log('build failed: ' + e.message)
-      // a build that fails leaves the last one that worked
-      if (!o.build && fs.existsSync(kept)) { html = fs.readFileSync(kept, 'utf8'); status.note = 'The newest version did not build, so this is the last one that did. ' + e.message }
-      else { status.step = 'failed'; status.error = e.message; return }
+      // a build that fails leaves the last page that started, or else the last one that was built
+      const was = lastWorked(), old = was ? worked : !o.build && fs.existsSync(kept) ? kept : null
+      if (!old) { status.step = 'failed'; status.error = e.message; return }
+      html = fs.readFileSync(old, 'utf8')
+      status.note = 'The newest version could not be put together, so this is ' + (was ? 'the last one that worked, from ' + was.when : 'the one before it') + '. What failed is in ' + LOG + '.'
     }
     for (const [name, dir] of Object.entries(dirs)) status.versions[name] = await versionOf(dir)
     status.step = 'ready'
-    log('ready: lab ' + ((status.versions.lab || {}).commit || '?').slice(0, 7) + ', game ' + ((status.versions.game || {}).commit || '?').slice(0, 7))
+    log('ready: lab ' + short(status.versions.lab) + ', game ' + short(status.versions.game))
+  }
+
+  // ---- the page says how its start went (core/browser/start.js) ----
+  const WHEN = { day: 'numeric', month: 'long', year: 'numeric' }
+  // what the last page that started was: { when, lab, game }, or null if none is kept
+  function lastWorked() { const w = readJSON(workedAs); return w && fs.existsSync(worked) ? w : null }
+  // The first picture was drawn. This start's own build is kept as the last page that worked, for a day when the
+  // newest one does not start.
+  function started() {
+    if (!fresh) return { kept: false }
+    fresh = false
+    writeFile(worked, html); writeFile(workedAs, JSON.stringify({ when: new Date().toLocaleDateString('en-GB', WHEN), lab: short(status.versions.lab), game: short(status.versions.game) }, null, 1))
+    log('the page started: kept as the last page that worked')
+    return { kept: true }
+  }
+  // The page did not start, or after its start something went wrong that nobody saw: a line in the log. -> where the
+  // log is, and what the last page that started was
+  function failedToStart(r) {
+    const text = String(r.text || '').slice(0, 4000).split(/\r?\n/).map(l => l.trim()).filter(Boolean).join(' | ')
+    log((r.started ? 'error in the page: ' : 'THE PAGE DID NOT START. ') + text)
+    return { folder: data, log: status.log, worked: lastWorked() }
   }
 
   // ---- commands ----
@@ -187,8 +216,17 @@ async function startServer(o = {}) {
     req.on('error', no)
   })
   const loading = () => fs.readFileSync(path.join(__dirname, 'loading.html'), 'utf8')
-  // the page is told who serves it: its token, with which it may ask for more
-  const withToken = page => page.replace('<head>', () => '<head>\n<script>window.LAB_APP = ' + JSON.stringify({ token }) + '</script>')
+  // the page is told who serves it: its token, with which it may ask for more, and anything the person should know
+  // about this version (more: { note }, and older: true for the last page that worked, served in place of the newest)
+  // It goes on the line <head> is on: a line more, and the page's own table of where each file begins would be out by one.
+  const withToken = (page, more) => page.replace('<head>', () => '<head><script>window.LAB_APP = ' + JSON.stringify(Object.assign({ token }, more)).replace(/</g, '\\u003c') + '</script>')
+  // the last page that worked, when the newest did not start and the person asked for it
+  function olderPage() {
+    const was = lastWorked()
+    if (!was) return null
+    log('opened the last page that worked (' + was.when + ': lab ' + was.lab + ', game ' + was.game + ')')
+    return withToken(fs.readFileSync(worked, 'utf8'), { older: true, note: 'This is the version from ' + was.when + ', the last one that worked. The newest one did not start: what failed is in ' + LOG + '.' })
+  }
 
   async function answer(req, res) {
     const here = ['127.0.0.1:' + port, 'localhost:' + port], url = new URL(req.url, 'http://' + here[0]), at = url.pathname
@@ -196,7 +234,10 @@ async function startServer(o = {}) {
     if (!here.includes(req.headers.host)) return refuse(res, 403, 'not this address')
     if (req.headers.origin && !here.map(h => 'http://' + h).includes(req.headers.origin)) return refuse(res, 403, 'not from the app')
     const get = req.method === 'GET', mine = req.headers['x-lab-token'] === token || url.searchParams.get('t') === token
-    if (get && at === '/') return send(res, 200, withToken(status.step === 'ready' ? html : loading()), 'text/html; charset=utf-8')
+    if (get && at === '/') {
+      const ready = status.step === 'ready', older = ready && url.searchParams.get('worked') ? olderPage() : null
+      return send(res, 200, older || withToken(ready ? html : loading(), ready && status.note ? { note: status.note } : {}), 'text/html; charset=utf-8')
+    }
     if (get && at === '/api/status') return json(res, status)
     if (get && at === '/icon.png') return send(res, 200, require('./icon').png(64), 'image/png')
     if (get && at.startsWith('/out/')) {
@@ -207,6 +248,8 @@ async function startServer(o = {}) {
     // everything else is for the page this server gave out, which has the token
     if (!mine) return refuse(res, 403, 'the app\'s own page only')
     if (get && at === '/api/alive') return alive(req, res)
+    if (req.method === 'POST' && at === '/api/started') return json(res, started())
+    if (req.method === 'POST' && at === '/api/failed') return json(res, failedToStart(await body(req)))
     if (get && at === '/api/place') return json(res, readJSON(path.join(data, 'place.json')) || {})
     if (req.method === 'PUT' && at === '/api/place') { writeFile(path.join(data, 'place.json'), JSON.stringify(await body(req), null, 1)); return json(res, { kept: true }) }
     if (req.method === 'POST' && at === '/api/run') return json(res, told(run(await body(req))))
@@ -240,4 +283,4 @@ async function startServer(o = {}) {
   const prepared = prepare().catch(e => { status.step = 'failed'; status.error = e.message; log('failed: ' + e.stack) })
   return { port, url: 'http://127.0.0.1:' + port + '/', token, status, data, reviews, stop, stopped, prepared }
 }
-module.exports = { startServer, pull, versionOf, dataDir, COMMANDS, PORT }
+module.exports = { startServer, pull, versionOf, dataDir, COMMANDS, PORT, LOG }

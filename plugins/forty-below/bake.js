@@ -8,7 +8,9 @@
 //                     things) and its moves (how the game turns each moving part), as plain numbers.
 //   b17g-<version>.js const B17G_<VERSION>: the mesh in the game's own vertex layout, a table of its parts, and the
 //                     two sheets of each coat: its colours (col) and its surface sheet (srf).
-// baked-model.js in this folder is the few lines that turn one of those constants into the game's meshes.
+// The few lines that turn one of those constants into the game's meshes are the game's own now
+// (game:src/models/baked-model.js). They were written here and the game took them in at its round 19; the lab keeps
+// no copy, and its page and the bake test run the game's.
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), crypto = require('crypto')
 const { ROOT, read, scopeSource, assetFolders } = require('../../core/cli/scope')
 const plugin = require('./plugin')

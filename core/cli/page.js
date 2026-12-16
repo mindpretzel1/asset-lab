@@ -5,6 +5,10 @@
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url')
 const { ROOT } = require('./scope'), { build } = require('./build'), { findBrowser, SOFTWARE } = require('./browser')
 let open = null
+// In the page: has it started (true), or failed to (the page's own account of it, from core/browser/start.js)?
+// Kept as text because both ways of driving a browser run it there.
+const STARTED = "typeof LABSTART !== 'undefined' && (LABSTART.failed ? { failed: LABSTART.failed } : LABSTART.started)"
+const didNotStart = f => new Error('the lab page did not start: ' + f.what + (f.where ? ' (' + f.where + ')' : ''))
 
 // file:///... for a path: right on Windows too, and with spaces in it
 const address = (file, more = '') => pathToFileURL(file).href + more
@@ -23,8 +27,10 @@ async function labPage() {
   page.on('pageerror', e => errors.push(e.message + ' ' + (e.stack || '').split('\n').slice(1, 3).join(' | ')))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 500)) })
   await page.goto(address(file, '?cli=1'))
-  try { await page.waitForFunction(() => typeof LABVIEW !== 'undefined', null, { timeout: 60000 }) }
-  catch (e) { await browser.close(); throw new Error('the lab page did not start: ' + (errors.join('; ') || e.message)) }
+  try {
+    const how = await (await page.waitForFunction(STARTED, null, { timeout: 60000 })).jsonValue()
+    if (how.failed) throw didNotStart(how.failed)
+  } catch (e) { await browser.close(); throw /did not start/.test(e.message) ? e : new Error('the lab page did not start: ' + (errors.join('; ') || e.message)) }
   open = {
     page, errors, browser, file,
     // run fn(LABVIEW, ...args) in the page
@@ -37,7 +43,8 @@ async function labPage() {
 async function ownBrowser(file) {
   const exe = findBrowser()
   if (!exe) throw new Error('rendering needs a browser: Edge or Chrome on this computer, or Playwright with Chromium (the build and the geometry checks need none)')
-  const page = await require('./cdp').cdpPage(exe, address(file, '?cli=1'), { ready: "typeof LABVIEW !== 'undefined'" })
+  const page = await require('./cdp').cdpPage(exe, address(file, '?cli=1'), { ready: STARTED })
+  if (page.ready.failed) { await page.close(); throw didNotStart(page.ready.failed) }
   return {
     errors: page.errors, file,
     run: (fn, ...args) => page.evaluate('(' + fn.toString() + ')(LABVIEW, ...' + JSON.stringify(args) + ')'),

@@ -35,5 +35,6 @@ const LABAPP = (() => {
     line.onopen = () => { clearTimeout(down); document.body && document.body.classList.remove('adrift') }
     line.onerror = () => { clearTimeout(down); down = setTimeout(() => document.body.classList.add('adrift'), 8000) }
   }
-  return { on: !!app, get: p => ask('GET', p), put: (p, b) => ask('PUT', p, b), post: (p, b) => ask('POST', p, b || {}), run, remembered, remember, place: () => place }
+  // note: a line from the server about this version (it is not the newest, and why), for the page to show
+  return { on: !!app, note: app && app.note || '', get: p => ask('GET', p), put: (p, b) => ask('PUT', p, b), post: (p, b) => ask('POST', p, b || {}), run, remembered, remember, place: () => place }
 })()

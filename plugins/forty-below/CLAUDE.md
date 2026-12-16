@@ -9,7 +9,11 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `plugin.js`: where the game's repository is (`gameRepo`, for the app's
   setup), and which of the game's files the lab runs (its renderer, shaders,
   film look, kit, hangar and the data it bakes at build time), in the
-  game's own order. `gameStamp()` is the game as it stands in its checkout,
+  game's own order. The list is a rule, not names: `takes` is the folders
+  the lab draws with, `leaves` the files of those folders it does not run,
+  and `gameFiles()` reads the rest from `game:src/build-order.txt`. So a
+  file the game adds to one of those folders is run without a change
+  here. `gameStamp()` is the game as it stands in its checkout,
   uncommitted changes included: pictures are kept by it.
 - `seam-no-aircraft.js`, `seam-no-missions.js`, `seam-keep-clutter.js`: each
   runs just before one game file and stubs what the lab leaves out, or keeps
@@ -41,11 +45,12 @@ wherever the environment variable FORTY_BELOW_DIR points.
   the settings it is baked with (`checkMoves`). Output goes to a folder
   named bake under out, which is not committed; the command refuses a
   folder inside the game.
-- `baked-model.js`: `bakedModel()` and `bakedSkin()`, the few lines that
-  make the game's meshes and textures of a baked version. Written with the
-  game's names only, for the game's developer to take as it is; the lab's
-  page runs it too (`labSheet()` uses `bakedSkin()`), and the bake test
-  draws through it.
+- The few lines that make the game's meshes and textures of a baked
+  version (`game:bakedModel()`, `game:bakedSkin()`) are the game's own
+  file now, `game:src/models/baked-model.js`. They were written here and
+  the game took them in at its round 19. The lab keeps no copy: its page
+  runs the game's (`labSheet()` uses it), and the bake test draws
+  through it, so a bake is proven against the reader the game ships.
 - `play.js` and `in-play.js`: the game itself in play, for before and after.
   `playPage()` opens the game's own built page headless through the game's
   own test helper (`game:tools/lib/browser.js`), starts a mission and holds
@@ -89,6 +94,16 @@ unchanged, each as its own script, so the lab draws with the game's real
 The lab follows the game's checkout as it is. If the game renames something
 the adapter or a seam uses, `node lab.js test plugin` fails and says what.
 Fix the adapter; never paste the game's code here to get going again.
+
+- A new file in a folder of `takes` is run as it comes. If the lab should
+  not run it (it wants something the lab leaves out), add it to `leaves`
+  with the reason, or give it a seam.
+- A file of a folder the lab does not draw with (the game's screens, its
+  play, its sound) that the hangar starts to call as it loads: add the
+  file to `takes`, or a seam that stands in for it.
+- The game's files and the plugin's share one scope. Never give a
+  function here the name of one of the game's: the later one would
+  quietly replace the earlier. The plugin test fails on it.
 
 ## The game in play
 

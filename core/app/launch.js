@@ -9,13 +9,13 @@
 // stops when the window is closed. What it did is in app.log in the data folder.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process')
 const { ROOT } = require('../cli/scope'), { findBrowser, windowArgs } = require('../cli/browser')
-const { startServer, dataDir, PORT } = require('./server')
+const { startServer, dataDir, PORT, LOG } = require('./server')
 
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const tooOld = () => +process.versions.node.split('.')[0] < 22 ? 'Asset Lab needs Node 22 or newer; this is ' + process.version + '. Install the current LTS from nodejs.org.' : null
 // the log: one dated line for each thing the server did. Started afresh when it has grown long.
 function logTo(data) {
-  const file = path.join(data, 'app.log')
+  const file = path.join(data, LOG)
   fs.mkdirSync(data, { recursive: true })
   try { if (fs.statSync(file).size > 400000) fs.renameSync(file, file + '.old') } catch (e) { /* no log yet */ }
   return line => { try { fs.appendFileSync(file, new Date().toISOString() + '  ' + line + '\n') } catch (e) { /* a log that cannot be written stops nothing */ } }
@@ -74,7 +74,7 @@ async function command(a) {
     startDetached(port, a)
     let up = null
     for (let k = 0; k < 80 && !up; k++) { await wait(250); up = await statusOf(port) }
-    if (!up) { console.log('Asset Lab did not start. Send this file to Fable: ' + path.join(data, 'app.log')); return 1 }
+    if (!up) { console.log('Asset Lab did not start. Send this file to Fable: ' + path.join(data, LOG)); return 1 }
   }
   if (!a['no-window']) openWindow(url, data)
   console.log('Asset Lab is open at ' + url)

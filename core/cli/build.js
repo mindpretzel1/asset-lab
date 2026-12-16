@@ -11,11 +11,8 @@ const git = (...args) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 
 function gameScripts() {
   const dir = path.join(plugin.gameDir(), 'src')
   if (!plugin.hasGame()) throw new Error('no game checkout at ' + plugin.gameDir() + ': clone mindpretzel1/ball-turret-test beside this repo, or set FORTY_BELOW_DIR')
-  const order = fs.readFileSync(path.join(dir, 'build-order.txt'), 'utf8').split('\n').map(s => s.trim()).filter(s => s && !s.startsWith('#'))
-  const missing = plugin.gameFiles.filter(f => !order.includes(f))
-  if (missing.length) throw new Error('the game no longer lists ' + missing.join(', ') + ' in src/build-order.txt: update plugins/forty-below/plugin.js')
-  return order.filter(f => plugin.gameFiles.includes(f)).map(f => {
-    const seam = plugin.seams[f] ? '<script>\n' + read(plugin.dir + '/' + plugin.seams[f]) + '</script>\n' : ''
+  return plugin.gameFiles().map(f => {
+    const seam = plugin.seams[f] ? '<script>\n// ' + plugin.dir + '/' + plugin.seams[f] + '\n' + read(plugin.dir + '/' + plugin.seams[f]) + '</script>\n' : ''
     return seam + "<script>\n'use strict';\n// game: src/" + f + '\n' + fs.readFileSync(path.join(dir, f), 'utf8') + '\n</script>\n'
   }).join('')
 }
@@ -44,21 +41,38 @@ function labData() {
   }
   // the lab's own commit: a review says which version of the asset it was made on
   let lab = 'unknown'; try { lab = git('rev-parse', '--short', 'HEAD').trim() + (git('status', '--porcelain').trim() ? ' with uncommitted changes' : '') } catch (e) { /* not a checkout */ }
-  return { lab: { commit: lab }, game: { commit: plugin.gameCommit(), files: plugin.gameFiles.length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
+  return { lab: { commit: lab }, game: { commit: plugin.gameCommit(), files: plugin.gameFiles().length }, assets: assets.map(a => ({ id: a.id, dir: a.dir, files: a.files, images: a.images })), sources, images, previous }
 }
 const optional = f => fs.existsSync(path.join(ROOT, f)) ? read(f) : ''
+// Where each file's first line is in the page: [[line of the page, file], ...] in order. The page's own start
+// (core/browser/start.js) reads it to say in which file an error was. Every script begins with a line naming its
+// file, and the lab's scope names each file it joins.
+function fileLines(html) {
+  const lines = html.split('\n').map(l => l.replace(/\r$/, '')), map = []
+  for (let i = 1; i < lines.length; i++) {
+    const m = /^\/\/ (---- )?((?:game: )?[\w./-]+\.js)$/.exec(lines[i])
+    if (m && (m[1] || lines[i - 1] === '<script>' || lines[i - 1] === "'use strict';")) map.push([i + 2, m[2]])
+  }
+  return map
+}
 // the whole page as text
 function build() {
-  const data = JSON.stringify(labData()).replace(/</g, '\\u003c')
-  // the page's line to the app's server comes first: it says "this window is here" before the long work starts
-  const scripts = '<script>\n// core/browser/app.js\n' + read('core/browser/app.js') + '</script>\n' + gameScripts()
-    + plugin.page.map(f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
-    + '<script>\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
+  const info = labData(), data = JSON.stringify(info).replace(/</g, '\\u003c')
+  const script = f => '<script>\n// ' + f + '\n' + read(f) + '</script>\n'
+  // first the watcher that says so when the page does not start, then the page's line to the app's server, which
+  // says "this window is here" before the long work starts
+  const scripts = script('core/browser/start.js') + script('core/browser/app.js') + gameScripts()
+    + plugin.page.map(script).join('')
+    + '<script>\n// the lab\'s own scope: the files of core/load-order.txt\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
     + '<script type="application/json" id="lab-data">' + data + '</script>\n'
-    + ['core/viewer/view.js', 'core/review/review.js', 'core/browser/ui.js', 'core/browser/panels.js', 'core/browser/review.js'].map(f => optional(f) && '<script>\n// ' + f + '\n' + read(f) + '</script>\n').join('')
-  return read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
+    + ['core/viewer/view.js', 'core/review/review.js', 'core/browser/ui.js', 'core/browser/panels.js', 'core/browser/review.js'].map(f => optional(f) && script(f)).join('')
+    + '<!--ABOUT-->\n'
+  const html = read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
     .replace('<!--BODY-->', () => optional('core/browser/body.html').replace('<!--STAGE-->', () => read(plugin.dir + '/' + plugin.stage)) || read(plugin.dir + '/' + plugin.stage))
     .replace('<!--SCRIPTS-->', () => scripts)
+  // one line for one line: nothing above it moves
+  const about = { lab: info.lab.commit, game: info.game.commit, files: fileLines(html) }
+  return html.replace('<!--ABOUT-->', () => '<script type="application/json" id="lab-about">' + JSON.stringify(about).replace(/</g, '\\u003c') + '</script>')
 }
 // a fingerprint of everything a picture of one asset depends on, for skipping renders that would come out the same
 function fingerprint(extra) {

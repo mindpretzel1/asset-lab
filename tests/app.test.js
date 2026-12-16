@@ -49,16 +49,26 @@ module.exports = async t => {
   execFileSync('git', ['clone', '-q', origin, theirs], { stdio: 'ignore' }); g(theirs, 'checkout', '-q', '-b', 'main'); fs.writeFileSync(path.join(theirs, 'a.txt'), 'one'); g(theirs, 'add', '.'); g(theirs, 'commit', '-q', '-m', 'one'); g(theirs, 'push', '-q', 'origin', 'main')
   execFileSync('git', ['clone', '-q', origin, mine], { stdio: 'ignore' })
   t.ok('nothing new: it says so', await pull(mine) === 'current')
+  // the tests themselves begin with the same fetch, of the game (tests/run.js)
+  const { latestGame } = require('./run'), asGame = { hasGame: () => true, gameDir: () => mine, gameCommit: () => g(mine, 'rev-parse', 'HEAD').trim() }
+  let tested = await latestGame(asGame, [])
+  t.ok('a test run says which commit of the game it tests, and that it is the latest main', tested.ok && /^game [0-9a-f]{7}: the latest main$/.test(tested.line), tested.line)
   fs.writeFileSync(path.join(theirs, 'a.txt'), 'two'); g(theirs, 'commit', '-q', '-am', 'two'); g(theirs, 'push', '-q', 'origin', 'main')
-  t.ok('a newer main is fetched', await pull(mine) === 'updated' && fs.readFileSync(path.join(mine, 'a.txt'), 'utf8') === 'two')
+  tested = await latestGame(asGame, [])
+  t.ok('a newer main is fetched', tested.ok && /: the latest main, just fetched$/.test(tested.line) && await pull(mine) === 'current' && fs.readFileSync(path.join(mine, 'a.txt'), 'utf8') === 'two', tested.line)
   fs.writeFileSync(path.join(mine, 'a.txt'), 'mine'); g(mine, 'commit', '-q', '-am', 'mine'); fs.writeFileSync(path.join(theirs, 'a.txt'), 'three'); g(theirs, 'commit', '-q', '-am', 'three'); g(theirs, 'push', '-q', 'origin', 'main')
   const split = await pull(mine)
   t.ok('a checkout with a commit of its own is left alone: fast-forward only', /^not updated/.test(split) && fs.readFileSync(path.join(mine, 'a.txt'), 'utf8') === 'mine', split)
   g(mine, 'reset', '-q', '--hard', 'HEAD~1'); fs.renameSync(origin, origin + '.gone')
   const off = await pull(mine)
   t.ok('with no way to reach it (offline), it says so and changes nothing', /^not updated/.test(off) && fs.readFileSync(path.join(mine, 'a.txt'), 'utf8') === 'two', off)
+  tested = await latestGame(asGame, [10])
+  t.ok('  a test run that cannot fetch the latest game fails, and says why that matters', !tested.ok && /could not be brought to its latest main \(not updated: .+\)\. The app fetches the newest game every time it starts/.test(tested.line), tested.line)
   g(mine, 'checkout', '-q', '-b', 'work')
   t.ok('a checkout on another branch is somebody\'s work: left as it is', /^left as it is \(on work\)/.test(await pull(mine)))
+  tested = await latestGame(asGame, [])
+  t.ok('  and a test run tests it as it is, and says so', tested.ok && /left as it is \(on work\): tested as it is, which may not be the latest main$/.test(tested.line), tested.line)
+  t.ok('  with no game checkout at all, the run says so and the tests that need it fail by themselves', (await latestGame({ hasGame: () => false })).ok)
   t.ok('a folder that is no checkout is missing', await pull(path.join(tmp, 'nothing here')) === 'missing')
 
   // ---- the server, with a page and a command of the test's own ----
@@ -143,6 +153,35 @@ module.exports = async t => {
   try { await startServer({ port: 0, data: path.join(ROOT, 'out', 'data') }) } catch (e) { refused = e.message }
   t.ok('the data folder may not be inside a checkout', /outside both checkouts/.test(refused), refused)
 
+  // ---- a page that does not start: said in the log, with the last page that did start kept for that day ----
+  const data2 = path.join(tmp, 'more data'), log2 = [], pageOf = words => '<html><head></head><body>' + words + '</body></html>'
+  const post = (srv, at, body, token = srv.token) => fetch(srv.url.slice(0, -1) + at, { method: 'POST', headers: { 'X-Lab-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(async r => ({ code: r.status, value: await r.json().catch(() => null) }))
+  const one = await startServer({ port: 0, data: data2, build: () => pageOf('the first page'), log: l => log2.push(l) }); await one.prepared
+  let told = await post(one, '/api/failed', { text: 'Asset Lab could not start.\nWhat failed: x is not defined\nWhere: the game\'s file src/a.js, line 3' })
+  t.ok('a page that did not start is one line in the log, and is told where the log is', told.code === 200 && told.value.folder === data2 && told.value.log === path.join(data2, 'app.log') && one.status.log === told.value.log
+    && log2.some(l => l === 'THE PAGE DID NOT START. Asset Lab could not start. | What failed: x is not defined | Where: the game\'s file src/a.js, line 3'), JSON.stringify(told) + log2.join(' / '))
+  t.ok('  with no earlier page kept, there is none to offer, and asking for one gives the newest', told.value.worked === null && (await (await fetch(one.url + '?worked=1')).text()).includes('the first page'))
+  t.ok('  only the app\'s own page may say so', (await post(one, '/api/failed', { text: 'x' }, 'not the token')).code === 403 && (await post(one, '/api/started', {}, 'not the token')).code === 403)
+  const kept2 = await post(one, '/api/started'), was = JSON.parse(fs.readFileSync(path.join(data2, 'last-page-that-worked.json'), 'utf8'))
+  t.ok('a page that started is kept as the last page that worked, with its date', kept2.value.kept === true && fs.readFileSync(path.join(data2, 'last-page-that-worked.html'), 'utf8').includes('the first page') && /^\d{1,2} [A-Z][a-z]+ \d{4}$/.test(was.when), JSON.stringify(was))
+  t.ok('  once for each start', (await post(one, '/api/started')).value.kept === false)
+  one.stop('the test is done with it'); await one.stopped
+  const two = await startServer({ port: 0, data: data2, build: () => pageOf('the second page'), log: l => log2.push(l) }); await two.prepared
+  told = await post(two, '/api/failed', { text: 'Asset Lab could not start.' })
+  const older = await (await fetch(two.url + '?worked=1')).text()
+  t.ok('when a newer page does not start, the last one that worked is offered', told.value.worked && told.value.worked.when === was.when, JSON.stringify(told.value))
+  t.ok('  and served when asked for, saying which version it is; the newest stays where it was', older.includes('the first page') && /"older":true/.test(older) && older.includes('This is the version from ' + was.when + ', the last one that worked')
+    && (await (await fetch(two.url)).text()).includes('the second page') && log2.some(l => /^opened the last page that worked/.test(l)))
+  t.ok('  the server\'s line in the page adds no line to it: the page knows its own line numbers', older.split('\n').length === pageOf('').split('\n').length)
+  await post(two, '/api/failed', { text: 'r is null (the lab\'s file core/browser/ui.js, line 88)', started: true })
+  t.ok('an error after the start is a line of its own in the log', log2.includes('error in the page: r is null (the lab\'s file core/browser/ui.js, line 88)'))
+  two.stop('the test is done with it'); await two.stopped
+  const three = await startServer({ port: 0, data: data2, build: () => { throw new Error('the game no longer lists shaders/') }, log: l => log2.push(l) }); await three.prepared
+  const fell = await (await fetch(three.url)).text()
+  t.ok('a newest version that cannot be put together: the last page that worked is opened, and says so', three.status.step === 'ready' && fell.includes('the first page') && /"note":"The newest version could not be put together, so this is the last one that worked, from /.test(fell)
+    && log2.includes('build failed: the game no longer lists shaders/'), three.status.step + ' ' + fell.slice(0, 300))
+  three.stop('the test is done with it'); await three.stopped
+
   // ---- the real thing: the launcher starts the server on its own, the page opens from it, and closing it ends it ----
   const env = Object.assign({}, process.env, { ASSET_LAB_DATA: data }), port = 4500 + Math.floor(Math.random() * 400), lab = path.join(ROOT, 'lab.js')
   const launch = () => spawnSync(process.execPath, [lab, 'app', '--no-pull', '--no-window', '--port', String(port)], { env, encoding: 'utf8', timeout: 60000 })
@@ -158,6 +197,9 @@ module.exports = async t => {
   const level = async to => { await page.click('#quality button[data-level=' + to + ']'); await page.waitForTimeout(to === 'low' ? 700 : 100) }, shown = () => page.$eval('#quality .on', b => b.dataset.level)
   const picture = () => page.evaluate(() => LABVIEW.png(LABVIEW.tile(LABUI.state(), 96, 96)))
   t.ok('the page knows it is in the app', await page.evaluate(() => LABAPP.on && !!LAB_APP.token))
+  for (let k = 0; k < 40 && !fs.existsSync(path.join(data, 'last-page-that-worked.json')); k++) await wait(100)
+  t.ok('its first picture drawn, it is kept as the last page that worked', fs.existsSync(path.join(data, 'last-page-that-worked.html')) && /the page started: kept as the last page that worked/.test(fs.readFileSync(path.join(data, 'app.log'), 'utf8'))
+    && !(await page.evaluate(() => LABAPP.note)) && await page.$eval('#notice', e => e.hidden))
   // quality
   t.ok('a window starts at the game\'s medium level', await shown() === 'medium' && (await page.evaluate(() => [LABVIEW.quality().level, LABVIEW.catalogue().facts.level])).join() === 'medium,medium')
   await level('high')
@@ -203,6 +245,29 @@ module.exports = async t => {
   t.ok('closing the window stops the server', gone && /stopping: the window was closed/.test(fs.readFileSync(path.join(data, 'app.log'), 'utf8')))
   t.ok('  and still nothing in the repo was touched', changed() === before, changed())
 
+  // ---- the game has moved on and the newest page does not start: a plain message, not a black window ----
+  // (As at the game's round 19: one of its files that the others need as they load is not in the page.)
+  const P = require('../core/cli/files').plugin(), log3 = []
+  P.leaves.push('hangar/state.js')
+  let broken; try { broken = require('../core/cli/build').build() } finally { P.leaves.pop() }
+  const bad = await startServer({ port: 0, data, build: () => broken, linger: 300, log: l => log3.push(l) }); await bad.prepared
+  const black = await (await labPage()).browser.newPage({ viewport: { width: 1366, height: 768 } })
+  await black.goto(bad.url + '#a=enamel-mug'); await black.waitForFunction(() => { const m = document.getElementById('failed-more'); return m && m.textContent }, null, { timeout: 60000 })
+  const says = await black.evaluate(() => ({ title: document.querySelector('#failed h1').textContent, text: document.getElementById('failed-text').textContent, more: document.getElementById('failed-more').textContent,
+    main: [...document.querySelectorAll('#failed button.main:not([hidden])')].map(b => b.textContent), failed: LABSTART.failed, covers: (r => r.width === innerWidth && r.height === innerHeight)(document.getElementById('failed').getBoundingClientRect()) }))
+  t.ok('the window says that it could not start, over the whole of it', says.title === 'Asset Lab could not start' && says.covers, JSON.stringify(says).slice(0, 300))
+  t.ok('  what failed, and in which of the game\'s files', says.failed.what.length > 5 && /^the game's file src\/hangar\/[\w-]+\.js, line \d+$/.test(says.failed.where) && says.text.includes('What failed: ' + says.failed.what) && says.text.includes('Where: ' + says.failed.where)
+    && /Versions: asset-lab \w+.*, the game [0-9a-f]{7}/.test(says.text), says.text)
+  t.ok('  where the log is, and the same words are in it', says.more.includes('It is also in app.log, in the folder ' + data + '.') && log3.some(l => l.startsWith('THE PAGE DID NOT START. Asset Lab could not start. | What failed: ' + says.failed.what + ' | Where: ' + says.failed.where)), says.more + ' / ' + log3.join(' / '))
+  t.ok('  and it offers the last version that worked, as the one main action', says.main.join() === 'Open the last version that worked' && /^The last version that worked is from \d{1,2} [A-Z][a-z]+ \d{4}\./.test(says.more), says.main.join() + ' / ' + says.more)
+  const blackErrors = []; black.on('pageerror', e => blackErrors.push(e.message))
+  await black.click('#failed-older'); await black.waitForFunction(() => typeof LABUI !== 'undefined' && LABUI && LABUI.ready(), null, { timeout: 120000 })
+  const back = await black.evaluate(() => ({ note: document.getElementById('notice-text').textContent, shown: !document.getElementById('notice').hidden, asset: LABUI.state().asset, failed: LABSTART.failed, drawn: LABVIEW.look(LABUI.state(), 64).cover }))
+  t.ok('that version opens, draws, and says under its bar which it is', /^This is the version from \d{1,2} [A-Z][a-z]+ \d{4}, the last one that worked\. The newest one did not start: what failed is in app\.log\.$/.test(back.note) && back.shown && back.asset === 'enamel-mug' && !back.failed && back.drawn > 0.05 && blackErrors.length === 0, JSON.stringify(back) + blackErrors.join(' | '))
+  await black.click('#hide-notice')
+  t.ok('  a line the person can put away', await black.$eval('#notice', e => e.hidden))
+  await black.close(); await Promise.race([bad.stopped, wait(3000)])
+
   // ---- the double click itself: the launcher opens a browser in app mode with a profile of its own; when that
   // browser goes, so does the server. The browser here is Chromium with no window, standing in for Edge. ----
   const stand = path.join(tmp, 'browser.sh'), profile = path.join(data, 'browser')
@@ -223,6 +288,52 @@ module.exports = async t => {
   out = spawnSync(process.execPath, [lab, 'render', 'enamel-mug', '--small'], { env: Object.assign({}, process.env, { LAB_BROWSER: require('playwright').chromium.executablePath() }), encoding: 'utf8', timeout: 120000 })
   const theirsPng = fs.existsSync(path.join(ROOT, 'out', 'sheets', 'enamel-mug.small.png')) ? fs.readFileSync(path.join(ROOT, 'out', 'sheets', 'enamel-mug.small.png')) : Buffer.alloc(0)
   t.ok('the lab renders through a plain browser, with no Playwright, to the identical picture', out.status === 0 && theirsPng.equals(ours), out.stdout + out.stderr)
+
+  // ---- both checkouts as Git for Windows makes them: every text file with Windows line ends (CR LF) ----
+  // The conversion is git's own (core.autocrlf, which Git for Windows turns on). The game's copy is a clone made
+  // with it. The lab's is this working tree, uncommitted work included, checked out with it through an index and an
+  // object folder of the test's own, so that nothing is written into this repo. The lab's copy has no history: the
+  // older version of an asset comes out of git, never from the files, so line ends do not reach it.
+  const { pathToFileURL } = require('url'), asWin = path.join(tmp, 'as on Windows'), labW = path.join(asWin, 'asset lab'), gameW = path.join(asWin, 'ball turret test')
+  fs.mkdirSync(path.join(asWin, 'objects'), { recursive: true })
+  const own = { env: Object.assign({}, process.env, { GIT_INDEX_FILE: path.join(asWin, 'index'), GIT_OBJECT_DIRECTORY: path.join(asWin, 'objects') }), stdio: 'pipe' }
+  execFileSync('git', ['-C', ROOT, 'add', '-A'], own)
+  execFileSync('git', ['-C', ROOT, '-c', 'core.autocrlf=true', 'checkout-index', '-a', '--prefix=' + labW + '/'], own)
+  execFileSync('git', ['clone', '-q', '--depth', '1', '-c', 'core.autocrlf=true', pathToFileURL(P.gameDir()).href, gameW], { stdio: 'pipe' })
+  const windows = f => { const s = fs.readFileSync(f, 'latin1'); return /\r\n/.test(s) && !/(^|[^\r])\n/.test(s) }
+  const texts = [[labW, 'core/load-order.txt'], [labW, 'plugins/forty-below/plugin.js'], [labW, 'core/browser/page.html'], [labW, 'core/viewer/view.js'], [labW, 'library/enamel-mug/asset.js'], [gameW, 'src/build-order.txt'], [gameW, 'src/hangar/state.js'], [gameW, 'src/models/b17g.js']]
+  t.ok('a copy of both checkouts as Git for Windows makes them: Windows line ends in every text file', texts.every(([d, f]) => windows(path.join(d, f))) && changed() === before, texts.filter(([d, f]) => !windows(path.join(d, f))).map(x => x[1]).join(', ') + ' / ' + changed())
+  t.ok('  the files Windows runs are left byte for byte', ['asset-lab.cmd', 'setup.cmd'].every(f => fs.readFileSync(path.join(labW, 'windows', f)).equals(fs.readFileSync(path.join(ROOT, 'windows', f)))))
+  const onWindows = { cwd: labW, env: Object.assign({}, process.env, { FORTY_BELOW_DIR: gameW, LAB_BROWSER: require('playwright').chromium.executablePath() }), encoding: 'utf8', timeout: 120000 }
+  out = spawnSync(process.execPath, [path.join(labW, 'lab.js'), 'build'], onWindows)
+  const pageW = fs.existsSync(path.join(labW, 'asset-lab.html')) ? fs.readFileSync(path.join(labW, 'asset-lab.html'), 'utf8') : ''
+  const about = html => JSON.parse((/id="lab-about">([^<]*)</.exec(html) || [0, '{}'])[1]), here = require('../core/cli/build').build()
+  t.ok('the page is built from them', out.status === 0 && /^asset-lab\.html written/.test(out.stdout) && pageW.includes('\r\n'), out.stdout + out.stderr)
+  t.ok('  every file begins on the same line as in the page built here, so an error is told by the right file and line', (about(pageW).files || []).length > 50 && JSON.stringify(about(pageW).files) === JSON.stringify(about(here).files) && pageW.split('\n').length === here.split('\n').length,
+    pageW.split('\n').length + ' lines against ' + here.split('\n').length)
+  // (with no page there is nothing more to try: the check above has said so)
+  if (pageW) {
+    // served and opened as on the PC: it starts and draws, with nothing in the way
+    const logW = [], served = await startServer({ port: 0, data: path.join(asWin, 'data'), build: () => pageW, linger: 300, log: l => logW.push(l) }); await served.prepared
+    const pc = await personPage('#a=enamel-mug', { width: 1366, height: 768 }, served.url)
+    const seenW = await pc.page.evaluate(() => ({ started: LABSTART.started, failed: LABSTART.failed, message: !!document.getElementById('failed'), notice: !document.getElementById('notice').hidden, drawn: LABVIEW.look(LABUI.state(), 64).cover }))
+    for (let i = 0; i < 50 && !logW.some(l => /the page started/.test(l)); i++) await wait(100)
+    t.ok('  it starts and draws its first picture, with no error and no message', seenW.started === true && !seenW.failed && !seenW.message && !seenW.notice && seenW.drawn > 0.05 && pc.errors.length === 0 && logW.some(l => /the page started: kept as the last page that worked/.test(l)), JSON.stringify(seenW) + ' ' + pc.errors.join(' | ') + ' / ' + logW.join(' / '))
+    await pc.page.close(); await Promise.race([served.stopped, wait(3000)])
+    // the command line there (what the app's buttons run), through a plain browser as on the PC: the same picture
+    out = spawnSync(process.execPath, [path.join(labW, 'lab.js'), 'render', 'enamel-mug', '--small'], onWindows)
+    const sheetW = path.join(labW, 'out', 'sheets', 'enamel-mug.small.png')
+    t.ok('  the command line draws from them the identical picture', out.status === 0 && fs.existsSync(sheetW) && fs.readFileSync(sheetW).equals(ours), out.stdout + out.stderr)
+    // and when the page from them does not start, the line it names is still the line of the game's file that threw
+    out = spawnSync(process.execPath, ['-e', "const P = require('./core/cli/files').plugin(); P.leaves.push('hangar/state.js'); require('fs').writeFileSync('broken.html', require('./core/cli/build').build())"], onWindows)
+    const blackW = await (await labPage()).browser.newPage({ viewport: { width: 1366, height: 768 } })
+    let fW = null
+    if (out.status === 0) { await blackW.goto(pathToFileURL(path.join(labW, 'broken.html')).href); fW = await blackW.waitForFunction(() => LABSTART.failed, null, { timeout: 60000 }).then(h => h.jsonValue()) }
+    const namedW = /src\/(hangar\/[\w-]+\.js), line (\d+)/.exec(fW ? fW.where : ''), thrownW = /^(\w+) is not defined$/.exec(fW ? fW.what : '')
+    const lineW = namedW ? fs.readFileSync(path.join(gameW, 'src', namedW[1]), 'utf8').split('\r\n')[namedW[2] - 1] : ''
+    t.ok('  a page from them that does not start names the right file and line', !!thrownW && lineW.includes(thrownW[1]), out.stderr + JSON.stringify(fW) + ' / ' + lineW.slice(0, 120))
+    await blackW.close()
+  }
 
   fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', 'app-test'), { recursive: true, force: true })
 }
