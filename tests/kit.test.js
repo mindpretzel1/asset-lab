@@ -162,6 +162,21 @@ module.exports = async t => {
     return [r.skin.pixels[k], r.skin.pixels[k + 1], r.skin.pixels[k + 2]]
   }
   const sum = c => c[0] + c[1] + c[2]
+  // the same painting in steps, for a window that paints on several cores: bands of the sheet, put together
+  {
+    const eq = (x, y) => x.length === y.length && x.every((v, i) => v === y[i]), o = { seed: 1, size: 128 }, cuts = [0, 40, 41, 100, 128], keptOf = cuts.slice(1).map(() => ({}))
+    const bands = (layers, shape = block) => { const plan = K.skinPlan(shape, layers, o); return plan.finish(cuts.slice(1).map((y1, n) => plan.rows(layers, cuts[n], y1, keptOf[n]))) }
+    const inBands = bands(worn), sameUV = inBands.shape.tris.every((tr, i) => JSON.stringify(tr.uv) === JSON.stringify(a.shape.tris[i].uv))
+    t.ok('a sheet painted in bands is the sheet painted whole, byte for byte', eq(inBands.skin.pixels, a.skin.pixels) && eq(inBands.skin.surface, a.skin.surface) && sameUV && inBands.skin.covered === a.skin.covered)
+    t.ok('  what the shape says of each point is kept with its band', keptOf.every(f => f.data instanceof Float64Array && f.data.length > 0))
+    const fromKept = bands(worn)
+    t.ok('  painted again from what was kept: the same sheet', eq(fromKept.skin.pixels, a.skin.pixels) && eq(fromKept.skin.surface, a.skin.surface))
+    const more = [K.chips({ amount: 1 }), K.dust({ amount: 1 }), K.grime({ amount: 1, floor: 0.3 })], fresh = K.paintSkin(block, more, o), repainted = bands(more)
+    t.ok('  other paint on the same shape from what was kept: the sheet a fresh painting gives', eq(repainted.skin.pixels, fresh.skin.pixels) && eq(repainted.skin.surface, fresh.skin.surface) && !eq(fresh.skin.pixels, a.skin.pixels))
+    const was = keptOf[0].data, shady = [K.shadowed({ amount: 0.6 })]
+    bands(shady)
+    t.ok('  paint that asks for baked shade when the kept did not have it: worked out again, not read', keptOf[0].data !== was && eq(bands(shady).skin.pixels, K.paintSkin(block, shady, o).skin.pixels))
+  }
   const bare = K.paintSkin(block, [], { size: 128 }), dusty = K.paintSkin(block, [K.dust({ amount: 1 })], { size: 128 }), dirty = K.paintSkin(block, [K.grime({ amount: 1, floor: 0.3 })], { size: 128 })
   t.ok('dust settles on what faces up', sum(at(dusty, [0, 1, 0])) > sum(at(bare, [0, 1, 0])) + 30, at(dusty, [0, 1, 0]) + ' against ' + at(bare, [0, 1, 0]))
   t.ok('  and not on a side', same(at(dusty, [1, 0, 0]), at(bare, [1, 0, 0])))

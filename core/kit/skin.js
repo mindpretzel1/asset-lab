@@ -175,7 +175,23 @@ function _shadeField(tris) {
    surface is the second sheet, four numbers 0..255 a point: how the surface leans across the sheet and down it (128
    is flat, 127 to a slope of one; a face that rises to the right or downward on the sheet is below 128), how rough
    it is, how much of it is metal. */
-function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {}) {
+function paintSkin(shape, layers = [], o = {}) {
+  const plan = skinPlan(shape, layers, o)
+  return plan.finish([plan.rows(layers, 0, plan.size)])
+}
+/* The same painting in three steps, for a window that paints on several cores at once (core/viewer/pool.js): each
+   core makes the plan and paints some rows of the sheet, and one of them puts the rows together. paintSkin() above
+   is the three in a row, so there is one painter.
+     skinPlan(shape, layers, o)   everything the shape says, worked out once: where each point of the sheet lies on
+                                  the model, its edges, its pieces. Nothing in it depends on what the layers paint
+                                  (only on whether one of them asks for baked shade).
+     plan.rows(layers, y0, y1, fields)   rows y0 up to y1 of the sheet, painted -> { y0, y1, pixels, surface, high,
+                                  sum, count }. fields: an object the caller keeps for these rows of this plan. What
+                                  the shape alone says of each point (how near an edge, a crease, another piece, a
+                                  drip's start, how shaded) is kept in it the first time and read from it after, so
+                                  that painting the same shape again with other layers (more wear) only paints.
+     plan.finish(parts)           the painted rows, in order, covering the sheet -> what paintSkin() returns */
+function skinPlan(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null, fine: byPart = null } = {}) {
   const index = [], tris = []
   shape.tris.forEach((t, i) => { if (!t.mark) { index.push(i); tris.push(t) } })
   let fine = null
@@ -279,18 +295,24 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
   const shadeAt = layers.some(l => l.needs === 'shade') ? _shadeField(tris) : null
 
   // ---- paint ----
-  const pixels = new Uint8ClampedArray(N * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0, rough: 0, metal: 0, high: 0 }
-  const surface = new Uint8Array(N * 4), high = new Float32Array(N)
+  const rows = (layers, y0, y1, fields) => {
+  const M = (y1 - y0) * size, off = y0 * size
+  // what the shape alone says of each point, kept from the last time these rows of this plan were painted
+  const F = fields && fields.data && fields.rows === y0 + ' ' + y1 && fields.shaded === !!shadeAt ? fields.data : null, keepF = fields && !F ? [] : null
+  let fn = 0
+  const pixels = new Uint8ClampedArray(M * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0, rough: 0, metal: 0, high: 0 }
+  const surface = new Uint8Array(M * 4), high = new Float32Array(M)
   const toScreen = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)
   let sum = [0, 0, 0], count = 0, was = false, inward = 0, shadeTri = -1
   const last = [0, 0, 0], here = { convex: null, concave: null, near: null }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const k = y * size + x, i = tri[k]
+  for (let y = y0; y < y1; y++) for (let x = 0; x < size; x++) {
+    const i = tri[y * size + x], k = y * size + x - off
     if (i < 0) continue
     const t = tris[i]; weights(i, x + 0.5, y + 0.5, w)
     for (let a = 0; a < 3; a++) { c.p[a] = t.p[0][a] * w[0] + t.p[1][a] * w[1] + t.p[2][a] * w[2]; c.tint[a] = Math.max(0, t.c[0][a] * w[0] + t.c[1][a] * w[1] + t.c[2][a] * w[2]) }
     const p = c.p
     c.n = normals[i]; c.part = t.part; c.mat = t.mat; c.piece = pieceInfo[piece[i]]; c.up = c.n[1]; c.height = p[1] - floor
+    if (F) { c.edge = F[fn]; inward = F[fn + 1]; c.gap = F[fn + 2]; c.above = F[fn + 3]; c.shade = F[fn + 4]; c.crease = Math.min(inward, c.gap); fn += 5 } else {
     // The point before on the sheet is a neighbour on the model too, nearly always. Whatever was nearest to it is
     // at most one step further from this point: that bound lets most edges be skipped by their boxes alone.
     const step = was ? Math.sqrt(_d2(p, last)) : Infinity
@@ -320,6 +342,8 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     }
     // shade is soft: along a row of the sheet it is worked out at every fourth point of a triangle, and kept between
     if (shadeAt && (i !== shadeTri || (x & 3) === 0)) { c.shade = shadeAt(p, c.n); shadeTri = i }
+    if (keepF) keepF.push(c.edge, inward, c.gap, c.above, c.shade)
+    }
     c.look = MATERIAL_LOOKS[c.mat] || MATERIAL_LOOKS.paint
     c.chipped = c.rusted = c.bare = 0
     c.rough = c.look.rough === undefined ? 0.7 : c.look.rough; c.metal = c.look.metal || 0; c.high = 0
@@ -330,6 +354,17 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
     for (let a = 0; a < 3; a++) { const v = toScreen(Math.max(0, Math.min(1, c.col[a]))); pixels[k * 4 + a] = v; sum[a] += v }
     pixels[k * 4 + 3] = c.look.clear ? 0 : 255; count++            // see-through: the game's glazing pass reads it
     high[k] = c.high; surface[k * 4 + 2] = 255 * clamp01(c.rough); surface[k * 4 + 3] = 255 * clamp01(c.metal)
+  }
+  if (keepF) { fields.data = new Float64Array(keepF); fields.rows = y0 + ' ' + y1; fields.shaded = !!shadeAt }
+  return { y0, y1, pixels, surface, high, sum, count }
+  }
+  const finish = parts => {
+  // one part that is the whole sheet is used as it is; several are laid one under the other
+  let pixels, surface, high, sum = [0, 0, 0], count = 0
+  if (parts.length === 1 && parts[0].y0 === 0 && parts[0].y1 === size) ({ pixels, surface, high, sum, count } = parts[0])
+  else {
+    pixels = new Uint8ClampedArray(N * 4); surface = new Uint8Array(N * 4); high = new Float32Array(N)
+    for (const q of parts) { pixels.set(q.pixels, q.y0 * size * 4); surface.set(q.surface, q.y0 * size * 4); high.set(q.high, q.y0 * size); for (let a = 0; a < 3; a++) sum[a] += q.sum[a]; count += q.count }
   }
   // ---- the second sheet: how each point leans, from the heights either side of it ----
   // A step of one point across the sheet is this far along the surface: a patch is the surface seen along one axis,
@@ -352,6 +387,8 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
   const out = shape.tris.map(t => t.mark ? t : Object.assign({}, t))
   index.forEach((at, i) => { out[at].uv = [0, 1, 2].map(k => [PX[i * 6 + k * 2] / size, PX[i * 6 + k * 2 + 1] / size]) })
   return { shape: new Shape(out), skin: { size, pixels, surface, scale, charts: charts.length, pieces: pieceInfo.length, covered: count / N } }
+  }
+  return { size, rows, finish }
 }
 
 /* An asset's skin, as the asset asks for it: skin: 2048 (points square), skin: { size, unseen, fine } (see
@@ -359,11 +396,17 @@ function paintSkin(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null
    plugin has it); without one, or without an eye, the whole sheet is painted alike. size: paint this size instead.
    from: the eye the sheet is spent for, if not the asset's true eye ({ at, ahead }).
    -> { shape, skin } (skin: null if the asset has none) */
-function paintAsset(def, built, { lens = null, size, from = null } = {}) {
-  if (def.skin === false) return { shape: built.shape, skin: null }
+function paintAsset(def, built, o = {}) {
+  const ask = skinAsk(def, built, o)
+  return ask ? paintSkin(built.shape, ask.layers, ask.o) : { shape: built.shape, skin: null }
+}
+// What paintAsset() hands to the painter: { layers, o } for paintSkin(shape, layers, o), or null for an asset with
+// no skin. Apart, so that a window can hand the same to skinPlan() on several cores.
+function skinAsk(def, built, { lens = null, size, from = null } = {}) {
+  if (def.skin === false) return null
   const ask = typeof def.skin === 'object' ? def.skin : { size: def.skin }
   const seen = ask.unseen && built.eye && lens ? { from: from || built.eye, lens, unseen: ask.unseen } : null
   // a coarser choice of `detail` may have a smaller sheet of its own
   const level = built.values.detail && ask[built.values.detail]
-  return paintSkin(built.shape, built.wear, { seed: built.values.seed, size: size || level || ask.size, seen, fine: ask.fine || null })
+  return { layers: built.wear, o: { seed: built.values.seed, size: size || level || ask.size || SKIN_SIZE, seen, fine: ask.fine || null } }
 }
