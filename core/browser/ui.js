@@ -23,7 +23,7 @@ const LABUI = (() => {
   const lights = [...cat.lights.filter(l => l.opens), ...cat.lights.filter(l => !l.opens)]
   const VIEWS = [['three-quarter', 'Three-quarter', 'Q'], ['front', 'Front', 'F'], ['side', 'Side', 'S'], ['top', 'Top', 'T']]
 
-  let state = {}, tab = 'settings', lastInfo = null, ready = false
+  let state = {}, tab = 'settings', lastInfo = null, ready = false, drawn = false
   // What is shown that is not part of a view, and so is in no link:
   //   split: { with: 'previous' or a prop of the game, at: 0 to 1 }  the older one, drawn left of a line across the picture
   //   beside: a picture of the real thing shown next to the model
@@ -60,7 +60,9 @@ const LABUI = (() => {
       say(lastInfo.camera.cropped ? 'It does not all fit from here: under this light the camera cannot stand further back. ' + lights[0].short + ' light shows the whole.'
         : lastInfo.camera.nearer ? 'Under this light the camera cannot stand that far back, so it is nearer than you put it. ' + lights[0].short + ' light shows the whole.'
         : st.game ? 'The game\'s own camera, where the game shows it. It cannot be turned.' : '')
-    } catch (e) { say(e.message, true) }
+      // the first picture: the page has started (start.js watches for it)
+      if (!drawn) { drawn = true; LABSTART.done() }
+    } catch (e) { say(e.message, true); LABSTART.fail(e) }
     tools()
     for (const f of afterDraw) f()
   }
@@ -437,6 +439,7 @@ const LABUI = (() => {
   // When every script of the page has run (the tabs have added themselves): the quality this computer was last set
   // to, then the first picture. A window starts at medium: it is smooth on a laptop's graphics, and High is one
   // click away. With no link in the address it opens where the person left off; the first time, on the first asset.
+  if (LABAPP.note) { $('notice-text').textContent = LABAPP.note; $('notice').hidden = false; $('hide-notice').onclick = () => { $('notice').hidden = true; soon(false) } }
   document.addEventListener('DOMContentLoaded', () => LABAPP.remembered.then(place => {
     V.quality(V.qualities.includes(place.quality) ? place.quality : V.qualities.includes('medium') ? 'medium' : V.quality().level)
     Object.assign(ui.groups, place.groups); Object.assign(ui.folds, place.folds)

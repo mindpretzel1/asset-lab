@@ -143,6 +143,35 @@ module.exports = async t => {
   try { await startServer({ port: 0, data: path.join(ROOT, 'out', 'data') }) } catch (e) { refused = e.message }
   t.ok('the data folder may not be inside a checkout', /outside both checkouts/.test(refused), refused)
 
+  // ---- a page that does not start: said in the log, with the last page that did start kept for that day ----
+  const data2 = path.join(tmp, 'more data'), log2 = [], pageOf = words => '<html><head></head><body>' + words + '</body></html>'
+  const post = (srv, at, body, token = srv.token) => fetch(srv.url.slice(0, -1) + at, { method: 'POST', headers: { 'X-Lab-Token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then(async r => ({ code: r.status, value: await r.json().catch(() => null) }))
+  const one = await startServer({ port: 0, data: data2, build: () => pageOf('the first page'), log: l => log2.push(l) }); await one.prepared
+  let told = await post(one, '/api/failed', { text: 'Asset Lab could not start.\nWhat failed: x is not defined\nWhere: the game\'s file src/a.js, line 3' })
+  t.ok('a page that did not start is one line in the log, and is told where the log is', told.code === 200 && told.value.folder === data2 && told.value.log === path.join(data2, 'app.log') && one.status.log === told.value.log
+    && log2.some(l => l === 'THE PAGE DID NOT START. Asset Lab could not start. | What failed: x is not defined | Where: the game\'s file src/a.js, line 3'), JSON.stringify(told) + log2.join(' / '))
+  t.ok('  with no earlier page kept, there is none to offer, and asking for one gives the newest', told.value.worked === null && (await (await fetch(one.url + '?worked=1')).text()).includes('the first page'))
+  t.ok('  only the app\'s own page may say so', (await post(one, '/api/failed', { text: 'x' }, 'not the token')).code === 403 && (await post(one, '/api/started', {}, 'not the token')).code === 403)
+  const kept2 = await post(one, '/api/started'), was = JSON.parse(fs.readFileSync(path.join(data2, 'last-page-that-worked.json'), 'utf8'))
+  t.ok('a page that started is kept as the last page that worked, with its date', kept2.value.kept === true && fs.readFileSync(path.join(data2, 'last-page-that-worked.html'), 'utf8').includes('the first page') && /^\d{1,2} [A-Z][a-z]+ \d{4}$/.test(was.when), JSON.stringify(was))
+  t.ok('  once for each start', (await post(one, '/api/started')).value.kept === false)
+  one.stop('the test is done with it'); await one.stopped
+  const two = await startServer({ port: 0, data: data2, build: () => pageOf('the second page'), log: l => log2.push(l) }); await two.prepared
+  told = await post(two, '/api/failed', { text: 'Asset Lab could not start.' })
+  const older = await (await fetch(two.url + '?worked=1')).text()
+  t.ok('when a newer page does not start, the last one that worked is offered', told.value.worked && told.value.worked.when === was.when, JSON.stringify(told.value))
+  t.ok('  and served when asked for, saying which version it is; the newest stays where it was', older.includes('the first page') && /"older":true/.test(older) && older.includes('This is the version from ' + was.when + ', the last one that worked')
+    && (await (await fetch(two.url)).text()).includes('the second page') && log2.some(l => /^opened the last page that worked/.test(l)))
+  t.ok('  the server\'s line in the page adds no line to it: the page knows its own line numbers', older.split('\n').length === pageOf('').split('\n').length)
+  await post(two, '/api/failed', { text: 'r is null (the lab\'s file core/browser/ui.js, line 88)', started: true })
+  t.ok('an error after the start is a line of its own in the log', log2.includes('error in the page: r is null (the lab\'s file core/browser/ui.js, line 88)'))
+  two.stop('the test is done with it'); await two.stopped
+  const three = await startServer({ port: 0, data: data2, build: () => { throw new Error('the game no longer lists shaders/') }, log: l => log2.push(l) }); await three.prepared
+  const fell = await (await fetch(three.url)).text()
+  t.ok('a newest version that cannot be put together: the last page that worked is opened, and says so', three.status.step === 'ready' && fell.includes('the first page') && /"note":"The newest version could not be put together, so this is the last one that worked, from /.test(fell)
+    && log2.includes('build failed: the game no longer lists shaders/'), three.status.step + ' ' + fell.slice(0, 300))
+  three.stop('the test is done with it'); await three.stopped
+
   // ---- the real thing: the launcher starts the server on its own, the page opens from it, and closing it ends it ----
   const env = Object.assign({}, process.env, { ASSET_LAB_DATA: data }), port = 4500 + Math.floor(Math.random() * 400), lab = path.join(ROOT, 'lab.js')
   const launch = () => spawnSync(process.execPath, [lab, 'app', '--no-pull', '--no-window', '--port', String(port)], { env, encoding: 'utf8', timeout: 60000 })
@@ -158,6 +187,9 @@ module.exports = async t => {
   const level = async to => { await page.click('#quality button[data-level=' + to + ']'); await page.waitForTimeout(to === 'low' ? 700 : 100) }, shown = () => page.$eval('#quality .on', b => b.dataset.level)
   const picture = () => page.evaluate(() => LABVIEW.png(LABVIEW.tile(LABUI.state(), 96, 96)))
   t.ok('the page knows it is in the app', await page.evaluate(() => LABAPP.on && !!LAB_APP.token))
+  for (let k = 0; k < 40 && !fs.existsSync(path.join(data, 'last-page-that-worked.json')); k++) await wait(100)
+  t.ok('its first picture drawn, it is kept as the last page that worked', fs.existsSync(path.join(data, 'last-page-that-worked.html')) && /the page started: kept as the last page that worked/.test(fs.readFileSync(path.join(data, 'app.log'), 'utf8'))
+    && !(await page.evaluate(() => LABAPP.note)) && await page.$eval('#notice', e => e.hidden))
   // quality
   t.ok('a window starts at the game\'s medium level', await shown() === 'medium' && (await page.evaluate(() => [LABVIEW.quality().level, LABVIEW.catalogue().facts.level])).join() === 'medium,medium')
   await level('high')
@@ -202,6 +234,29 @@ module.exports = async t => {
   for (let k = 0; k < 80 && !gone; k++) { await wait(250); gone = !(await status()) }
   t.ok('closing the window stops the server', gone && /stopping: the window was closed/.test(fs.readFileSync(path.join(data, 'app.log'), 'utf8')))
   t.ok('  and still nothing in the repo was touched', changed() === before, changed())
+
+  // ---- the game has moved on and the newest page does not start: a plain message, not a black window ----
+  // (As at the game's round 19: one of its files that the others need as they load is not in the page.)
+  const P = require('../core/cli/files').plugin(), log3 = []
+  P.leaves.push('hangar/state.js')
+  let broken; try { broken = require('../core/cli/build').build() } finally { P.leaves.pop() }
+  const bad = await startServer({ port: 0, data, build: () => broken, linger: 300, log: l => log3.push(l) }); await bad.prepared
+  const black = await (await labPage()).browser.newPage({ viewport: { width: 1366, height: 768 } })
+  await black.goto(bad.url + '#a=enamel-mug'); await black.waitForFunction(() => { const m = document.getElementById('failed-more'); return m && m.textContent }, null, { timeout: 60000 })
+  const says = await black.evaluate(() => ({ title: document.querySelector('#failed h1').textContent, text: document.getElementById('failed-text').textContent, more: document.getElementById('failed-more').textContent,
+    main: [...document.querySelectorAll('#failed button.main:not([hidden])')].map(b => b.textContent), failed: LABSTART.failed, covers: (r => r.width === innerWidth && r.height === innerHeight)(document.getElementById('failed').getBoundingClientRect()) }))
+  t.ok('the window says that it could not start, over the whole of it', says.title === 'Asset Lab could not start' && says.covers, JSON.stringify(says).slice(0, 300))
+  t.ok('  what failed, and in which of the game\'s files', says.failed.what.length > 5 && /^the game's file src\/hangar\/[\w-]+\.js, line \d+$/.test(says.failed.where) && says.text.includes('What failed: ' + says.failed.what) && says.text.includes('Where: ' + says.failed.where)
+    && /Versions: asset-lab \w+.*, the game [0-9a-f]{7}/.test(says.text), says.text)
+  t.ok('  where the log is, and the same words are in it', says.more.includes('It is also in app.log, in the folder ' + data + '.') && log3.some(l => l.startsWith('THE PAGE DID NOT START. Asset Lab could not start. | What failed: ' + says.failed.what + ' | Where: ' + says.failed.where)), says.more + ' / ' + log3.join(' / '))
+  t.ok('  and it offers the last version that worked, as the one main action', says.main.join() === 'Open the last version that worked' && /^The last version that worked is from \d{1,2} [A-Z][a-z]+ \d{4}\./.test(says.more), says.main.join() + ' / ' + says.more)
+  const blackErrors = []; black.on('pageerror', e => blackErrors.push(e.message))
+  await black.click('#failed-older'); await black.waitForFunction(() => typeof LABUI !== 'undefined' && LABUI && LABUI.ready(), null, { timeout: 120000 })
+  const back = await black.evaluate(() => ({ note: document.getElementById('notice-text').textContent, shown: !document.getElementById('notice').hidden, asset: LABUI.state().asset, failed: LABSTART.failed, drawn: LABVIEW.look(LABUI.state(), 64).cover }))
+  t.ok('that version opens, draws, and says under its bar which it is', /^This is the version from \d{1,2} [A-Z][a-z]+ \d{4}, the last one that worked\. The newest one did not start: what failed is in app\.log\.$/.test(back.note) && back.shown && back.asset === 'enamel-mug' && !back.failed && back.drawn > 0.05 && blackErrors.length === 0, JSON.stringify(back) + blackErrors.join(' | '))
+  await black.click('#hide-notice')
+  t.ok('  a line the person can put away', await black.$eval('#notice', e => e.hidden))
+  await black.close(); await Promise.race([bad.stopped, wait(3000)])
 
   // ---- the double click itself: the launcher opens a browser in app mode with a profile of its own; when that
   // browser goes, so does the server. The browser here is Chromium with no window, standing in for Edge. ----

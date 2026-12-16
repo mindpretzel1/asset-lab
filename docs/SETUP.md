@@ -31,7 +31,8 @@ Double-click **Asset Lab**. A window opens at once, fetches the latest
 version of the lab and the game, builds the page and shows the asset.
 Close the window when you are done; nothing keeps running.
 
-- With no internet it opens the version already on your PC.
+- With no internet it opens the version already on your PC, and says so
+  in a line under the top bar.
 - **Quality** (Low, Medium, High) is at the top right. It starts at
   Medium, which suits a laptop. High is the game at its best and is
   heavier; Low is the fastest.
@@ -53,6 +54,19 @@ Close the window when you are done; nothing keeps running.
 You can close the app in the middle of a review; it is still there the
 next time. Your verdict does not change the asset on your PC: Fable
 records it when you send the review.
+
+## If it says "Asset Lab could not start"
+
+The app fetches the newest game each time, and now and then the game is
+a step ahead of the lab. The window then says what failed instead of
+showing the asset.
+
+1. Press **Open the last version that worked** to carry on with the
+   version you had before. A line under the top bar says which it is.
+2. Press **Copy this for Fable** and paste it into a chat with Fable, so
+   that the lab can be brought up to date. The same text is in `app.log`.
+
+Your reviews are not touched by any of this.
 
 ## What is on your PC
 
@@ -83,7 +97,7 @@ last column asks for.
 | 8 | Go to **Verdict**, press **Approve** or **Reject**, then **Copy review for Fable**, and paste into Notepad | The whole review appears as text, and a line says it was saved in your reviews folder | whether nothing pasted, or the line said the file could not be saved |
 | 9 | Press **More**, then **Open the reviews folder** | A folder opens with one `.txt` file named after the asset and today's date | what opened instead, if anything |
 | 10 | Close the window, wait 15 seconds, double-click the icon again | It opens again where you left it; **Review** now reads **Continue review**, and your scores are still there | `app.log` |
-| 11 | Turn Wi-Fi off, open it, turn Wi-Fi on again | It opens the version you already had | `app.log` |
+| 11 | Turn Wi-Fi off, open it, turn Wi-Fi on again | It opens the version you already had, and a line under the top bar says it could not get the latest | `app.log` |
 
 `app.log` is in `C:\Users\<you>\Asset Lab\asset-lab-data`. It is a short
 text file; drag it into the chat.

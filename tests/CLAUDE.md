@@ -40,13 +40,16 @@ A test is `<name>.test.js` exporting `async t => { ... }`; the order is in
   ways of comparing, the info tab, the review (scoring, skipping, pinning
   notes, the verdict, the copied text and its dated file), saving, links,
   what it remembers, the two window sizes, and that every colour of the
-  interface is a grey.
+  interface is a grey. Then a page that cannot start (one of the game's
+  files left out): the plain message with the file and line, the same
+  for the command line, and a first picture that cannot be drawn.
 - `app.test.js`: the app. Finding Edge, the shortcut command, the icon,
   fetching the latest version (against git repos of its own), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
   with its window), then the real launcher with the real page: quality,
   commands from buttons, a review kept and handed over as files, closing
-  the window. It also renders through a
+  the window. A page that does not start: its line in the log, the last
+  page that worked kept, offered and opened. It also renders through a
   plain browser with no Playwright and compares.
 - `fixture.js`: small assets the picture tests give to the page, one of them
   a room seen from inside, which is also the tests' hero asset. Not in the

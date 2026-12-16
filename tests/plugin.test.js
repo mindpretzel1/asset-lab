@@ -16,6 +16,14 @@ module.exports = async t => {
   t.ok('every game file is in the page unchanged', changed.length === 0, changed.join(', '))
   for (const seam of Object.values(P.seams)) t.ok(seam + ' is in the page', html.includes(fs.readFileSync(path.join(ROOT, P.dir, seam), 'utf8')))
 
+  // the page's table of where each file begins (core/browser/start.js names the file an error was in from it)
+  const about = JSON.parse(/<script type="application\/json" id="lab-about">(.*)<\/script>/.exec(html)[1]), lines = html.split('\n')
+  const begins = (name, file) => { const e = about.files.find(f => f[1] === name); return !!e && lines[e[0] - 1] === fs.readFileSync(file, 'utf8').split('\n')[0] }
+  t.ok('the page knows on which of its lines each file begins: the game\'s, the plugin\'s, the lab\'s', begins('game: src/hangar/state.js', path.join(P.gameDir(), 'src/hangar/state.js')) && begins(P.dir + '/adapter.js', path.join(ROOT, P.dir, 'adapter.js'))
+    && begins(P.dir + '/seam-no-aircraft.js', path.join(ROOT, P.dir, 'seam-no-aircraft.js')) && begins('core/kit/registry.js', path.join(ROOT, 'core/kit/registry.js')) && begins('core/browser/ui.js', path.join(ROOT, 'core/browser/ui.js'))
+    && about.files.every((f, i) => !i || f[0] > about.files[i - 1][0]), about.files.length + ' files')
+  t.ok('  and which versions it was made of', about.game === P.gameCommit() && typeof about.lab === 'string' && about.lab.length >= 7)
+
   // which of the game's files the lab runs is a rule by folder, read from the game's own order
   const order = P.gameOrder(), rule = names => P.gameFiles.call(Object.assign(Object.create(P), { gameOrder: () => names }))
   const stale = P.leaves.filter(f => !order.includes(f))

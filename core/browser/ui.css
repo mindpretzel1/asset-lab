@@ -4,9 +4,9 @@
 :root { --ink: #e4e4e4; --dim: #a6a6a6; --faint: #7a7a7a; --back: #1c1c1c; --panel: #262626; --raised: #333333; --hover: #3d3d3d; --line: #404040; --pick: #dedede; --on-pick: #161616; --on: #5e5e5e; --on-edge: #787878; }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; background: var(--back); color: var(--ink); font: 13px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
-#app { display: grid; grid-template: "bar bar bar" 44px "parts middle side" minmax(0, 1fr) / 216px minmax(0, 1fr) 328px; height: 100vh; }
+#app { display: grid; grid-template: "bar bar bar" 44px "notice notice notice" auto "parts middle side" minmax(0, 1fr) / 216px minmax(0, 1fr) 328px; height: 100vh; }
 @media (min-width: 1700px) { #app { grid-template-columns: 248px minmax(0, 1fr) 376px; } }
-body.cli #app { display: block; } body.cli #bar, body.cli #parts, body.cli #tools, body.cli #side, body.cli .layer, body.cli #view > :not(#gl) { display: none; }
+body.cli #app { display: block; } body.cli #bar, body.cli #notice, body.cli #failed, body.cli #parts, body.cli #tools, body.cli #side, body.cli .layer, body.cli #view > :not(#gl) { display: none; }
 
 /* controls */
 button, select, input[type=number], textarea { font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 5px; padding: 4px 10px; min-height: 28px; }
@@ -24,6 +24,13 @@ button.quiet { background: none; border-color: transparent; color: var(--dim); }
 #bar { grid-area: bar; display: flex; gap: 10px; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
 #what { display: flex; gap: 10px; align-items: center; min-width: 0; } #name { font-size: 15px; white-space: nowrap; } #about { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lead:empty { display: none; }
+/* a line under the bar: something about this version the person should know (it is not the newest) */
+#notice { grid-area: notice; display: flex; gap: 12px; align-items: center; padding: 6px 12px; background: var(--raised); border-bottom: 1px solid var(--line); } #notice span { flex: 1; }
+/* the page did not start: one plain message over the whole window (start.js) */
+#failed { position: fixed; inset: 0; z-index: 40; background: var(--back); display: flex; align-items: center; justify-content: center; padding: 24px; overflow: auto; }
+#failed > div { width: 100%; max-width: 640px; } #failed h1 { margin: 0 0 10px; font-size: 20px; font-weight: 600; } #failed p { margin: 0 0 14px; font-size: 14px; } #failed .row { margin: 0 0 14px; }
+#failed pre { margin: 0 0 16px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.6 Consolas, ui-monospace, "DejaVu Sans Mono", Menlo, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; user-select: all; }
+#failed button { min-height: 34px; padding: 4px 16px; } #failed .dim { font-size: 13px; overflow-wrap: anywhere; }
 #adrift { position: fixed; z-index: 30; left: 0; right: 0; top: 0; padding: 9px 12px; background: var(--pick); color: var(--on-pick); text-align: center; font-weight: 600; } body.adrift #adrift { display: block !important; }
 
 /* the parts, down the left */

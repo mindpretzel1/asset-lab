@@ -3,8 +3,8 @@
 // three ways of comparing, the info tab, the review (its questions, notes pinned on the model, the verdict and the
 // text handed over), saving, and a link that brings back exactly one view. Opened in the test browser without
 // ?cli=1, so its controls are there.
-const fs = require('fs')
-const { labPage, personPage } = require('../core/cli/page')
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process')
+const { labPage, personPage } = require('../core/cli/page'), { ROOT } = require('../core/cli/files')
 module.exports = async t => {
   const link = '#a=enamel-mug&p=handle&show=alone&l=neutral&f=0&m=flat&man=standing&cam=120,10,2,0,0,0&s=wear:0.8;seed:4'
   const { page, errors } = await personPage(link)
@@ -368,4 +368,43 @@ module.exports = async t => {
   // the command line's page has none of this
   const lab = await labPage()
   t.ok('the command line\'s page has no controls', await lab.page.evaluate(() => LABUI === null && document.body.classList.contains('cli')))
+  t.ok('  and counts as started without a first picture', await lab.page.evaluate(() => LABSTART.started && !LABSTART.failed))
+
+  // ---- a page that does not start says so (core/browser/start.js) ----
+  {
+  // The game moves on without the lab. Here one of its files that the others need as they load is left out of the
+  // page, as models/b17g.js was at the game's round 19, when the window opened black.
+  const P = require('../core/cli/files').plugin(), { pathToFileURL } = require('url'), broken = path.join(ROOT, 'out', 'broken.html')
+  P.leaves.push('hangar/state.js')
+  try { fs.writeFileSync(broken, require('../core/cli/build').build()) } finally { P.leaves.pop() }
+  const open = async (more, before) => { const p = await lab.browser.newPage({ viewport: { width: 1366, height: 768 } }); if (before) await p.addInitScript(before); await p.goto(pathToFileURL(more.startsWith('?') || more === '' ? broken : lab.file).href + more.replace(/^good/, '')); return p }
+  const failed = p => p.waitForFunction(() => LABSTART.failed, null, { timeout: 60000 }).then(h => h.jsonValue())
+  let p = await open('')
+  let f = await failed(p), box = await p.evaluate(() => ({ title: document.querySelector('#failed h1').textContent, text: document.getElementById('failed-text').textContent, more: document.getElementById('failed-more').textContent,
+    buttons: [...document.querySelectorAll('#failed button:not([hidden])')].map(b => (b.classList.contains('main') ? '*' : '') + b.textContent), z: getComputedStyle(document.getElementById('failed')).backgroundColor }))
+  t.ok('a page that does not start says so in plain words, not with a black window', box.title === 'Asset Lab could not start' && box.text === f.text && /^Asset Lab could not start\.\nWhat failed: .+\nWhere: the game's file src\/hangar\/[\w-]+\.js, line \d+\nVersions: asset-lab .+, the game [0-9a-f]{7}\nWhen: \d{4}-\d\d-\d\d \d\d:\d\d\nThen: \d+ more errors, which follow from the first$/.test(box.text), box.text)
+  // the line it names is the line of the game's own file that threw
+  const named = /src\/(hangar\/[\w-]+\.js), line (\d+)/.exec(f.where), thrown = /^(\w+) is not defined$/.exec(f.what)
+  const theLine = named ? fs.readFileSync(path.join(P.gameDir(), 'src', named[1]), 'utf8').split('\n')[named[2] - 1] : ''
+  t.ok('  the first error is the one told, with the file and the line it is in', !!thrown && theLine.includes(thrown[1]), f.what + ' / ' + f.where + ' / ' + theLine.slice(0, 120))
+  t.ok('  opened as a plain file there is no log and no earlier version: one main action, to copy it', box.buttons.join() === '*Copy this for Fable' && box.more === 'Send the text above to Fable.', box.buttons.join() + ' / ' + box.more)
+  t.ok('  the message is as grey as the rest', (m => m[0] === m[1] && m[1] === m[2])(box.z.match(/\d+/g)), box.z)
+  await p.close()
+  p = await open('?cli=1'); f = await failed(p)
+  t.ok('the command line\'s page says the same to the command line, and shows nothing', /^the game's file src\/hangar\//.test(f.where) && await p.evaluate(() => !document.getElementById('failed') && !LABSTART.started))
+  await p.close()
+  const said = spawnSync(process.execPath, ['-e', "require('./plugins/forty-below/plugin.js').leaves.push('hangar/state.js'); require('./core/cli/page').labPage().then(() => console.log('it started'), e => console.log(e.message)).finally(() => process.exit(0))"], { cwd: ROOT, encoding: 'utf8', timeout: 120000 })
+  fs.writeFileSync(lab.file, require('../core/cli/build').build())      // that command built its own page over the shared one: put the sound one back
+  t.ok('  a command then fails in one plain line: what, and where', /^the lab page did not start: \w+ is not defined \(the game's file src\/hangar\/[\w-]+\.js, line \d+\)\n$/.test(said.stdout), said.stdout + said.stderr)
+  // every script runs, but the first picture cannot be drawn
+  p = await open('good#a=enamel-mug&l=neutral', () => document.addEventListener('DOMContentLoaded', () => { LABVIEW.frame = () => { throw new Error('the hangar\'s pass is gone') } }, { once: true }))
+  f = await failed(p)
+  t.ok('a first picture that cannot be drawn is a failed start too', f.what === 'the hangar\'s pass is gone' && await p.$eval('#failed-text', e => e.textContent) === f.text, f.text)
+  await p.close()
+  // an error after the start is not: the page stays as it is
+  p = await open('good#a=enamel-mug&l=neutral'); await p.waitForFunction(() => LABSTART.started, null, { timeout: 120000 })
+  await p.evaluate(() => setTimeout(() => { throw new Error('later') }, 0)); await p.waitForTimeout(200)
+  t.ok('an error after the start leaves the page as it is', await p.evaluate(() => LABSTART.started && !LABSTART.failed && !document.getElementById('failed') && LABUI.ready()))
+  await p.close(); fs.rmSync(broken, { force: true })
+  }
 }
