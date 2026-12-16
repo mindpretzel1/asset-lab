@@ -289,5 +289,51 @@ module.exports = async t => {
   const theirsPng = fs.existsSync(path.join(ROOT, 'out', 'sheets', 'enamel-mug.small.png')) ? fs.readFileSync(path.join(ROOT, 'out', 'sheets', 'enamel-mug.small.png')) : Buffer.alloc(0)
   t.ok('the lab renders through a plain browser, with no Playwright, to the identical picture', out.status === 0 && theirsPng.equals(ours), out.stdout + out.stderr)
 
+  // ---- both checkouts as Git for Windows makes them: every text file with Windows line ends (CR LF) ----
+  // The conversion is git's own (core.autocrlf, which Git for Windows turns on). The game's copy is a clone made
+  // with it. The lab's is this working tree, uncommitted work included, checked out with it through an index and an
+  // object folder of the test's own, so that nothing is written into this repo. The lab's copy has no history: the
+  // older version of an asset comes out of git, never from the files, so line ends do not reach it.
+  const { pathToFileURL } = require('url'), asWin = path.join(tmp, 'as on Windows'), labW = path.join(asWin, 'asset lab'), gameW = path.join(asWin, 'ball turret test')
+  fs.mkdirSync(path.join(asWin, 'objects'), { recursive: true })
+  const own = { env: Object.assign({}, process.env, { GIT_INDEX_FILE: path.join(asWin, 'index'), GIT_OBJECT_DIRECTORY: path.join(asWin, 'objects') }), stdio: 'pipe' }
+  execFileSync('git', ['-C', ROOT, 'add', '-A'], own)
+  execFileSync('git', ['-C', ROOT, '-c', 'core.autocrlf=true', 'checkout-index', '-a', '--prefix=' + labW + '/'], own)
+  execFileSync('git', ['clone', '-q', '--depth', '1', '-c', 'core.autocrlf=true', pathToFileURL(P.gameDir()).href, gameW], { stdio: 'pipe' })
+  const windows = f => { const s = fs.readFileSync(f, 'latin1'); return /\r\n/.test(s) && !/(^|[^\r])\n/.test(s) }
+  const texts = [[labW, 'core/load-order.txt'], [labW, 'plugins/forty-below/plugin.js'], [labW, 'core/browser/page.html'], [labW, 'core/viewer/view.js'], [labW, 'library/enamel-mug/asset.js'], [gameW, 'src/build-order.txt'], [gameW, 'src/hangar/state.js'], [gameW, 'src/models/b17g.js']]
+  t.ok('a copy of both checkouts as Git for Windows makes them: Windows line ends in every text file', texts.every(([d, f]) => windows(path.join(d, f))) && changed() === before, texts.filter(([d, f]) => !windows(path.join(d, f))).map(x => x[1]).join(', ') + ' / ' + changed())
+  t.ok('  the files Windows runs are left byte for byte', ['asset-lab.cmd', 'setup.cmd'].every(f => fs.readFileSync(path.join(labW, 'windows', f)).equals(fs.readFileSync(path.join(ROOT, 'windows', f)))))
+  const onWindows = { cwd: labW, env: Object.assign({}, process.env, { FORTY_BELOW_DIR: gameW, LAB_BROWSER: require('playwright').chromium.executablePath() }), encoding: 'utf8', timeout: 120000 }
+  out = spawnSync(process.execPath, [path.join(labW, 'lab.js'), 'build'], onWindows)
+  const pageW = fs.existsSync(path.join(labW, 'asset-lab.html')) ? fs.readFileSync(path.join(labW, 'asset-lab.html'), 'utf8') : ''
+  const about = html => JSON.parse((/id="lab-about">([^<]*)</.exec(html) || [0, '{}'])[1]), here = require('../core/cli/build').build()
+  t.ok('the page is built from them', out.status === 0 && /^asset-lab\.html written/.test(out.stdout) && pageW.includes('\r\n'), out.stdout + out.stderr)
+  t.ok('  every file begins on the same line as in the page built here, so an error is told by the right file and line', (about(pageW).files || []).length > 50 && JSON.stringify(about(pageW).files) === JSON.stringify(about(here).files) && pageW.split('\n').length === here.split('\n').length,
+    pageW.split('\n').length + ' lines against ' + here.split('\n').length)
+  // (with no page there is nothing more to try: the check above has said so)
+  if (pageW) {
+    // served and opened as on the PC: it starts and draws, with nothing in the way
+    const logW = [], served = await startServer({ port: 0, data: path.join(asWin, 'data'), build: () => pageW, linger: 300, log: l => logW.push(l) }); await served.prepared
+    const pc = await personPage('#a=enamel-mug', { width: 1366, height: 768 }, served.url)
+    const seenW = await pc.page.evaluate(() => ({ started: LABSTART.started, failed: LABSTART.failed, message: !!document.getElementById('failed'), notice: !document.getElementById('notice').hidden, drawn: LABVIEW.look(LABUI.state(), 64).cover }))
+    for (let i = 0; i < 50 && !logW.some(l => /the page started/.test(l)); i++) await wait(100)
+    t.ok('  it starts and draws its first picture, with no error and no message', seenW.started === true && !seenW.failed && !seenW.message && !seenW.notice && seenW.drawn > 0.05 && pc.errors.length === 0 && logW.some(l => /the page started: kept as the last page that worked/.test(l)), JSON.stringify(seenW) + ' ' + pc.errors.join(' | ') + ' / ' + logW.join(' / '))
+    await pc.page.close(); await Promise.race([served.stopped, wait(3000)])
+    // the command line there (what the app's buttons run), through a plain browser as on the PC: the same picture
+    out = spawnSync(process.execPath, [path.join(labW, 'lab.js'), 'render', 'enamel-mug', '--small'], onWindows)
+    const sheetW = path.join(labW, 'out', 'sheets', 'enamel-mug.small.png')
+    t.ok('  the command line draws from them the identical picture', out.status === 0 && fs.existsSync(sheetW) && fs.readFileSync(sheetW).equals(ours), out.stdout + out.stderr)
+    // and when the page from them does not start, the line it names is still the line of the game's file that threw
+    out = spawnSync(process.execPath, ['-e', "const P = require('./core/cli/files').plugin(); P.leaves.push('hangar/state.js'); require('fs').writeFileSync('broken.html', require('./core/cli/build').build())"], onWindows)
+    const blackW = await (await labPage()).browser.newPage({ viewport: { width: 1366, height: 768 } })
+    let fW = null
+    if (out.status === 0) { await blackW.goto(pathToFileURL(path.join(labW, 'broken.html')).href); fW = await blackW.waitForFunction(() => LABSTART.failed, null, { timeout: 60000 }).then(h => h.jsonValue()) }
+    const namedW = /src\/(hangar\/[\w-]+\.js), line (\d+)/.exec(fW ? fW.where : ''), thrownW = /^(\w+) is not defined$/.exec(fW ? fW.what : '')
+    const lineW = namedW ? fs.readFileSync(path.join(gameW, 'src', namedW[1]), 'utf8').split('\r\n')[namedW[2] - 1] : ''
+    t.ok('  a page from them that does not start names the right file and line', !!thrownW && lineW.includes(thrownW[1]), out.stderr + JSON.stringify(fW) + ' / ' + lineW.slice(0, 120))
+    await blackW.close()
+  }
+
   fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(path.join(ROOT, 'out', 'app-test'), { recursive: true, force: true })
 }

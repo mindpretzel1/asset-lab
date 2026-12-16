@@ -58,7 +58,11 @@ branch of its own is tested as it is, and the line says so.
   commands from buttons, a review kept and handed over as files, closing
   the window. A page that does not start: its line in the log, the last
   page that worked kept, offered and opened. It also renders through a
-  plain browser with no Playwright and compares.
+  plain browser with no Playwright and compares. Last, both checkouts as
+  Git for Windows makes them (every text file with Windows line ends, by
+  git's own conversion, in folders with spaces): the page is built from
+  them, starts, draws the identical picture, and a failed start still
+  names the right line.
 - `fixture.js`: small assets the picture tests give to the page, one of them
   a room seen from inside, which is also the tests' hero asset. Not in the
   library.

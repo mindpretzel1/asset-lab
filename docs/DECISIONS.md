@@ -1273,3 +1273,70 @@ judgement back to a session. Nothing in it changes a repo.
   from inside the walls, much nearer. The page now says that the camera
   stands nearer than it was put, as it already said when a fitted view
   could not hold the whole.
+
+### 2026-12-16: The lab follows a game that moves on without it
+
+The app opened on a black window on a PC. The game's round 19 had added
+`models/b17g.js`, which the hangar calls as it loads; the lab's list of
+the game's files did not have it, so the hangar threw and every script
+after it failed with it. The lab's tests had passed, against a copy of
+the game five pull requests old. The app fetches the newest game every
+time it starts, so this will happen again in some other form. Four
+things now stand between that and a black window.
+
+- **The game's files are picked by a rule, not listed one by one.**
+  `plugins/forty-below/plugin.js` names the folders of the game the lab
+  draws with (`takes`) and the files in them it has no use for
+  (`leaves`); the order is the game's own `src/build-order.txt`. A file
+  the game adds to one of those folders is run without anyone touching
+  the lab. Going through the game's history, every file ever added to
+  its models and baked folders was one the lab needed, and none added to
+  its menus and screens was. The other rule considered, everything the
+  game has less a list, would have run each new screen and sound file in
+  a page with none of what they stand on. A folder or a seam's file that
+  is gone from the game stops the build and names it; a name in `leaves`
+  that the game no longer has is harmless and the plugin test says so.
+- **One copy of the loader for baked models: the game's.** The game took
+  the lab's loader in as `src/models/baked-model.js` at its round 19,
+  byte for byte. The lab's own file is deleted and the page runs the
+  game's, with the rest of that folder. Two copies would have declared
+  every name twice in one scope, and one of them would have gone stale.
+  The plugin test now fails on any function declared twice in the scope
+  the game and the plugin share. For the game's developer: the note in
+  the game's models folder that says a new loader "comes from the lab" is
+  out of date; the file is the game's to keep now, and the lab only
+  sends data.
+- **A page that does not start says so.** The first script of the page
+  (`core/browser/start.js`) watches the start. An error before the first
+  picture is drawn puts a plain message over the whole window: what
+  failed, in which of the game's or the lab's files and on which line,
+  the two versions, and where the log is. The server writes the same
+  into the log in capitals. A first picture that cannot be drawn counts
+  as a failed start; an error after the start changes nothing in the
+  window and is a line in the log.
+- **The last page that started is kept, and offered.** When a page draws
+  its first picture the server keeps that page, one HTML file in the
+  data folder. A failed start offers it as the main action, and it opens
+  with a line under the bar saying from which day it is. Nothing is
+  rolled back in either checkout: going back in git on a person's PC
+  would leave it in a state only a session could explain, and the next
+  start would fetch the newest again anyway. The limit is said in the
+  notes: the older page's buttons that run commands still run the newest
+  files.
+- **Every test run begins by fetching the game's latest main**, with the
+  app's own fast-forward, and says which commit it tests. A checkout on
+  main that cannot be brought up to date fails the run, after two more
+  tries: a quiet pass against an old game is what let this through. A
+  checkout put on a branch of its own is tested as it is, for the day
+  someone needs to test against a game that is not main.
+- **A test builds from both checkouts with Windows line ends.** Git for
+  Windows checks text files out with CR LF. The app test makes the
+  copies with git's own conversion (the setting Git for Windows turns
+  on), the lab's from the working tree through an index of the test's
+  own so that uncommitted work is covered and nothing is written into
+  the repo. It builds the page there, opens it through the server,
+  draws the same contact sheet to the identical bytes through a plain
+  browser, and checks that a failed start still names the right line.
+  Converting line ends by hand in the test was the alternative; git
+  knows which files it leaves alone (the two `.cmd` files) and the test
+  should not have a second opinion.
