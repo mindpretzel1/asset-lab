@@ -1340,3 +1340,26 @@ things now stand between that and a black window.
   Converting line ends by hand in the test was the alternative; git
   knows which files it leaves alone (the two `.cmd` files) and the test
   should not have a second opinion.
+
+### 2026-12-16: Every program is started hidden, through one file
+
+On the PC a stream of console windows opened and closed while the app
+started. The server runs with no console, so each console program it
+starts gets a window of its own unless told otherwise, and the build
+asks git a dozen things (the lab's commit, each asset's earlier
+version, the game's commit and stamp).
+
+- **One file starts programs: `core/cli/quiet.js`.** It gives Node's own
+  four calls with the hiding always on. The other way was to add the
+  option at each of some twenty calls and have a test read each call's
+  text; a call whose options sit in a variable or on the next line would
+  have fooled that test. Now the test is simple and cannot be fooled:
+  no other file may name Node's module at all.
+- **Two things are not hidden: the app's own window and the file
+  manager** (`spawnShown`, three calls). The hiding tells a program to
+  start with its window hidden, and Edge would be entitled to obey. Both
+  are window programs with no console, so nothing flashes.
+- **Tests go through the same file**, so a test cannot be the next place
+  it is forgotten.
+- Not tested on Windows: there is none here. The test proves the option
+  reaches every call.

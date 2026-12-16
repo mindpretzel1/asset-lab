@@ -1,7 +1,7 @@
 // Builds the lab's page (asset-lab.html, not committed): one offline HTML file holding the game's renderer (read from the game's checkout, never
 // copied into this repo's sources), the lab's scope, every asset's source and references, the viewer and the page.
 // The command line renders through this same page in headless Chromium, so both views are one renderer.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process')
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('./quiet')
 const { ROOT, read, scopeSource, assetFolders } = require('./scope')
 const plugin = require('./files').plugin()
 const PAGE = 'asset-lab.html'

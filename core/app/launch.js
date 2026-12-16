@@ -7,7 +7,7 @@
 // The launcher itself lasts a second: it starts the server as a process of its own, with no window, waits until
 // it answers, opens the browser window and goes. The server fetches the latest version, builds the page and
 // stops when the window is closed. What it did is in app.log in the data folder.
-const fs = require('fs'), path = require('path'), { spawn } = require('child_process')
+const fs = require('fs'), path = require('path'), { spawn, spawnShown } = require('../cli/quiet')
 const { ROOT } = require('../cli/scope'), { findBrowser, windowArgs } = require('../cli/browser')
 const { startServer, dataDir, PORT, LOG } = require('./server')
 
@@ -37,14 +37,14 @@ async function findPort(from) {
 // the server as a process of its own: it outlives this one and has no window
 function startDetached(port, a, env = process.env) {
   const args = [path.join(ROOT, 'lab.js'), 'app', '--serve', '--port', String(port)].concat(a['no-pull'] ? ['--no-pull'] : [])
-  spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: 'ignore', windowsHide: true, env }).unref()
+  spawn(process.execPath, args, { cwd: ROOT, detached: true, stdio: 'ignore', env }).unref()
 }
 // the window: Edge (or Chrome) in app mode. Without either, the address in whatever opens web pages here.
 function openWindow(url, data) {
   const exe = findBrowser()
-  if (exe) { spawn(exe, windowArgs(url, path.join(data, 'browser')), { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); return exe }
+  if (exe) { spawnShown(exe, windowArgs(url, path.join(data, 'browser')), { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); return exe }
   const [cmd, args] = process.platform === 'win32' ? ['rundll32', ['url.dll,FileProtocolHandler', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]
-  spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
+  spawnShown(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
   return null
 }
 

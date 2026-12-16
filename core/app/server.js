@@ -9,7 +9,7 @@
 //  - It never commits or pushes. The one thing it asks git to change is a fast-forward of each checkout at start.
 //  - A request must come from its own page: the right address (Host), and for anything but a picture or the
 //    status, the token the page was given when it was served.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn, execFile } = require('child_process')
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { spawn, spawnShown, execFile } = require('../cli/quiet')
 const { ROOT, assetFolders } = require('../cli/scope'), files = require('../cli/files')
 
 const PORT = 4517                                  // the app's usual port: the same every time, so that the window's own storage is found again
@@ -41,7 +41,7 @@ const COMMANDS = {
 }
 
 // ---- git, read only but for one fast-forward ----
-const git = (dir, args, ms = 5000) => new Promise(done => execFile('git', ['-C', dir, ...args], { timeout: ms, windowsHide: true, env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) },
+const git = (dir, args, ms = 5000) => new Promise(done => execFile('git', ['-C', dir, ...args], { timeout: ms, env: Object.assign({}, process.env, { GIT_TERMINAL_PROMPT: '0' }) },
   (err, out, errOut) => done({ ok: !err, out: String(out).trim(), why: String(errOut || (err && err.message) || '').trim().split('\n')[0] })))
 // which commit a checkout is at: { commit, date } or null
 async function versionOf(dir) {
@@ -134,7 +134,7 @@ async function startServer(o = {}) {
     const args = make(request, checked(request, { assets: () => assetFolders().map(a => a.id) }))
     if (running) throw Object.assign(new Error('still busy with ' + running.command), { code: 409 })
     const job = { id: String(++count), command: request.command, asset: request.asset || null, started: Date.now(), done: false, code: null, output: '', files: [] }
-    const child = spawn(process.execPath, [o.lab || path.join(root, 'lab.js'), ...args], { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(process.execPath, [o.lab || path.join(root, 'lab.js'), ...args], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
     const hear = chunk => { if (job.output.length < 200000) job.output += chunk }
     child.stdout.on('data', hear); child.stderr.on('data', hear)
     const end = code => {
@@ -179,7 +179,7 @@ async function startServer(o = {}) {
   // show the reviews folder in the computer's own file manager
   function showReviews() {
     const [cmd, args] = process.platform === 'win32' ? ['explorer.exe', [reviews]] : process.platform === 'darwin' ? ['open', [reviews]] : ['xdg-open', [reviews]]
-    try { spawn(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref() } catch (e) { /* no file manager: the path is shown in the app */ }
+    try { spawnShown(cmd, args, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref() } catch (e) { /* no file manager: the path is shown in the app */ }
     return { folder: reviews }
   }
 

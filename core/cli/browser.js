@@ -1,7 +1,7 @@
 // Where this computer's browser is. The lab needs one twice: the app's window (Edge in app mode: a window of its
 // own, no address bar) and, on a computer without Playwright, the page the command line renders in.
 // Edge is on every Windows PC but never on its PATH, so it is looked for where it is installed.
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process')
+const fs = require('fs'), path = require('path'), { execFileSync } = require('./quiet')
 
 // every place a browser may be, best first. env: the environment; platform: process.platform
 function candidates(env = process.env, platform = process.platform) {
@@ -24,7 +24,7 @@ function candidates(env = process.env, platform = process.platform) {
 function fromRegistry(run = execFileSync) {
   for (const hive of ['HKLM', 'HKCU']) for (const exe of ['msedge.exe', 'chrome.exe']) {
     try {
-      const out = run('reg', ['query', hive + '\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\' + exe, '/ve'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
+      const out = run('reg', ['query', hive + '\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\' + exe, '/ve'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
       const found = /REG_SZ\s+(.+?)\s*$/m.exec(out)
       if (found) return found[1].replace(/^"|"$/g, '')
     } catch (e) { /* not there: try the next */ }

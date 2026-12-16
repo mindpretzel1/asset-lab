@@ -3,6 +3,12 @@
 Plain Node, no packages. `lab.js` at the root holds the table of commands;
 the code for each is here.
 
+- `quiet.js`: the one file that starts another program (git, node, a
+  browser). It starts each one hidden, because on Windows the app's
+  server has no console and every console program it started would open
+  a window of its own. `spawnShown` is for the two things that are there
+  to be seen: the app's window and the file manager. Nothing else in the
+  repo may reach for Node's own module; the app test fails on it.
 - `files.js`: `ROOT`, reading a file by its path from the root, and
   `plugin()`, the one place that names the game plugin.
 - `scope.js`: `loadLab()` joins the files of `core/load-order.txt` into one

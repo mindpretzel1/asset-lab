@@ -2,7 +2,7 @@
 // The lab never copies the game's code: the build reads these files from the game's own checkout, in the game's own
 // order, and the page runs them unchanged. What the lab leaves out (the aircraft, the audio, play) is stubbed by the
 // seams, each a few lines run just before one of the game's files.
-const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process')
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('../../core/cli/quiet')
 const HERE = __dirname, ROOT = path.resolve(HERE, '..', '..')
 
 // FORTY_BELOW_DIR, or a checkout beside this repo
