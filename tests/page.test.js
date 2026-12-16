@@ -402,7 +402,7 @@ module.exports = async t => {
   t.ok('a first picture that cannot be drawn is a failed start too', f.what === 'the hangar\'s pass is gone' && await p.$eval('#failed-text', e => e.textContent) === f.text, f.text)
   await p.close()
   // an error after the start is not: the page stays as it is
-  p = await open('good#a=enamel-mug&l=neutral'); await p.waitForFunction(() => LABSTART.started, null, { timeout: 120000 })
+  p = await open('good#a=enamel-mug&l=neutral'); await p.waitForFunction(() => LABSTART.started && LABUI.ready(), null, { timeout: 120000 })
   await p.evaluate(() => setTimeout(() => { throw new Error('later') }, 0)); await p.waitForTimeout(200)
   t.ok('an error after the start leaves the page as it is', await p.evaluate(() => LABSTART.started && !LABSTART.failed && !document.getElementById('failed') && LABUI.ready()))
   await p.close(); fs.rmSync(broken, { force: true })

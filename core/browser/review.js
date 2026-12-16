@@ -115,7 +115,7 @@ if (LABUI) (() => {
     const box = $('pins'), st = state(), r = all[st.asset], info = LABUI.info(), shape = LABUI.aspect(), shown = []
     box.textContent = ''
     if (!info || !info.through) { noteBox.hidden = true; return }
-    const where = point => { const s = V.spot(st, point, shape, info.through); return s.ahead && Math.abs(s.x) <= 1 && Math.abs(s.y) <= 1 ? s : null }
+    const where = point => { const s = V.spot(LABUI.live(), point, shape, info.through); return s.ahead && Math.abs(s.x) <= 1 && Math.abs(s.y) <= 1 ? s : null }
     const css = s => 'left:' + ((s.x * .5 + .5) * 100).toFixed(2) + '%;top:' + ((.5 - s.y * .5) * 100).toFixed(2) + '%'
     for (const n of r ? r.notes : []) {
       const s = where(n.point); if (!s) continue
@@ -134,7 +134,7 @@ if (LABUI) (() => {
     }
     // a pin whose spot is behind something is drawn faint. Finding that out is slow, so it waits for the model to rest.
     clearTimeout(dimming)
-    if (shown.length) dimming = setTimeout(() => { for (const [n, b] of shown) if (b.isConnected) b.classList.toggle('behind', V.covered(st, n.point, shape, info.through)) }, 260)
+    if (shown.length) dimming = setTimeout(() => { for (const [n, b] of shown) if (b.isConnected) b.classList.toggle('behind', V.covered(LABUI.live(), n.point, shape, info.through)) }, 260)
   }
   LABUI.afterDraw.push(pins); LABUI.afterControls.push(lead)
   // the notes, listed in the panel; kept in step while one is typed

@@ -88,10 +88,14 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   // film look off: exposure and the screen's gamma only. No bloom, film curve, colour grade, vignette or grain.
   const plainPass = () => { gl.useProgram(P_PLAIN.p); bindTex(0, RT.scene.tex, P_PLAIN.u.uScene); gl.uniform1f(P_PLAIN.u.uExpo, ENV.expo * VIS.bright); fsDraw() }
   const copyPass = () => { gl.useProgram(P_BLIT.p); bindTex(0, RT.scene.tex, P_BLIT.u.uT); fsDraw() }
+  // where an item is drawn: where the subject stands, and first by the item's own move if it has one (a window's
+  // stand-in draws a part that has only moved as its painted mesh, moved: see standIn() in core/viewer/view.js)
+  const placed = (M, it) => it.move ? m4mul(M, new Float32Array(it.move)) : M
   function flat(items, M, col, shade, lines) {
-    gl.useProgram(P_FLAT.p); gl.uniformMatrix4fv(P_FLAT.u.uVP, false, CAM.vp); gl.uniformMatrix4fv(P_FLAT.u.uM, false, camM(M))
+    gl.useProgram(P_FLAT.p); gl.uniformMatrix4fv(P_FLAT.u.uVP, false, CAM.vp)
     gl.uniform4fv(P_FLAT.u.uCol, col); gl.uniform1f(P_FLAT.u.uShade, shade ? 1 : 0)
     for (const it of items) {
+      gl.uniformMatrix4fv(P_FLAT.u.uM, false, camM(placed(M, it)))
       if (lines) { gl.bindVertexArray(it.mesh.lines.vao); gl.drawArrays(gl.LINES, 0, it.mesh.lines.n) }
       else { gl.bindVertexArray(it.mesh.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, it.mesh.mesh.n) }
     }
@@ -137,7 +141,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     // never the bomber or what hangs on her; on the bare stage only the building, the field beyond and the lamps
     HG.list = HG.list.filter(it => it.mesh && (c.req.inSitu ? it.kind !== 1 && it.mesh !== HGM.gear : stage.has(it.mesh)))
     if (!c.req.inSitu) { HG.air = HG.air.filter(a => a.sheet === 1); HG.L.nb = 0 }       // no steam off a mug that is not there, no shade under her wheels
-    if (c.req.mode === 'lit') for (const it of c.req.items) if (!it.ghost) hgPut(it.mesh.mesh, c.M, 0, { glow: c.req.glow === undefined ? 1 : c.req.glow })
+    if (c.req.mode === 'lit') for (const it of c.req.items) if (!it.ghost) hgPut(it.mesh.mesh, placed(c.M, it), 0, { glow: c.req.glow === undefined ? 1 : c.req.glow })
     if (c.req.lamp) hgLamp(world(c.place, c.req.lamp.at), c.req.lamp.colour, c.req.lamp.reach)
     HGM.plan = floorShade(c)
   }
@@ -169,7 +173,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
       // a part that is all glass (labMesh marks it) goes to the game's own glazing pass, as an aircraft's canopy does
       // the subject where it stands, and again at each of its copies (a formation)
       for (const [k, M] of [c.M, ...(c.req.copies || []).map(by => m4basis(hgYaw(c.place.yaw), world(c.place, by)))].entries()) {
-        for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, M) : drawMesh(it.mesh.mesh, M, null, null, c.req.glow)
+        for (const it of c.req.items) if (!it.ghost) it.mesh.mesh.glz === 2 ? drawGlass(it.mesh.mesh, placed(M, it)) : drawMesh(it.mesh.mesh, placed(M, it), null, null, c.req.glow)
         ;(c.req.hooks || []).forEach((h, i) => { if (h.kind === 'propeller' && h.turning) whirl(h, M, k * 7 + i) })
       }
       sceneDraw = function (sun) { sd(sun); ghosts(c) }
@@ -180,7 +184,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   }
 
   /* Draw one picture into the canvas.
-     req: { items: [{ mesh, ghost }], light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', width, height,
+     req: { items: [{ mesh, ghost, move: sixteen numbers, a 4 by 4 matrix by columns, or null }], light, film, mode: 'lit' | 'flat' | 'wire' | 'silhouette', width, height,
             camera: { pos, at, tanY, near } in the asset's coordinates (near: the near plane, for a camera inside
             the asset; the play frame only), or 'game' for the hangar menu's own camera,
             lift: metres to raise the asset by (one that does not stand on the floor is hung clear of it),

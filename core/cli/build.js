@@ -65,7 +65,7 @@ function build() {
     + plugin.page.map(script).join('')
     + '<script>\n// the lab\'s own scope: the files of core/load-order.txt\nconst LAB = (function () {\n' + scopeSource() + '})()\n</script>\n'
     + '<script type="application/json" id="lab-data">' + data + '</script>\n'
-    + ['core/viewer/view.js', 'core/review/review.js', 'core/browser/ui.js', 'core/browser/panels.js', 'core/browser/review.js'].map(f => optional(f) && script(f)).join('')
+    + ['core/viewer/pool.js', 'core/viewer/view.js', 'core/review/review.js', 'core/browser/ui.js', 'core/browser/panels.js', 'core/browser/review.js'].map(f => optional(f) && script(f)).join('')
     + '<!--ABOUT-->\n'
   const html = read('core/browser/page.html').replace('/*STYLE*/', () => optional('core/browser/ui.css'))
     .replace('<!--BODY-->', () => optional('core/browser/body.html').replace('<!--STAGE-->', () => read(plugin.dir + '/' + plugin.stage)) || read(plugin.dir + '/' + plugin.stage))

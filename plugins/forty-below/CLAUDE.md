@@ -22,6 +22,8 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `adapter.js`: `LAB_HOST`, the only code in the lab's page that touches the
   game's names. It wraps `game:src/hangar/scene.js` (`hangarCollect`,
   `hangarPass`) to put the lab's meshes in the game's own frame.
+  An item may come with a move of its own (`placed()`): the viewer's
+  stand-in for a window draws a part that has only moved that way.
   `gameCamera()` gives the hangar menu's own camera in an asset's
   coordinates, so that a click and a pinned note work in the game's view
   as in any other.
