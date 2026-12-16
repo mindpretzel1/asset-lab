@@ -1363,3 +1363,49 @@ version, the game's commit and stamp).
   it is forgotten.
 - Not tested on Windows: there is none here. The test proves the option
   reaches every call.
+
+### 2026-12-16: Settings feel live: stand-ins at once, paint on the side
+
+A slider change on the twin fifties took 10 to 20 seconds on the PC with
+"Working" over the picture. Measured here: building the shape 0.04 s,
+painting the skin 23 s, upload 0.1 s (`docs/round-7/REPORT.md`). So the
+work went where the time was.
+
+- **Moves are found, not declared.** The window builds the new shape and
+  compares it part by part with the last painted one; a part that has
+  only moved is drawn as painted under that one move. The B-17G declares
+  her moves for the game, the twin fifties declare none, and the assets
+  were not to be changed. Comparing needs no declaration, works for
+  every setting, and cannot disagree with what is built. It costs one
+  build a step, which is a twentieth of a second.
+- **A part that keeps its triangles carries its paint.** Each of the
+  guns' parts holds both guns, so spacing is not a move of a part. The
+  preview uploads the new corners with the old places on the sheet.
+- **Painting is done by workers, with the kit's own painter cut into
+  steps** (plan, bands of rows, finish), not by a second painter. Each
+  worker runs the same scope text as the page. `paintSkin()` is the
+  three steps in a row, and its output was held to the bytes it gave
+  before the cut, on eleven asset and size pairs.
+- **The painter itself was not made faster.** Three quarters of the
+  guns' painting is a search that could be sped up, but any change there
+  risks changing a byte of every picture the command line draws.
+  Sharing the work out and not repeating it gave the times asked for.
+- **What the shape says of each point is kept by the worker** (five
+  numbers a point, for sheets up to 2048), so a change of paint alone
+  only paints. A shape is known again by a mark of all its triangles;
+  the smoothing group's number, which goes up with every build, is left
+  out of it.
+- **At most 8 workers**, one fewer than the cores. Each holds a plan of
+  the sheet (tens of megabytes).
+- **While a slider is dragged nothing is painted**, except a small skin
+  when paint is all that changes. Before, every step of a drag painted
+  a small skin and kept it, which pushed the full results out of the
+  store; going back was never instant because of it.
+- **`live: true` in a state, not a switch on the viewer.** The page asks
+  for many pictures that must be the real thing (the library's cards,
+  the contact sheet, the older version beside the newer). Only what
+  follows the current view says `live`.
+- **The window's "ready" means the painted picture is on screen**, so
+  tests and links never see a stand-in.
+- **No workers, no change:** where they cannot start, the page paints as
+  it did.
