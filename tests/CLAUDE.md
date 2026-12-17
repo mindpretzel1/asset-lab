@@ -43,6 +43,8 @@ branch of its own is tested as it is, and the line says so.
   choice of every setting still builds.
 - `page.test.js`: the page with its controls, driven as a person would:
   how it opens, the library, parts in their groups, turning and picking,
+  turning in every way of drawing under every light (each picture held to
+  where the shape really is),
   lights and views by button and by key, settings and poses, the three
   ways of comparing, the info tab, the review (scoring, skipping, pinning
   notes, the verdict, the copied text and its dated file), saving, links,
