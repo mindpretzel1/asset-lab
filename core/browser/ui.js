@@ -28,7 +28,8 @@ const LABUI = (() => {
   //   split: { with: 'previous' or a prop of the game, at: 0 to 1 }  the older one, drawn left of a line across the picture
   //   beside: a picture of the real thing shown next to the model
   //   groups, folds: which groups of parts and which sections of the panel are open
-  const ui = { split: null, beside: null, groups: {}, folds: {} }
+  //   gizmos: whether the axis ball and the hinge handles are shown over the picture (gizmos.js)
+  const ui = { split: null, beside: null, groups: {}, folds: {}, gizmos: true }
   const tabs = []                                      // { id, label, make(asset) -> what it shows }
   const afterDraw = []                                 // called after each picture (a review's pins follow the model)
   const afterControls = []                             // called when the controls are brought up to date (the review's button in the bar)
@@ -107,6 +108,8 @@ const LABUI = (() => {
   // how.panel: the side panel shows something that has changed with it.
   function change(part, how = {}) {
     state = Object.assign({}, state, part)
+    // a camera a hand turned under the asset comes up again when the light changes to one with a floor
+    if (state.cam && state.cam.pitch < tilt(state.cam.pitch)) state.cam = Object.assign({}, state.cam, { pitch: tilt(state.cam.pitch) })
     dragging = !!how.quick; final = false
     history.replaceState(null, '', V.link(state))
     LABAPP.remember({ link: V.link(state) })
@@ -136,6 +139,8 @@ const LABUI = (() => {
   }
   // the game's own cameras stand where they stand: the one the game shows it from, and the one at the asset's eye
   const fixed = () => { const st = V.fill(state); return st.game || (!st.cam && /^eye/.test(st.view)) }
+  // how far a hand may tilt the camera: to straight above, and to straight below where the light has no floor
+  const tilt = pitch => Math.max((lights.find(l => l.id === V.fill(state).light) || {}).floor ? -15 : -89, Math.min(89, pitch))
   // fill the picture with what is selected (or the whole), seen from where the camera is now
   function zoomTo() { if (fixed()) return; const cam = V.camOf(live(), aspect()); change({ cam: V.aim(live(), cam.yaw, cam.pitch, aspect()) }) }
   const known = st => !!(st && st.asset && (assetOf(st.asset) || propOf(st.asset)))
@@ -268,7 +273,7 @@ const LABUI = (() => {
         // slide the point looked at across the picture: right is the camera's right, up is up
         const y = cam.yaw * K.DEG, per = from.span / cam.zoom / c.clientHeight * 1.2
         cam.pan = [from.cam.pan[0] + Math.cos(y) * dx * per, from.cam.pan[1] + dy * per, from.cam.pan[2] - Math.sin(y) * dx * per]
-      } else { cam.yaw = from.cam.yaw + dx * 0.4; cam.pitch = Math.max(-15, Math.min(89, from.cam.pitch + dy * 0.3)) }
+      } else { cam.yaw = from.cam.yaw + dx * 0.4; cam.pitch = tilt(from.cam.pitch + dy * 0.3) }
       change({ cam })
     })
     c.addEventListener('pointerup', e => {
@@ -304,6 +309,7 @@ const LABUI = (() => {
     ['L', 'The library'], ['C', 'Copy a link to this view'], ['Ctrl+V', 'Open a link you copied: from here, from a review, or one sent to you'], ['Esc', 'Close what is open, or go back to the whole asset'], ['?', 'This list'],
   ]
   const shortcuts = {}                                 // a key -> what it does; tabs add their own
+  const MOUSE = []                                     // what the mouse does on something a later script adds (the gizmos)
   function keyboard() {
     lights.forEach((l, i) => { shortcuts[i + 1] = () => change({ light: l.id }) })
     for (const [id, , key] of VIEWS) shortcuts[key.toLowerCase()] = () => look(id)
@@ -333,7 +339,7 @@ const LABUI = (() => {
     if (!open) return
     k.textContent = ''
     k.append(el('div', { onclick: e => e.stopPropagation() }, el('h2', {}, 'Keyboard shortcuts'), el('dl', {}, KEYS.map(([key, what]) => [el('dt', {}, el('kbd', {}, key)), el('dd', {}, what)])),
-      el('h2', {}, 'With the mouse'), el('dl', {}, [['Drag', 'Turn the model'], ['Shift and drag', 'Slide it across the picture'], ['Wheel', 'Nearer and further'], ['Click', 'Select the part under the pointer']].map(([key, what]) => [el('dt', {}, key), el('dd', {}, what)])),
+      el('h2', {}, 'With the mouse'), el('dl', {}, [['Drag', 'Turn the model'], ['Shift and drag', 'Slide it across the picture'], ['Wheel', 'Nearer and further'], ['Click', 'Select the part under the pointer'], ...MOUSE].map(([key, what]) => [el('dt', {}, key), el('dd', {}, what)])),
       el('button', { onclick: () => keys(false) }, 'Close')))
   }
   function closeLayers() { for (const id of ['keys', 'sheet', 'library']) $(id).hidden = true; menu(false) }
@@ -470,7 +476,7 @@ const LABUI = (() => {
   if (LABAPP.note) { $('notice-text').textContent = LABAPP.note; $('notice').hidden = false; $('hide-notice').onclick = () => { $('notice').hidden = true; soon(false) } }
   document.addEventListener('DOMContentLoaded', () => LABAPP.remembered.then(place => {
     V.quality(V.qualities.includes(place.quality) ? place.quality : V.qualities.includes('medium') ? 'medium' : V.quality().level)
-    Object.assign(ui.groups, place.groups); Object.assign(ui.folds, place.folds)
+    Object.assign(ui.groups, place.groups); Object.assign(ui.folds, place.folds); ui.gizmos = place.gizmos !== false
     if (tabs.some(t => t.id === place.tab)) tab = place.tab
     const linked = location.hash.length > 1 && V.unlink(location.hash), last = place.link && V.unlink(place.link)
     open(known(linked) ? linked : known(last) ? last : opening(first()))
@@ -478,7 +484,7 @@ const LABUI = (() => {
   return {
     state: () => state, live, aside: () => aside, ready: () => ready && $('busy').hidden && final && !waiting, info: () => lastInfo, change, choose, open, opening, look, setTab, tab: () => tab,
     // for the tabs (panels.js, and the review): the page's own building blocks
-    el, cat, ui, lights, assetOf, propOf, nameOf, words, tip, aspect, draw, soon, slowly, say, panel, controls, addTab, sec, ran, show, showFile, save, copy, shortcuts, KEYS, MENU, afterDraw, afterControls, cardNotes, stampOf, openLink,
+    el, cat, ui, lights, assetOf, propOf, nameOf, words, tip, aspect, fixed, tilt, draw, soon, slowly, say, panel, controls, addTab, sec, ran, show, showFile, save, copy, shortcuts, KEYS, MOUSE, MENU, afterDraw, afterControls, cardNotes, stampOf, openLink,
     // set by panels.js: seeing the asset as the game shows it
     asInGame: () => {}, inGame: () => false,
   }

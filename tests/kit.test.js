@@ -357,6 +357,9 @@ module.exports = async t => {
     return l.name === 'The Thing' && l.groups.map(g => g.name + ':' + g.parts.join('+')).join() === 'Outside:body+doors,Other:gun' && l.panels.map(p => p.name + ':' + p.settings.join('+')).join() === 'Look:paint,Pose:gearDown,Guns:aim'
       && l.labels.aim === 'Gun up' && l.labels.paint === 'Paint' && l.presets.map(p => p.name).join() === 'Flying,Firing' && l.presets[1].set.aim === 9
   })())
+  { const plain = laidOut().layoutFor('a-thing').sides, own = laidOut({ sides: { front: 'Nose', right: 'Right wing' } }).layoutFor('a-thing').sides
+    t.ok('an asset\'s six sides have plain names, or the ones it gives', Object.values(plain).join() === 'Front,Back,Right,Left,Up,Down' && Object.values(own).join() === 'Nose,Back,Right wing,Left,Up,Down', Object.values(own).join()) }
+  t.throws('a side that is not one of the six is an error', () => laidOut({ sides: { top: 'Roof' } }).layoutFor('a-thing'))
   t.throws('a group that names a part the asset does not have is an error', () => laidOut({ groups: { Outside: ['body', 'wings'] } }).layoutFor('a-thing'))
   t.throws('a part in two groups is an error', () => laidOut({ groups: { Outside: ['body'], Inside: ['body'] } }).layoutFor('a-thing'))
   t.throws('a panel that names a setting the asset does not have is an error', () => laidOut({ panels: { Pose: ['flaps'] } }).layoutFor('a-thing'))

@@ -9,7 +9,9 @@ a person looking at assets and reviewing them: nothing in it edits one.
 - `body.html`: the layout. The game's own canvas is put inside it.
 - `ui.css`: the look. Every colour in it is a neutral grey, so that nothing
   round the picture tints how the asset's colours are seen; the page test
-  fails on any other.
+  fails on any other. The one exception is not in this file: the three
+  axis colours of the gizmos, which lie over the picture and go away
+  with one key.
 - `start.js`: `LABSTART`, the first script of the page. It watches the
   page start and says so plainly when it does not, so that a page the
   game has moved on from is never a black window (see "When it does not
@@ -26,6 +28,9 @@ a person looking at assets and reviewing them: nothing in it edits one.
 - `review.js`: the Review tab, the "Review" button in the bar, and the
   notes pinned on the model. The questions and the text of a review are
   not here but in `core/review/review.js`, which the page loads first.
+- `gizmos.js`: `LABGIZMO`, the two gizmos that lie over the picture: the
+  axis ball in its corner, and a handle on the hinge of a selected part
+  that a setting moves.
 
 The built page is `asset-lab.html` at the root, written by
 `node lab.js build`. It is not committed. The command line builds its own
@@ -44,6 +49,10 @@ turns the controls off.
 - **The picture**, with one row under it: the lights as buttons, the
   plugin's plain one first, and the views (three-quarter, front, side,
   top; the rest in a list).
+- **Over the picture**, top right: the axis ball. Red is the asset's
+  right, green is up, blue is its front, each named in the asset's own
+  words (`sides` where it declares itself). Beside it, three small
+  buttons: nearer, further, and one that slides the view while dragged.
 - **The side panel**: Settings is the asset's own panels (`panels`: Look,
   then what poses it), its poses as buttons (`presets`) with the sliders
   folded under "Fine-tune", and how the picture is made. Compare is the
@@ -82,6 +91,23 @@ open.
   hand, and the angle is remembered with the photo.
 - "As the game shows it" is the game's own camera (`game` in the state);
   for an asset with an eye it is the view from that eye.
+- A click on an end of the axis ball looks at the asset from that side,
+  from as far off as before; a click on the end that already faces you
+  goes round to the opposite side. A drag on the ball turns the camera
+  as a drag on the picture does.
+- A selected part that a setting turns (a flap, the gear, a turret) has
+  a coloured arc on its real hinge, as long as the setting's travel,
+  with a handle where the part stands (`hinges()` in the viewer). A drag
+  on the handle changes that setting, in the slider's own steps and
+  within its limits; the slider follows. While it is dragged the picture
+  is the live stand-in; on release it is painted, as for a slider. So a
+  handle can do nothing a link or the command line cannot say.
+- `X` hides both gizmos and shows them again; the window remembers it.
+  Neither is ever in a link or in a picture from the command line.
+- A hand may turn the camera to straight above, and to straight below
+  under a light with no floor (`tilt()` in `ui.js`). Under a hangar light
+  it stops 15 degrees under level, and a camera already lower comes up
+  when the light changes.
 - Every key is named in the tooltip of the control it stands for, and
   `?` lists them all. Keys are ignored while typing.
 - A link pasted into the window (Ctrl+V, not into a text box) opens its
@@ -158,7 +184,15 @@ every script after it down with it.
 - A click on the model picks a part; a drag turns it. A drag of less than
   4 points counts as a click.
 - The views from the eye and the game's own view cannot be turned: those
-  are the game's cameras. A click still picks.
+  are the game's cameras. A click still picks. The axis ball is not
+  shown in them.
+- A handle follows the pointer to the nearest value of its setting as
+  the camera sees the arc, but only a fifth of the travel either way
+  from where it is (`take()` in `gizmos.js`): an arc seen edge on lies
+  over itself in the picture, and the handle must not jump across.
+- A hinge handle is drawn where the asset's move says the hinge is. If a
+  handle floats beside its part, the asset's `moves` are wrong for that
+  pose, and the game's would be too.
 - "Hide" beside a part leaves it out of the picture; the state's
   `hide` holds the list, and so does the link.
 - The library's small pictures are drawn in the model's own canvas, one

@@ -79,6 +79,8 @@ wherever the environment variable FORTY_BELOW_DIR points.
 - `lights.js`: the lighting presets. Three are the game's light at a place
   the lab picks; `neutral` is the lab's, and the one a window opens an
   asset under (`opens`). Each has a short name for its button in the app.
+  `floor` is true on the two that stand the asset on a floor: under
+  those a hand cannot turn the camera below it.
   Under the two hangar lights, anything wider than `LAB_SHIP_SPAN` is an
   aircraft and stands where the game's own bomber stands
   (`LAB_SHIP_STAND`); `indoors()` in `adapter.js` then keeps the camera

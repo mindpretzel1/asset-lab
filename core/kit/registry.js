@@ -66,7 +66,10 @@
 //                  'Bomb doors') will not do.
 //   presets: { 'In flight': { parked: false, gear: 0 } }   poses that get a button: the settings of the Pose and
 //                  Guns panels as that pose has them (what is not named is at its default).
-// `layoutFor()` below reads the three and says what is wrong with them.
+//   sides: { front: 'Nose', back: 'Tail', right: 'Right wing', left: 'Left wing' }   what its sides are called,
+//                  where front, back, right, left, up and down will not do. An asset faces +z, and +x is
+//                  its own right.
+// `layoutFor()` below reads them and says what is wrong with them.
 // A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
 // a part of its own (two things that are built alike but move apart).
 
@@ -108,7 +111,7 @@ function makeRegistry() {
     finish(id, build) { need(id).finish = build },
     list() { return Object.keys(assets).filter(id => assets[id].declared).sort() },
     // How an asset is laid out for a person: { name, groups: [{ name, parts }], panels: [{ name, settings }],
-    // labels: { setting: words }, presets: [{ name, set }] }. Every part is in exactly one group and every setting in exactly one panel
+    // labels: { setting: words }, presets: [{ name, set }], sides: { front, back, right, left, up, down } }. Every part is in exactly one group and every setting in exactly one panel
     // ('Look' first, for what no panel names). Throws, saying what, if a group, panel or preset names a part or
     // a setting the asset does not have, or names one twice.
     layoutFor(id) {
@@ -141,7 +144,9 @@ function makeRegistry() {
       const words = n => { const w = n.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase(); return w[0].toUpperCase() + w.slice(1) }
       for (const k of Object.keys(a.labels || {})) if (!settings.includes(k)) throw new Error(id + ': a label names "' + k + '", which is not one of its settings')
       const labels = Object.fromEntries(settings.map(n => [n, (a.labels && a.labels[n]) || words(n)]))
-      return { name: a.name || words(id.replace(/-/g, ' ')), groups, panels, labels, presets }
+      const plain = { front: 'Front', back: 'Back', right: 'Right', left: 'Left', up: 'Up', down: 'Down' }
+      for (const k of Object.keys(a.sides || {})) if (!(k in plain)) throw new Error(id + ': it names a side "' + k + '"; the sides are ' + Object.keys(plain).join(', '))
+      return { name: a.name || words(id.replace(/-/g, ' ')), groups, panels, labels, presets, sides: Object.assign(plain, a.sides) }
     },
     settings: settingsOf,
     resolve,

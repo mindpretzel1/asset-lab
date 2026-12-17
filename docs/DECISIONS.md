@@ -1535,3 +1535,46 @@ of the metal until after the game's lighting round.
   edge, wider, with a pale core behind the turbo. More oil under the
   nacelles. Thin lanes along the belly behind the bomb bay, the ball and
   the tail wheel.
+
+### 2026-12-17: Two gizmos over the picture, and what they may not do
+
+Asked for: an axis ball like a 3D editor's, and a handle for moving parts.
+The lab views assets and does not edit them, so both are another way to do
+what the page already did.
+
+- **The axis ball** is in the top right corner of the picture, out of the
+  way of the hints at the bottom. Red is the asset's right, green is up,
+  blue is its front, as in the editors a person knows. Each end is also
+  named in the asset's own words (`sides` in its asset file: the B-17G
+  says Nose, Tail, Right wing, Left wing), because "front" of an aircraft
+  is a guess and a colour alone tells nothing to someone who cannot tell
+  red from green.
+- **A click on an end keeps the distance.** The camera turns about what it
+  looks at and stays as far off. Fitting again on every click would make
+  the picture jump in size between a wing-on and a nose-on view. "Zoom to
+  it" (Z) still fits. A second click on the end that faces you goes to
+  the opposite side, which is otherwise hidden behind it.
+- **Three colours that are not grey.** Rule: every colour of the page is a
+  neutral grey, so that nothing tints how the asset is seen. The gizmos
+  break it on purpose, with three muted colours, small, over the picture
+  and gone with one key (X). The page test names exactly those three and
+  fails on a fourth.
+- **From below.** A hand could not turn the camera lower than 15 degrees
+  under level, because the hangar has a floor. The studio light and the
+  sun have none, and the underside is what this round is about: there the
+  camera now goes to straight below. Which lights have a floor is the
+  plugin's to say (`floor` in its lights).
+- **Hinge handles come from the asset's moves**, the pivots and axes it
+  already declares for the game. Nothing new is declared, and no part can
+  be moved freely. A handle changes the setting its slider changes, in
+  the slider's steps and within its limits, so the state, the link and
+  the command line hold exactly what the picture shows. A part that is
+  carried by another (a gun in a turret) shows both hinges.
+- **The B-17G's moves now tip with her.** Her pivots were given for level
+  flight; parked, she sits tail down and every handle floated beside its
+  part. The moves now go through the same stance as the parts. The bake
+  is not changed by it: every version is baked level, and the game sets
+  her down on her wheels itself.
+- **Not in a link, not in a command-line picture.** Whether the gizmos
+  are shown is about the window and is remembered there, like the
+  quality it draws at.
