@@ -34,8 +34,9 @@ Close the window when you are done; nothing keeps running.
 - With no internet it opens the version already on your PC, and says so
   in a line under the top bar.
 - **Quality** (Low, Medium, High) is at the top right. It starts at
-  Medium, which suits a laptop. High is the game at its best and is
-  heavier; Low is the fastest.
+  Medium: one point of picture to each point of the screen. High draws
+  twice as many each way and is the sharpest, and heavier while the
+  model is turned; Low draws half as many and is the fastest.
 - Nothing on your PC ever commits or pushes. Your reviews are plain files
   that you send to Fable.
 
@@ -91,7 +92,7 @@ last column asks for.
 | 2 | Look at the desktop and the Start menu | An "Asset Lab" icon (a pale cube) in both | which one is missing |
 | 3 | Double-click the icon | Within a few seconds a window named Asset Lab opens with no address bar, shows "Getting the latest version", then the asset | `app.log` (see above). If it opened as a normal browser tab instead, say so |
 | 4 | Drag the model round; roll the mouse wheel | It turns and zooms without stutter | which Quality you were on |
-| 5 | Try Quality: Low, Medium, High | The picture changes a little each time; one of them is smooth | which are smooth and which are not |
+| 5 | Try Quality: Low, Medium, High | Low is plainly soft, High is the sharpest; one of them is smooth | which are smooth and which are not |
 | 6 | Open the **Compare** tab and press **Make the contact sheet** | After a minute or so a sheet of twelve pictures appears | the text that appeared instead |
 | 7 | Press **Review**, score the first question, press **Add a note on the model**, click the aircraft and type a few words | A numbered pin stays on the spot you clicked and follows it as you turn the model | what happened instead |
 | 8 | Go to **Verdict**, press **Approve** or **Reject**, then **Copy review for Fable**, and paste into Notepad | The whole review appears as text, and a line says it was saved in your reviews folder | whether nothing pasted, or the line said the file could not be saved |

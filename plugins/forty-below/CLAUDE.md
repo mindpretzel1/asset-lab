@@ -153,10 +153,16 @@ Fix the adapter; never paste the game's code here to get going again.
   the interior alone needs a pass of its own.
 - The lab draws at the game's high effects level (`TIER` 2), set in
   `adapter.js`. The low level is the game's renderer before its round 15.
-  `LAB_HOST.quality()` changes it for the app's window, through the
-  game's own `QUALITY` table (effects, smoothing, share of the
-  resolution); the command line never does, so its pictures are always
-  at high.
+- The app's window has three levels of its own (`LAB_QUALITY` in
+  `adapter.js`, changed by `LAB_HOST.quality()`). They are not the
+  game's `QUALITY` table, which trades effects for frames a second in
+  play and barely shows in a still. Low is half the screen's points each
+  way, without the shade where parts meet; Medium is one picture point
+  to a screen point with all the effects, which is what the command line
+  draws; High is twice the screen's points each way, scaled down. No
+  level goes below the effects level that reads the surface sheet, so a
+  material looks the same at all three. The command line never asks, and
+  a picture that is kept is drawn as Medium draws (`saves`).
 - How a point takes the light comes from the asset's surface sheet: the
   kit's second sheet, handed to `mkMesh` as `srf` by `labMesh()`. It says
   how each point leans (relief), how rough it is and how much of it is

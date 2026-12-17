@@ -128,10 +128,10 @@ if (LABUI) (() => {
     const st = filled(), game = about('As the game shows it', a && a.eye ? 'The view from the asset\'s own eye, through the game\'s lens in play.' : 'The game\'s own camera at the game\'s own distance, among the things the game puts round it, with its film look.')
     const inGame = sec('As the game shows it', true, el('div', { class: 'setting' }, el('div', { class: 'top' }, el('label', { for: 'game' }, 'Show it as the game does'),
       el('input', { type: 'checkbox', id: 'game', checked: LABUI.inGame(), title: tip('The game\'s own camera', 'G'), onchange: e => LABUI.asInGame(e.target.checked) }), game.button), game.text))
-    const sheetOf = () => slowly(() => show(V.sheet(state(), { tile: 320 }), 'Contact sheet of ' + nameOf(state().asset)))
+    const sheetOf = () => slowly(() => show(V.kept(() => V.sheet(state(), { tile: 320 })), 'Contact sheet of ' + nameOf(state().asset)))
     if (!a) { const l = propOf(state().asset); return [el('p', { style: 'margin-top:12px' }, 'This is the prop the game has today. Its rebuilt counterpart in the library is ', el('strong', {}, nameOf(l.like)), '.'), el('p', {}, el('button', { class: 'main', onclick: () => LABUI.choose(l.like) }, 'Open ' + nameOf(l.like))), inGame] }
     const old = V.DATA.previous[a.id], theirs = cat.legacy.filter(l => l.like === a.id), pics = pictures(a), on = ui.split && ui.split.with
-    const changes = (A, names) => slowly(() => show(V.compare(A, state(), { tile: 360, names }), 'What changed'))
+    const changes = (A, names) => slowly(() => show(V.kept(() => V.compare(A, state(), { tile: 360, names })), 'What changed'))
     return [
       sec('Before and after', true,
         old || theirs.length ? el('div', { class: 'choices', id: 'older' },

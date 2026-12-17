@@ -200,7 +200,15 @@ every script after it down with it.
   changes. The model is drawn again when the library closes.
 - The quality the window draws at (low, medium, high) is not part of a
   view: it is about the computer, is remembered there, and is never in a
-  link. The command line always draws at high.
+  link. It is how many points of picture are drawn to a point of the
+  screen (`points()` in `ui.js`); the host says what each level asks
+  for, and each button's tooltip says it. A picture that is saved, a
+  contact sheet and a comparison are drawn as the command line draws,
+  whatever the window is set to (`kept()` in the viewer).
+- Close up, the painted skin is the limit, not the quality: one point of
+  a large asset's sheet covers a centimetre or two, and no level draws
+  finer than the sheet. The levels show most on the whole asset: thin
+  lines, lettering, edges.
 - Buttons that run the lab's own commands (`ran()` in `ui.js`) exist only
   when the app's server serves the page.
 - The tabs add themselves when their script runs, so the first picture

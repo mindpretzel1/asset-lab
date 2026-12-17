@@ -79,8 +79,9 @@ figure, camera). The same state always gives the identical picture, and
   page draws a handle from it; nothing in a state says so.
 - `catalogue()`: what there is to look at (assets with how each is laid
   out for a person, lights, views, figures).
-- `quality()`: how finely the host draws (its own levels), for a window
-  on a slower graphics card. The command line never asks.
+- `quality()`: how finely the host draws (its own levels), for a window.
+  The command line never asks. `kept()` draws one picture at the level a
+  saved picture has and puts the window's level back.
 
 The figure `in-place` is drawn where the asset's `sits` puts him, instead of
 beside it. A `quick` state paints a sheet a quarter the size each way, and
