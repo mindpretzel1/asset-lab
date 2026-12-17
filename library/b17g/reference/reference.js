@@ -7,13 +7,13 @@ reference('b17g', {
     { name: 'Freeman and Watanabe, B-17 Flying Fortress', url: 'https://archive.org/details/b-17-flying-fortress', kind: 'book' },
     { name: 'Douglas, Boeing B-17 Flying Fortress Owners\' Workshop Manual (Haynes), which reprints Air Force drawings', url: 'https://archive.org/details/boeing-b-17-flying-fortress-1935-0nwards-all-marks-owners-workshop-manual', kind: 'book, read as machine-read labels' },
     { name: 'Kaboldy, "Boeing B-17 Flying Fortress", three-view drawing, Wikimedia Commons, 2011', url: 'https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg', kind: 'a modern drawing, not dimensioned' },
-    { name: 'b17flyingfortress.de, the list of B-17s by serial, entry 43-38936; its histories are from Freeman and Osborne, "The B-17 Flying Fortress Story"', url: 'https://b17flyingfortress.de/en/b17/43-38936/', kind: 'a list of individual aircraft, compiled from a book' },
+    { name: 'Joe Baugher, USAAF serial numbers 1908 to present, the index and the 1943 pages, as copied after his death: the 1943 series ends at 43-52437 (43-5109 to 43-52437 on one copy, 43-37674 to 43-52438 on a later split)', url: 'https://www.aircraftinformation.info/JB_AIF/usaf_serials/usafserials.html', kind: 'a list of every serial allotted, compiled from USAAF records' },
+    { name: 'b17flyingfortress.de, the B-17 production blocks: Boeing built the B-17G of the 1943 series as 43-37509 to 43-39508 (B-17G-65-BO to B-17G-110-BO)', url: 'https://b17flyingfortress.de/en/production-block/b-17g-105-bo-43-39074-43-39273/', kind: 'a list of individual aircraft, compiled from books' },
   ],
-  // Whose ship: 43-38936, a B-17G-100-BO (block 43-38874 to 43-39073), built with the Cheyenne tail turret. Source 6:
-  // delivered 14 October 1944, assigned to the 324th Squadron of the 91st at Bassingbourn on 29 November 1944, flown
-  // home on 31 May 1945 and scrapped at Kingman that December. No name and no call letter are recorded for her.
-  // She replaces 42-97163, which was a real, named ship of another group ("Snow White", 379th, lost on 13
-  // September 1944).
+  // The serial: 43-60417, tail number 360417, invented on purpose. The 1943 series ends at 43-52437 or 43-52438
+  // (source 6), so no aircraft of any kind carried it; the B-17Gs of that series are 43-37509 to 43-39508 (source 7).
+  // The two serials used before were real aircraft: 42-97163 ("Snow White", 379th Bomb Group, lost on 13 September
+  // 1944) and 43-38936 (a B-17G-100-BO of the 324th Squadron). A game's aircraft wears none of theirs.
   dimensions: [
     { name: 'span', measure: 'width', value: 31.633, source: 1, note: '103 ft 9.38 in.' },
     { name: 'length, nose to the muzzles of the tail guns', measure: 'depth', set: { parked: false }, value: 22.654, source: 5, note: 'With the Cheyenne tail turret: on the three-view the muzzles stand 22.66 m from the nose. 74 ft 3.9 in is the length usually printed for a late B-17G; the stinger tail she had before made her 74 ft 8.9 in.' },
@@ -59,9 +59,9 @@ reference('b17g', {
     { what: 'The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.' },
     { what: 'Small fittings are paint, not shape: trim tabs, fuel caps, the dials, the cylinders\' fins, the ball turret\'s window and door.' },
     { what: 'A main leg is an oleo with its torque links and a wheel: no drag strut and no retraction links, which fold as the leg swings and cannot be given to a game as one turn each.' },
-    { what: 'A formation ship\'s tail number is made up from her seed, within the block ours is from.' },
-    { what: 'She has a block-100 ship\'s serial and tail turret, and an earlier ship\'s waist: her two waist windows are opposite each other. From block 50 on the right one stood further forward, as the three-view has it. That stagger is not built.' },
-    { what: 'Her serial joined the 324th Squadron on 29 November 1944, later than the summer of 1944 the game\'s docs/MARKINGS.md sets its markings in. Her call letter is not recorded: she wears the A the game gives her.' },
+    { what: 'A formation ship\'s tail number is made up from its seed, in the same invented range as the player\'s aircraft: 43-60500 to 43-60999, above the end of the 1943 series, so that none is a real aircraft\'s.' },
+    { what: 'The B-17G has a late ship\'s tail turret (the Cheyenne) and an earlier ship\'s waist: its two waist windows are opposite each other. From block 50 on the right one stood further forward, as the three-view has it. That stagger is not built.' },
+    { what: 'The serial, 43-60417, is invented on purpose: it lies above the last serial of the 1943 series (source 6), so it matches no aircraft. It has the form of a 1943 serial, the year the late B-17Gs were ordered in (source 7). The call letter A and the 91st\'s markings are the game\'s.' },
     { what: 'The hull\'s tail end is round in section. The three-view has it some 7% taller than wide from the tail gunner\'s place aft.' },
     { what: 'The wing tips\' lamps are lenses of glossy coloured paint, not of glass: the game draws everything that is glass in one colour.' },
     { what: 'The sheets of her skin are laid out by rule (rows of 40 degrees round the hull, four frames to a sheet, each row\'s joints shifted from the next row\'s), not from Boeing\'s skin diagram: none was found.' },
