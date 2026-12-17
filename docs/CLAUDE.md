@@ -30,6 +30,9 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
 - `round-8/`: a review of the B-17G acted on (tail, serial, skin,
   underside), turning the model in every mode, and two gizmos: the
   report, with before and after pictures, from the ball turret too.
+- `quality-levels/`: what the app's Quality switch changed, why the
+  three levels looked alike, and what they mean now: the report, with
+  before and after pictures at each level.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.
