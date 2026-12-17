@@ -27,7 +27,7 @@ part('b17g/window frames', ({ hull, detail }) => {
   // bars inside an opening: at these stations (round the hull) and at these degrees (along it)
   const bars = {
     windscreen: { degrees: [-18, 0, 18] }, 'cockpit side windows': { stations: [3.75, 4.0] },
-    'waist windows': { stations: [13.0, 13.5] }, 'tail gunner\'s windows': { stations: [21.5] },
+    'waist windows': { stations: [13.0, 13.5] }, 'tail gunner\'s side windows': { stations: [20.75] },
   }
   const frames = hull.openings.filter(o => o.glass).flatMap(o => [1, ...(o.both ? [-1] : [])].flatMap(side => {
     const stations = all.filter(s => s >= o.from - 1e-6 && s <= o.to + 1e-6), [a0, a1] = o.angles, extra = bars[o.name] || {}
@@ -71,7 +71,7 @@ part('b17g/lining', ({ hull, detail }) => {
   const painted = { colour: green }, metal = { colour: bare, material: 'painted aluminium' }
   return join(
     length(hull.nose, 2.78, painted), length(2.78, 5.23, painted), length(7.84, 10.2, painted),      // nose, flight deck, radio room
-    length(10.2, 14.3, metal), length(14.3, 15.9, metal), length(20.9, hull.end, metal),             // the waist, and the tail gunner
+    length(10.2, 14.3, metal), length(14.3, 15.9, metal), length(19.9, hull.end, metal),             // the waist, and the tail gunner
   )
 })
 

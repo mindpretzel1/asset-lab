@@ -7,7 +7,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 | asset | status | what it is | size (w h d) | triangles |
 | --- | --- | --- | --- | --- |
-| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.574 | 44014 |
+| `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.466 | 46124 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
@@ -18,7 +18,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 
 ## b17g
 
-the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aft compartments, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
+the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aft compartments, ailerons, astrodome, ball turret, bomb doors, bombs, bulkheads, cabin, chin turret, cowlings, dorsal fin, elevators, engines, entry door, fin, flaps, fuselage, glazing, hand guns, lining, main gear, nacelles, nose, nose compartment, nose frame, propellers, rudder, tail canopy, tail guns, tail wheel, tailplane, top turret, turbos, window frames, wings.
 
 | setting | default | choices | note |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ the B-17G Flying Fortress: our ship and the formation's. Parts: aerials, aft com
 | dimension | reference | model | off by | source |
 | --- | --- | --- | --- | --- |
 | span | 31.633 | 31.633 | +0.0% | 1 |
-| length, nose to the muzzles of the tail guns | 22.781 | not measured |  | 1 |
+| length, nose to the muzzles of the tail guns | 22.654 | not measured |  | 5 |
 | height to the top of the fin, standing tail down | 5.817 | 5.786 | -0.5% | 1 |
 | height to the top of the fin, tail up | 7.491 | not measured |  | 3 |
 | hull, greatest width | 2.286 | 2.286 | +0.0% | 1 |
@@ -77,21 +77,27 @@ Sources:
 3. Freeman and Watanabe, B-17 Flying Fortress (book): https://archive.org/details/b-17-flying-fortress
 4. Douglas, Boeing B-17 Flying Fortress Owners' Workshop Manual (Haynes), which reprints Air Force drawings (book, read as machine-read labels): https://archive.org/details/boeing-b-17-flying-fortress-1935-0nwards-all-marks-owners-workshop-manual
 5. Kaboldy, "Boeing B-17 Flying Fortress", three-view drawing, Wikimedia Commons, 2011 (a modern drawing, not dimensioned): https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg
+6. b17flyingfortress.de, the list of B-17s by serial, entry 43-38936; its histories are from Freeman and Osborne, "The B-17 Flying Fortress Story" (a list of individual aircraft, compiled from a book): https://b17flyingfortress.de/en/b17/43-38936/
 
 Deviations, on purpose:
 
 - Stations are measured from the nose tip on a three-view drawing, not from a Boeing station diagram: none was found. docs/round-5/SPEC.md says why the drawing is believed.
 - The waist and cheek guns go through the panes of their windows. The real guns sat on mounts set into the window; the hole in the pane is not cut.
 - The top turret's guns turn inside its dome, and are deeper in it at some angles than at others. The slots they move in are not cut in the Plexiglas.
-- The main wheels fold into solid nacelles: no wheel well is cut; its opening is painted on the nacelle's underside, dark, round the tyre and the leg. On the real aircraft the well takes the wing's leading edge ahead of the front spar; here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight within the nacelle. Half the tyre shows below, as it should.
+- The hero's wheel wells are troughs in the nacelle's own underside, a deep one for the folded tyre and a shallower one for the leg, painted dark. They do not open into the wing: on the real aircraft the well takes the wing's leading edge ahead of the front spar, and here the top of the folded tyre is some 12 cm inside the wing's skin, out of sight in the trough's roof. Half the tyre shows below, as it should. The wing's leading edge shows in the trough, as the rear of its roof, in the well's paint. The middle and far versions have no triangles for a trough: their wells are painted on a solid nacelle.
 - The wings' roots run on inside the hull through the radio room, where the real wing has ended at the bomb bay's rear wall. There they are painted as the room's lining and read as shelves along its sides.
 - Our own ship looks nearly the same on every seed. Her seed only chooses which sheets are a shade brighter or duller and where the wear falls, and the sheets were toned to differ half as much as at first, when close up she read as a quilt. A ship of the formation differs by her seed in finish, code, letter and number.
 - Each exhaust pipe is one plain pipe lying a third sunk in its nacelle's skin, from under the cowl flaps to the turbo: no collector ring, joints, clamps or trough.
 - A running propeller has no blades and no blur: the game draws its own whirling disc where the propeller's hook says.
 - The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
-- Small fittings are paint, not shape: trim tabs, fuel caps, lamps, the dials, the cylinders' fins, the ball turret's window and door.
+- Small fittings are paint, not shape: trim tabs, fuel caps, the dials, the cylinders' fins, the ball turret's window and door.
 - A main leg is an oleo with its torque links and a wheel: no drag strut and no retraction links, which fold as the leg swings and cannot be given to a game as one turn each.
 - A formation ship's tail number is made up from her seed, within the block ours is from.
+- She has a block-100 ship's serial and tail turret, and an earlier ship's waist: her two waist windows are opposite each other. From block 50 on the right one stood further forward, as the three-view has it. That stagger is not built.
+- Her serial joined the 324th Squadron on 29 November 1944, later than the summer of 1944 the game's docs/MARKINGS.md sets its markings in. Her call letter is not recorded: she wears the A the game gives her.
+- The hull's tail end is round in section. The three-view has it some 7% taller than wide from the tail gunner's place aft.
+- The wing tips' lamps are lenses of glossy coloured paint, not of glass: the game draws everything that is glass in one colour.
+- The sheets of her skin are laid out by rule (rows of 40 degrees round the hull, four frames to a sheet, each row's joints shifted from the next row's), not from Boeing's skin diagram: none was found.
 
 Not confirmed:
 
@@ -101,6 +107,9 @@ Not confirmed:
 - Which flank of a nacelle its exhaust pipe runs along: built on the outer flank of the inboard nacelles and the inner flank of the outboard ones, from memory of photographs, not from a drawing.
 - The colours inside: green forward of the bomb bay, bare metal aft.
 - The size and place of everything in the nose and the cockpit: judged from photographs.
+- The tail turret: its outline, its canopy's windows and where the guns sit are from the three-view. How far its guns swing, and everything inside it, are not from a source.
+- Where on a wing tip the lamps sit, and their size: one lens above and one below, built from memory of photographs.
+- Which aerials a block-100 ship carried under her belly, and where: a marker beacon rod aft of the ball turret, the trailing aerial's fairlead under the radio room and a whip aft of the tail wheel are placed from memory of photographs.
 - Everything docs/round-5/SPEC.md lists as a guess or as not found: the wing's height on the hull, cowling and nacelle sizes, the fin's outline, turret and window sizes, where the main legs are hinged.
 
 Reference photos (1, in `library/b17g/reference/`): 1 October 2011, Kaboldy (Wikimedia Commons).

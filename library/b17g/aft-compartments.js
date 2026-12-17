@@ -38,17 +38,17 @@ part('b17g/aft compartments', ({ hull, guns, detail }) => {
     rod({ path: [[0, hull.crown(-ball[2]) - 0.016, ball[2]], [0, ball[1] + 0.53, ball[2]]], radius: 0.055, sides: 10, colour: steel, material: 'painted steel' }),
   )
 
-  // ---- the tail gunner: frame 20.9 to the guns ----
-  // He kneels: a saddle on a post, a pad for each knee, the armour plate before him, and an ammunition box on
-  // each side.
+  // ---- the tail gunner: frame 19.9 to the turret ----
+  // He kneels on a saddle with his head up in the canopy and sights aft through its sloping pane: a saddle on a
+  // post, a pad for each knee, the armour plate before him, and an ammunition box on each side.
   const TAIL = -0.2
   const tailGunner = join(
-    floor(20.915, 21.8, TAIL, TAIL, 0.36),
-    rod({ path: [[0, TAIL - 0.01, -21.12], [0, 0, -21.12]], radius: 0.022, sides: 6, colour: green, material: 'painted steel' }),
-    box({ size: [0.16, 0.05, 0.26], at: [0, 0.01, -21.12], bevel: 0.015, colour: cloth, material: 'cloth' }),
-    [-1, 1].map(side => stands([0.12, 0.04, 0.3], side * 0.1, TAIL, 21.5, { bevel: 0.01, colour: cloth, material: 'cloth' })),
-    stands([0.34, 0.34, 0.012], 0, TAIL, 21.74, { colour: steel, material: 'steel' }),
-    [-1, 1].map(side => stands([0.1, 0.15, 0.36], side * 0.2, TAIL, 21.3, { colour: wood, material: 'wood' })),
+    floor(19.915, 21.8, TAIL, TAIL, 0.36),
+    rod({ path: [[0, TAIL - 0.01, -20.7], [0, 0, -20.7]], radius: 0.022, sides: 6, colour: green, material: 'painted steel' }),
+    box({ size: [0.16, 0.05, 0.26], at: [0, 0.01, -20.7], bevel: 0.015, colour: cloth, material: 'cloth' }),
+    [-1, 1].map(side => stands([0.12, 0.04, 0.3], side * 0.1, TAIL, 21.1, { bevel: 0.01, colour: cloth, material: 'cloth' })),
+    stands([0.34, 0.34, 0.012], 0, TAIL, 21.5, { colour: steel, material: 'steel' }),
+    [-1, 1].map(side => stands([0.1, 0.15, 0.36], side * 0.2, TAIL, 20.9, { colour: wood, material: 'wood' })),
   )
   return join(radioRoom, waist, tailGunner)
 })

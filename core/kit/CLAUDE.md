@@ -109,6 +109,7 @@ casts none.
   between two sheets of metal or a row of rivets, is painted by the share
   of the point it covers. Painted as whole points it is a fat line; and
   by a test of the point's middle alone it is a row of dashes.
+  `library/b17g/finish.js` has the few lines (`covers()`).
 - `glass` is marked see-through on the sheet. What a renderer does with that
   is the game plugin's business: see `plugins/forty-below/CLAUDE.md`.
 - A point is more than its colour. `paintSkin()` also keeps a second sheet
