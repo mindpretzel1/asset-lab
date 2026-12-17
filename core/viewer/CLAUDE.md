@@ -71,6 +71,12 @@ figure, camera). The same state always gives the identical picture, and
   same camera measured from another selection, so that selecting a part
   does not move the view. `aim()`: a camera from any side that fills the
   picture.
+- `hinges()`: for the part a state selects, the hinges a setting turns it
+  about: each of the asset's `moves` that names it, and the move that
+  carries that one (a gun's rise, then its turret's swing). Where the
+  hinge line is as the asset stands in that state, its axis, the
+  setting's limits and step, and degrees to one unit of the setting. The
+  page draws a handle from it; nothing in a state says so.
 - `catalogue()`: what there is to look at (assets with how each is laid
   out for a person, lights, views, figures).
 - `quality()`: how finely the host draws (its own levels), for a window

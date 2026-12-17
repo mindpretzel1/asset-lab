@@ -510,7 +510,10 @@ For a person looking at it in the app (nothing here changes what is built):
                  'Bomb doors') will not do.
   presets: { 'In flight': { parked: false, gear: 0 } }   poses that get a button: the settings of the Pose and
                  Guns panels as that pose has them (what is not named is at its default).
-`layoutFor()` below reads the three and says what is wrong with them.
+  sides: { front: 'Nose', back: 'Tail', right: 'Right wing', left: 'Left wing' }   what its sides are called,
+                 where front, back, right, left, up and down will not do. An asset faces +z, and +x is
+                 its own right.
+`layoutFor()` below reads them and says what is wrong with them.
 A part's function may return several shapes by name, { 'left door': Shape, 'right door': Shape }: each is then
 a part of its own (two things that are built alike but move apart).
 

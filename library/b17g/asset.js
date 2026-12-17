@@ -375,7 +375,9 @@ function _moves(settings) {
     list.push({ name: g.name.replace(/ guns?$/, '') + ': rise', setting: g.aim, parts: [g.name], pivot: g.pivot, axis: v3turn([-1, 0, 0], { y: turn }, [0, 0, 0]), per: 1, after: swing })
   }
   for (const e of _engines) list.push({ name: 'propeller ' + e.number, setting: 'propTurn', parts: ['propeller ' + e.number, 'propeller blades ' + e.number], pivot: [e.x, e.y, -e.disc], axis: [0, 0, 1], per: 1 })
-  return list
+  // standing tail down, every hinge stands as she does
+  const stance = _stance(settings)
+  return stance ? list.map(m => Object.assign({}, m, { pivot: v3turn(m.pivot, stance.turn, stance.about), axis: v3turn(m.axis, stance.turn, [0, 0, 0]) })) : list
 }
 
 asset('b17g', {
@@ -397,6 +399,7 @@ asset('b17g', {
     Pose: ['parked', 'gear', 'flaps', 'ailerons', 'elevators', 'rudder', 'bombDoors', 'cowlFlaps', 'entryDoor', 'tailWheelTurn', 'pitch', 'feathered', 'propTurn', 'running'],
     Guns: ['chinTurn', 'chinAim', 'topTurn', 'topAim', 'ballTurn', 'ballAim', 'tailTurn', 'tailAim', 'waistTurn', 'waistAim', 'cheekTurn', 'cheekAim', 'radioTurn', 'radioAim'],
   },
+  sides: { front: 'Nose', back: 'Tail', right: 'Right wing', left: 'Left wing' },
   labels: { detail: 'Level of detail', ship: 'Markings', lettered: 'Squadron letters', parked: 'Tail down', gear: 'Landing gear', pitch: 'Blade pitch', feathered: 'Feathered engine', propTurn: 'Propellers turned', running: 'Engines running' },
   presets: {
     'Parked': {},

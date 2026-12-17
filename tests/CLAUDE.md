@@ -39,13 +39,17 @@ branch of its own is tested as it is, and the line says so.
 - `render.test.js`: sheets, comparisons, links, picking, pinned spots,
   one linked view from the command line, numbers from pictures, the scale
   figure, and the two checks that look at pictures.
-- `assets.test.js`: every asset in the library passes every check, and every
-  choice of every setting still builds.
+- `assets.test.js`: every asset in the library passes every check, every
+  choice of every setting still builds, and the hinges of an asset with
+  moves hold as it stands by default (parked), not only as the moves
+  check tries them.
 - `page.test.js`: the page with its controls, driven as a person would:
   how it opens, the library, parts in their groups, turning and picking,
   turning in every way of drawing under every light (each picture held to
   where the shape really is),
-  lights and views by button and by key, settings and poses, the three
+  lights and views by button and by key, settings and poses, the two
+  gizmos (the axis ball's ends, drag and buttons; a hinge's handle dragged
+  to a value, past its limit, and by key; hiding both), the three
   ways of comparing, the info tab, the review (scoring, skipping, pinning
   notes, the verdict, the copied text and its dated file), saving, links,
   what it remembers, the two window sizes, and that every colour of the

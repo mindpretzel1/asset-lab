@@ -92,7 +92,7 @@ const LABVIEW = (() => {
   const skinFor = (state, w, b) => { const from = w.own && b.eye && b.eye.eyes[w.own]; return { lens: from ? lensOf(from) : host.eye, from, size: state.far ? QUICK_SKIN : state.quick ? quickSkin(w.def) : undefined } }
   // what is built, with what goes with a subject. One that does not stand on the floor is hung so that its lowest
   // point just clears it
-  const about = (w, b, shape) => ({ values: w.values, light: b.light, glow: b.light ? b.light.glow : undefined, def: w.def, eye: b.eye, sits: b.sits, hooks: b.hooks, lift: w.def.rests === false ? -shape.bounds().min[1] : 0, from: b.from, family: w.family })
+  const about = (w, b, shape) => ({ values: w.values, light: b.light, glow: b.light ? b.light.glow : undefined, def: w.def, eye: b.eye, sits: b.sits, hooks: b.hooks, turns: b.moves, lift: w.def.rests === false ? -shape.bounds().min[1] : 0, from: b.from, family: w.family })
   const latest = {}                                    // family -> the key of the painted subject of it that was last used
   function subject(state) {
     const old = legacy(state.asset)
@@ -544,6 +544,33 @@ const LABVIEW = (() => {
     const h = hit(state, s.x, s.y, aspect, c)
     return !!h && h.far < s.far - Math.max(0.02, s.far * 0.01)
   }
+  /* The hinges a hand can turn. For the part a state selects: each of the asset's moves that turns it, and after
+     each the move that carries that one (a gun's rise, then its turret's swing), as the asset stands in this
+     state. -> [{ name, setting, value, min, max, step, unit, per: degrees to one unit of the setting,
+     at: the point of the hinge line beside the part, axis: the line's direction (a turn about it is
+     K.v3about(point, at, axis, degrees)), toward: from `at` to the middle of the part, reach: how far that is,
+     round: how far the part's farthest corner is from the hinge line }].
+     A move whose setting has no range (a switch) is left out. Nothing here changes the state: the page's handle
+     changes the setting, as its slider does. */
+  function hinges(state) {
+    const st = fill(state), sc = scene(st), s = sc.s, list = s.turns || []
+    if (!sc.part || !list.length) return []
+    const mine = meant(s, sc.part), byName = Object.fromEntries(list.map(m => [m.name, m])), chain = []
+    const defs = Object.fromEntries(registryFor(st.asset, st.version).settings(st.asset).map(d => [d.name, d]))
+    for (let m of list.filter(m => m.parts.some(mine))) while (m && !chain.includes(m)) { chain.push(m); m = byName[m.after] }
+    // the box of the parts a move names, as far as they are built and selected; the whole selection's otherwise
+    const boxOf = m => {
+      const boxes = m.parts.filter(p => s.parts.includes(p)).map(p => chosen(s, p).bounds).filter(Boolean)
+      return boxes.length ? { min: [0, 1, 2].map(k => Math.min(...boxes.map(b => b.min[k]))), max: [0, 1, 2].map(k => Math.max(...boxes.map(b => b.max[k]))) } : chosen(s, sc.part).bounds
+    }
+    return chain.filter(m => defs[m.setting] && defs[m.setting].kind === 'number').map(m => {
+      const d = defs[m.setting], box = boxOf(m), mid = K.v3mid(box.min, box.max), axis = K.v3norm(m.axis), at = K.v3mad(m.pivot, axis, K.v3dot(K.v3sub(mid, m.pivot), axis))
+      const off = p => { const v = K.v3sub(p, at); return K.v3len(K.v3mad(v, axis, -K.v3dot(v, axis))) }
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(n => [0, 1, 2].map(k => (n >> k & 1 ? box.max : box.min)[k]))
+      return { name: m.name, setting: m.setting, value: s.values[m.setting], min: d.min, max: d.max, step: d.step || (d.max - d.min) / 200, unit: d.unit || '', per: m.per === undefined ? 1 : m.per,
+        at, axis, toward: K.v3sub(mid, at), reach: K.v3dist(mid, at), round: Math.max(...corners.map(off)) }
+    })
+  }
   // which built part is under a point of the picture
   const pick = (state, nx, ny, aspect) => { const h = hit(state, nx, ny, aspect); return h ? h.piece : null }
 
@@ -583,7 +610,7 @@ const LABVIEW = (() => {
     return {
       assets: K.REGISTRY.list().map(id => { const a = K.REGISTRY.assets[id]; return Object.assign(K.REGISTRY.layoutFor(id), { id, status: a.status, about: a.about, parts: Object.keys(a.parts), eye: !!a.eye, eyes: a.eye ? Object.keys(a.eyes || {}) : [], settings: K.REGISTRY.settings(id).map(s => ({ name: s.name, kind: s.kind, default: s.default, min: s.min, max: s.max, step: s.step, unit: s.unit, note: s.note, choices: s.choices })), previous: DATA.previous[id] ? { commit: DATA.previous[id].commit, date: DATA.previous[id].date } : null }) }),
       legacy: host.legacy.map(l => ({ id: l.id, like: l.like, call: l.call })),
-      lights: host.lights.map(l => ({ id: l.id, label: l.label, short: l.short || l.label, note: l.note, opens: !!l.opens })),
+      lights: host.lights.map(l => ({ id: l.id, label: l.label, short: l.short || l.label, note: l.note, opens: !!l.opens, floor: !!l.floor })),
       views: Object.keys(VIEWS).concat('skin', 'eye', 'eye-close'), eye: host.eye, mannequins: Object.keys(K.MANNEQUINS).concat('in-place'), game: DATA.game, facts: host.facts(),
     }
   }
@@ -627,7 +654,7 @@ const LABVIEW = (() => {
     return sheet
   }
 
-  return { DATA, DEFAULTS, VIEWS, fill, subject, has, prepare, moveOf, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, covered, eyeReport, link, unlink, catalogue, legacy,
+  return { DATA, DEFAULTS, VIEWS, fill, subject, has, prepare, moveOf, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, hinges, covered, eyeReport, link, unlink, catalogue, legacy,
     // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
     quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
     // for the command line: pictures as PNG data

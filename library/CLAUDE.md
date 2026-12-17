@@ -35,9 +35,16 @@ The oil drum is the example to copy.
 An asset with many parts or settings says how the app lays them out, in
 its asset file: `groups` (its parts in a few plain groups), `panels` (which
 settings pose it and which point its guns; the rest are its look), `labels`
-(a setting's name in plain words) and `presets` (the poses that get a
-button). `library/b17g/asset.js` is the one to copy. Nothing in them
+(a setting's name in plain words), `presets` (the poses that get a
+button) and `sides` (what its directions are called: a B-17's front is
+its nose). `library/b17g/asset.js` is the one to copy. Nothing in them
 changes what is built.
+
+A part that a setting turns gets a handle on its hinge in the app, with
+nothing more declared: the handle is drawn from the asset's `moves`, the
+same pivots and axes the game is given. So a move must stand where the
+part stands in every pose (the B-17G's are tipped with her when she sits
+tail down).
 
 An asset folder has no notes file of its own: its asset file and reference
 describe it.
