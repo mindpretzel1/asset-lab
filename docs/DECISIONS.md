@@ -1578,3 +1578,19 @@ what the page already did.
 - **Not in a link, not in a command-line picture.** Whether the gizmos
   are shown is about the window and is remembered there, like the
   quality it draws at.
+
+### 2026-12-17: Wording is neutral and descriptive
+
+Asked for by the project's owner. Code, comments and docs call a thing by
+what it is and refer to it as "it"; an aircraft is not "she", and the
+player's aircraft is not "our ship". Nothing is written as if its author
+owned the work. The rule is number 9 in the root `CLAUDE.md`.
+
+- **Existing text is reworded when it is touched**, not in one sweep: a
+  sweep through every asset file and note would change hundreds of lines
+  for no change in what is built, and bury real changes in review.
+- Dated records (the round reports, earlier entries here) stay as
+  written.
+- Settings, labels and option names that the app shows or a link holds
+  (the `ship` setting, the "Ours" choice) are not renamed by this rule
+  alone: a rename there changes links, and is a decision of its own.
