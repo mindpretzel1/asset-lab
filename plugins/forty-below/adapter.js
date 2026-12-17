@@ -10,16 +10,30 @@ const LAB_HOST = (() => {
   // an asset is judged as the game shows it at its best (relief, roughness and metal from the surface sheet, clear
   // glass, shade where things meet). facts() names the level.
   Object.assign(OPT, OPT_DEF); OPT.quality = 'high'; applyOpt(); TIER = VIS.tier
-  // The game's own three quality levels (its QUALITY table: effects level, smoothing of edges, share of the full
-  // resolution). The command line always draws at high; the app's window may ask for less on a slower graphics
-  // card. -> { level, sharpness: the most picture points to one screen point, share: of those, how many are drawn }
+  // How finely a window draws: the lab's three levels. They are not the game's own three, which trade effects for
+  // frames a second in play: a window of the lab draws a still, so what a level changes is how sharp the still is.
+  //   effects: the game's effects level (1: the surface sheet, no shade where things meet; 2: all of it)
+  //   smooth: samples to a picture point at an edge
+  //   sharpness: the most picture points to one screen point, each way, that the screen itself may ask for
+  //   share: how many of those are drawn (2: twice as many each way as the screen shows, scaled down to it)
+  //   most: the most picture points in all; a large window on a fine screen is drawn with fewer to the screen point
+  // Medium is what the command line draws: the game's best effects, one picture point to a screen point. A material
+  // looks the same at every level: none goes below the effects level that reads the surface sheet.
+  const LAB_QUALITY = {
+    low: { effects: 1, smooth: 2, sharpness: 1, share: 0.5, most: 5e6, note: 'half as many points each way as the screen has, and no shade where parts meet: for a slow graphics card' },
+    medium: { effects: 2, smooth: 4, sharpness: 2, share: 1, most: 5e6, note: 'one point of the picture to each point of the screen, with all of the game\'s effects: what a saved picture has' },
+    high: { effects: 2, smooth: 4, sharpness: 2, share: 2, most: 5e6, note: 'twice as many points each way as the screen has, scaled down to it: the sharpest thin lines, lettering and edges, and slower to turn' },
+  }
+  let LAB_LEVEL = 'medium'
   function quality(level) {
-    if (level && level !== OPT.quality) {
-      if (level === 'auto' || !QUALITY[level]) throw new Error('no quality "' + level + '" (have: low, medium, high)')
-      OPT.quality = level; applyOpt(); TIER = VIS.tier
+    if (level && level !== LAB_LEVEL) {
+      const q = LAB_QUALITY[level]
+      if (!q) throw new Error('no quality "' + level + '" (have: ' + Object.keys(LAB_QUALITY).join(', ') + ')')
+      LAB_LEVEL = level; VIS.msaa = q.smooth; VIS.tier = TIER = q.effects
       W = H = 0                                        // the next picture builds its targets again, for the new level
     }
-    return { level: OPT.quality, sharpness: VIS.dpr, share: VIS.qual }
+    const q = LAB_QUALITY[LAB_LEVEL]
+    return { level: LAB_LEVEL, sharpness: q.sharpness, share: q.share, most: q.most }
   }
   HG.rec = null; HG.mood = hangarMood(null); HG.dirty = false; HGM.paint = { n: 0 }
 
@@ -241,7 +255,7 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
     return { x: vdot(v, B[0]) / (z * k.tanY * aspect), y: vdot(v, B[1]) / (z * k.tanY), distance: vlen(v) }
   }
 
-  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, spot, gameCamera, gameSpot, indoors, quality, qualities: ['low', 'medium', 'high'], nearest: NEAR_LAB + 0.05,
+  return { id: 'forty-below', canvas: glc, lights, legacy: [], upload, free, sheet, freeSheet, shapeOf, draw, ray, spot, gameCamera, gameSpot, indoors, quality, saves: 'medium', qualities: Object.keys(LAB_QUALITY), qualityNotes: Object.fromEntries(Object.entries(LAB_QUALITY).map(([k, q]) => [k, q.note])), nearest: NEAR_LAB + 0.05,
     // the lens of the game's camera in play: it sits at the gunner's eye and is never anywhere else
     eye: { tanY: TANY, near: NEAR, aspect: 16 / 9, label: 'the game\'s lens in play: ' + Math.round(FOVY / DEG) + ' degrees high, nothing nearer than ' + NEAR + ' m is drawn' },
     addLight(l) { lights.push(l) },
