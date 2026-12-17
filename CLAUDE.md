@@ -25,6 +25,12 @@ never changes that repo.
 7. **Game-specific things live in `plugins/forty-below/`** and nowhere else.
    No features for hypothetical other games.
 8. **Decisions are logged** in `docs/DECISIONS.md`, dated, with the reason.
+9. **Neutral, descriptive wording** in code, comments and docs. Call a
+   thing by what it is ("the B-17G", "the player's aircraft", "the hero
+   version") and refer to it as "it": never "she", "her" or "our ship".
+   Do not write as if the author owns the work ("my fix", "I chose").
+   Older notes and comments are reworded when they are touched, not all
+   at once.
 
 ## Map
 
