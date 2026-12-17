@@ -77,7 +77,8 @@ Sources:
 3. Freeman and Watanabe, B-17 Flying Fortress (book): https://archive.org/details/b-17-flying-fortress
 4. Douglas, Boeing B-17 Flying Fortress Owners' Workshop Manual (Haynes), which reprints Air Force drawings (book, read as machine-read labels): https://archive.org/details/boeing-b-17-flying-fortress-1935-0nwards-all-marks-owners-workshop-manual
 5. Kaboldy, "Boeing B-17 Flying Fortress", three-view drawing, Wikimedia Commons, 2011 (a modern drawing, not dimensioned): https://commons.wikimedia.org/wiki/File:Boeing_B-17_Flying_Fortress.svg
-6. b17flyingfortress.de, the list of B-17s by serial, entry 43-38936; its histories are from Freeman and Osborne, "The B-17 Flying Fortress Story" (a list of individual aircraft, compiled from a book): https://b17flyingfortress.de/en/b17/43-38936/
+6. Joe Baugher, USAAF serial numbers 1908 to present, the index and the 1943 pages, as copied after his death: the 1943 series ends at 43-52437 (43-5109 to 43-52437 on one copy, 43-37674 to 43-52438 on a later split) (a list of every serial allotted, compiled from USAAF records): https://www.aircraftinformation.info/JB_AIF/usaf_serials/usafserials.html
+7. b17flyingfortress.de, the B-17 production blocks: Boeing built the B-17G of the 1943 series as 43-37509 to 43-39508 (B-17G-65-BO to B-17G-110-BO) (a list of individual aircraft, compiled from books): https://b17flyingfortress.de/en/production-block/b-17g-105-bo-43-39074-43-39273/
 
 Deviations, on purpose:
 
@@ -92,9 +93,9 @@ Deviations, on purpose:
 - The inside is painted darker than its paint, so that a cabin seen through clear glass in sunlight reads dark, as it does.
 - Small fittings are paint, not shape: trim tabs, fuel caps, the dials, the cylinders' fins, the ball turret's window and door.
 - A main leg is an oleo with its torque links and a wheel: no drag strut and no retraction links, which fold as the leg swings and cannot be given to a game as one turn each.
-- A formation ship's tail number is made up from her seed, within the block ours is from.
-- She has a block-100 ship's serial and tail turret, and an earlier ship's waist: her two waist windows are opposite each other. From block 50 on the right one stood further forward, as the three-view has it. That stagger is not built.
-- Her serial joined the 324th Squadron on 29 November 1944, later than the summer of 1944 the game's docs/MARKINGS.md sets its markings in. Her call letter is not recorded: she wears the A the game gives her.
+- A formation ship's tail number is made up from its seed, in the same invented range as the player's aircraft: 43-60500 to 43-60999, above the end of the 1943 series, so that none is a real aircraft's.
+- The B-17G has a late ship's tail turret (the Cheyenne) and an earlier ship's waist: its two waist windows are opposite each other. From block 50 on the right one stood further forward, as the three-view has it. That stagger is not built.
+- The serial, 43-60417, is invented on purpose: it lies above the last serial of the 1943 series (source 6), so it matches no aircraft. It has the form of a 1943 serial, the year the late B-17Gs were ordered in (source 7). The call letter A and the 91st's markings are the game's.
 - The hull's tail end is round in section. The three-view has it some 7% taller than wide from the tail gunner's place aft.
 - The wing tips' lamps are lenses of glossy coloured paint, not of glass: the game draws everything that is glass in one colour.
 - The sheets of her skin are laid out by rule (rows of 40 degrees round the hull, four frames to a sheet, each row's joints shifted from the next row's), not from Boeing's skin diagram: none was found.

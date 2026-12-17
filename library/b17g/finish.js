@@ -24,17 +24,16 @@ finish('b17g', settings => {
   // How much of one point of the sheet a line covers: the line is `half` metres wide each side of its middle, and
   // the point's own middle is `d` metres from it. A line thinner than a point darkens it by its share and no more.
   const covers = (c, d, half) => { const dot = c.dot || 0.02; return Math.max(0, Math.min(1, 2 * half / dot, (half - d) / dot + 0.5)) }
-  // ---- whose ship ----
-  // Ours wears the 91st's markings as the game's docs/MARKINGS.md has them, whatever her seed, on serial 43-38936:
-  // a B-17G-100-BO, built with the Cheyenne tail she has here, which flew with the 324th Squadron from November
-  // 1944 with no name recorded (reference.js says where that is from). A ship of the formation is another of the
-  // 91st: her squadron (322nd LG, 323rd OR, 324th DF, 401st LL), her letter and her tail number go by her seed, and
-  // one in four is an older ship still in olive drab over grey. Her number is from the same block as ours, 43-38874
-  // to 43-39073, and never ours.
+  // ---- whose markings ----
+  // The player's aircraft wears the 91st's markings as the game's docs/MARKINGS.md has them, whatever its seed, on
+  // serial 43-60417: invented, above the last serial of the 1943 series, so that it matches no real aircraft
+  // (reference.js says where that is from). A ship of the formation is another of the 91st: its squadron (322nd LG,
+  // 323rd OR, 324th DF, 401st LL), letter and tail number go by its seed, and one in four is an older ship still in
+  // olive drab over grey. Its number is from the same invented range, 43-60500 to 43-60999.
   const formation = settings.ship === 1, chance = salt => sheetTone(settings.seed, salt, 0, 9), pick = (list, salt) => list[Math.floor(chance(salt) * list.length)]
   const ship = formation
-    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '33' + (n => n === 8936 ? 8937 : n)(8874 + Math.floor(chance(3) * 200)), group: 'A' }
-    : { code: 'DF', letter: 'A', tail: '338936', group: 'A' }
+    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '36' + String(500 + Math.floor(chance(3) * 500)).padStart(4, '0'), group: 'A' }
+    : { code: 'DF', letter: 'A', tail: '360417', group: 'A' }
   // `finish` can say which instead of the seed, and `lettered: false` leaves her code, letter and number off: a
   // game that draws those on each ship itself then needs only two sheets, one bare and one olive.
   const drab = formation && (settings.finish === 2 || (settings.finish === 0 && chance(4) < 0.25)), lettered = settings.lettered, GREY = colour('#74777a'), PALE = colour('#b9b9b0')

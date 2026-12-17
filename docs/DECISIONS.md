@@ -1595,6 +1595,35 @@ owned the work. The rule is number 9 in the root `CLAUDE.md`.
   (the `ship` setting, the "Ours" choice) are not renamed by this rule
   alone: a rename there changes links, and is a decision of its own.
 
+### 2026-12-17: The B-17G's serial is invented: 43-60417
+
+The brief (the game's round 20): a tail number in the right form for a
+1944 B-17G, from a range that never went to a B-17, so that it matches no
+real aircraft.
+
+- **Why.** Both serials used so far were real aircraft: 42-97163 ("Snow
+  White", 379th Bomb Group, lost on 13 September 1944) and 43-38936 (a
+  B-17G-100-BO of the 324th Squadron). A game puts its own story and its
+  own damage on the aircraft it shows; a real serial puts that on a real
+  ship and her crew.
+- **The number.** 43-60417, tail number 360417. Joe Baugher's lists of
+  USAAF serials (the index and the 1943 pages, as copied after his death;
+  source 6 in `library/b17g/reference/reference.js`) end the 1943 series
+  at 43-52437 (one copy) or 43-52438 (a later split). A serial above that
+  was never allotted, so it belongs to no aircraft of any kind. The B-17Gs
+  of the 1943 series are 43-37509 to 43-39508, Boeing's blocks 65 to 110
+  (source 7, the production blocks at b17flyingfortress.de).
+- **Not a cancelled block.** A range allotted to a cancelled contract
+  would also match no built aircraft, but no source reachable this round
+  could confirm one in the 43- series; the end of the series could be
+  confirmed from two copies of the same list.
+- **The formation's numbers too.** A formation ship's tail number came
+  from 43-38874 to 43-39073, real B-17Gs. It now comes from 43-60500 to
+  43-60999, the same invented range, which does not reach the player's
+  aircraft's own number.
+- **Checked:** `node lab.js check b17g` and `node lab.js test`. The game
+  changes its own copies of the serial in its own round.
+
 ### 2026-12-17: The Quality switch means sharpness, not the game's levels
 
 Reported: Low, Medium and High looked nearly the same in the app.
