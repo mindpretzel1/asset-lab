@@ -8,6 +8,8 @@
 //   up      how much the surface faces up (where dust settles), and its height above the floor
 //   shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
 //           worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
+//   dot     how many metres of the model one point of the sheet covers there. A line thinner than that cannot be
+//           painted as itself: a layer paints it by how much of the point it covers, or it comes out in dashes.
 // A point is more than a colour. A material and a layer also say how it takes the light, and paintSkin() keeps
 // that on a second sheet in the same layout (skin.surface):
 //   rough   0 a mirror .. 1 chalk
@@ -205,6 +207,9 @@ function skinPlan(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null,
   // ---- every point of the sheet that lies on the model: which triangle, and where on it ----
   const N = size * size, tri = new Int32Array(N).fill(-1), PX = new Float32Array(tris.length * 6)
   for (const c of charts) for (const i of c.tris) for (let k = 0; k < 3; k++) { PX[i * 6 + k * 2] = c.x + (tris[i].p[k][c.u] - c.u0) * scale * c.fine; PX[i * 6 + k * 2 + 1] = c.y + (tris[i].p[k][c.v] - c.v0) * scale * c.fine }
+  // how many metres a point of the sheet covers on each triangle: its patch's own fineness
+  const dot = new Float32Array(tris.length)
+  for (const c of charts) for (const i of c.tris) dot[i] = 1 / (scale * c.fine)
   const weights = (i, x, y, out) => {
     const ax = PX[i * 6], ay = PX[i * 6 + 1], bx = PX[i * 6 + 2], by = PX[i * 6 + 3], cx = PX[i * 6 + 4], cy = PX[i * 6 + 5], den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
     if (Math.abs(den) < 1e-12) { out[0] = out[1] = out[2] = 1 / 3; return }
@@ -300,7 +305,7 @@ function skinPlan(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null,
   // what the shape alone says of each point, kept from the last time these rows of this plan were painted
   const F = fields && fields.data && fields.rows === y0 + ' ' + y1 && fields.shaded === !!shadeAt ? fields.data : null, keepF = fields && !F ? [] : null
   let fn = 0
-  const pixels = new Uint8ClampedArray(M * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0, rough: 0, metal: 0, high: 0 }
+  const pixels = new Uint8ClampedArray(M * 4), c = { p: [0, 0, 0], n: null, tint: [0, 0, 0], col: [0, 0, 0], seed, part: '', mat: '', look: null, piece: null, dot: 0, edge: 0, crease: 0, gap: 0, above: 0, up: 0, height: 0, shade: 0, chipped: 0, rusted: 0, bare: 0, rough: 0, metal: 0, high: 0 }
   const surface = new Uint8Array(M * 4), high = new Float32Array(M)
   const toScreen = v => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)
   let sum = [0, 0, 0], count = 0, was = false, inward = 0, shadeTri = -1
@@ -311,7 +316,7 @@ function skinPlan(shape, layers = [], { seed = 1, size = SKIN_SIZE, seen = null,
     const t = tris[i]; weights(i, x + 0.5, y + 0.5, w)
     for (let a = 0; a < 3; a++) { c.p[a] = t.p[0][a] * w[0] + t.p[1][a] * w[1] + t.p[2][a] * w[2]; c.tint[a] = Math.max(0, t.c[0][a] * w[0] + t.c[1][a] * w[1] + t.c[2][a] * w[2]) }
     const p = c.p
-    c.n = normals[i]; c.part = t.part; c.mat = t.mat; c.piece = pieceInfo[piece[i]]; c.up = c.n[1]; c.height = p[1] - floor
+    c.n = normals[i]; c.part = t.part; c.mat = t.mat; c.dot = dot[i]; c.piece = pieceInfo[piece[i]]; c.up = c.n[1]; c.height = p[1] - floor
     if (F) { c.edge = F[fn]; inward = F[fn + 1]; c.gap = F[fn + 2]; c.above = F[fn + 3]; c.shade = F[fn + 4]; c.crease = Math.min(inward, c.gap); fn += 5 } else {
     // The point before on the sheet is a neighbour on the model too, nearly always. Whatever was nearest to it is
     // at most one step further from this point: that bound lets most edges be skipped by their boxes alone.

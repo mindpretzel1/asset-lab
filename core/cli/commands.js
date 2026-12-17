@@ -141,23 +141,25 @@ async function inplay(a) {
   if (!p || !p.play) throw new Error('the game plugin cannot open the game in play')
   const W = a.small ? 640 : 960, H = W * 9 / 16, num = k => a[k] === undefined ? undefined : +a[k]
   const o = { width: W, height: H, mission: num('mission') ? num('mission') - 1 : 0, seconds: num('seconds'), az: num('az'), el: num('el') }
-  const opt = { set: st.set, painting: !!a['with-painting'], guns: !!a['with-guns'] }, layout = { columns: num('columns') || 0, eyesOnly: !!a['eyes-only'] }
+  const opt = { set: st.set, painting: !!a['with-painting'], guns: !!a['with-guns'], bare: !!a.bare }, layout = { columns: num('columns') || 0, eyesOnly: !!a['eyes-only'] }
   const name = 'inplay/' + st.asset + (layout.eyesOnly ? '.eyes' : '') + (a.small ? '.small' : '')
   let said = ''
   const [file, made] = await cached(name, ['inplay', st, o, opt, layout, sourcesOf(st.asset), p.play.files.map(read)], async () => {
     const play = await require(path.join(ROOT, p.play.module)).playPage(o)
     try {
-      // an asset with named eyes is shown from each of them beside the game as it is; one without, from its true eye
+      // an asset with named eyes is shown from each of them beside the game as it is; one without, from its true eye.
+      // What the plugin puts somewhere other than at the eye, it says where (`as`).
       const K = loadLab(), names = Object.keys(K.REGISTRY.assets[st.asset].eyes || {}), pc = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%'
       const sees = r => 'covers ' + pc(r.solid) + ' of the frame, ' + pc(r.middle.solid) + ' of its middle' + (r.parts.some(q => q.middle > 0.005) ? ' (' + r.parts.filter(q => q.middle > 0.005).slice(0, 3).map(q => q.part + ' ' + pc(q.middle)).join(', ') + ')' : '')
       // what the game's own view covers is the plugin's kept measurement (node lab.js budget)
+      if (opt.bare) await play.bare()
       const before = await play.shot(), B = K.PLAY_BUDGET
-      const shots = [before], captions = ['the game as it is' + (B ? ': ' + sees({ solid: B.solid, middle: { solid: B.middle }, parts: B.parts }) : '')]
+      const shots = [before], captions = [opt.bare ? 'the game as it is, without its painted interior' : 'the game as it is' + (B ? ': ' + sees({ solid: B.solid, middle: { solid: B.middle }, parts: B.parts }) : '')]
       let built = null
       for (const eye of names.length ? names : [null]) {
         built = await play.put(st.asset, Object.assign({ eye }, opt))
         shots.push(await play.shot())
-        captions.push((eye ? eye + ': ' : 'with ' + st.asset + ': ') + sees(built.sees))
+        captions.push((eye ? eye + ': ' : 'with ' + st.asset + ': ') + (built.sees ? sees(built.sees) : built.as))
       }
       if (play.errors.length) throw new Error('the game\'s page reported: ' + play.errors.join('; '))
       const i = play.info

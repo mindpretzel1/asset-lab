@@ -1435,3 +1435,103 @@ was suspected; it was not that, and it was older than the app.
   picture to the shape: 741 points across the picture, each asked of the
   triangles themselves. It was run against the old code to see it fail
   (6 of 16 turns, and the command line's silhouette).
+
+### 2026-12-17: An aircraft is judged in play as the gunner's own ship
+
+The review asked for the B-17G's underside to be worked through from the
+ball turret, in the game's own view. `node lab.js inplay` could only put
+an asset with an eye into the turret.
+
+- **An aircraft with a ball turret and no eye is flown instead**: it takes
+  the place of the game's own ship, bay and doors, moved so that its ball
+  turret is at the gunner's eye, with the game's whirling discs at its
+  propellers. Nothing of the game is changed or copied: the game's own
+  `collectScene()` is wrapped in the lab's page, as before.
+- **`--bare`** leaves the game's painted interior off, to see the whole
+  frame. Without it the picture is what a player sees.
+- **`--az` and `--el` had never turned the view.** The game works the
+  turret's axes out in `updateTurret()` only, and the lab set the angles
+  without calling it: every in-play picture so far looked straight down.
+  Fixed in `playPage()`.
+- **What the view showed.** The gunner sees his own ship at a few degrees:
+  the wing's outer half at 2 to 5. Joints and rivets do not survive that,
+  with or without finer filtering of the skin (tried: no difference).
+  What reads is what hangs down, and broad stains. The underside work
+  below was chosen by that.
+- **Left for the game.** A lab hull has no hole for the ball: looking
+  level, the play frame's near plane (0.22 m) cuts the belly overhead. The
+  game's painted interior hides it today; a model with the ball's cut-out,
+  or the nearer plane of the game's inner pass, would be the real answer.
+
+### 2026-12-17: The B-17G gets the Cheyenne tail and serial 43-38936
+
+- **The tail.** Built to the three-view the asset is already registered
+  to: the hull now ends 22.07 m from the nose, the round housing and its
+  two guns reach 22.66, and the gunner sits under a canopy that grows out
+  of the fin's foot, with two tall panes and a small one a side, a sloping
+  pane aft and a window in each flank. The canvas boot is gone, and with
+  it the gap between the hull and the rudder that the stinger left open.
+  The canopy is a closed fairing and base with an open frame standing on
+  it: one open skin with its feet in the hull was read by the checks as
+  the hull going right through it.
+- **The serial.** 42-97163 was a real, named aircraft of another group
+  ("Snow White", 379th, lost 13 September 1944). She is now 43-38936: a
+  B-17G-100-BO, a block built with the Cheyenne tail, assigned to the
+  324th Squadron of the 91st on 29 November 1944, with no name and no
+  call letter recorded, flown home in May 1945. Source: the aircraft list
+  at b17flyingfortress.de, whose histories are from Freeman and Osborne.
+  The 91st's markings are unchanged; her tail number reads 338936.
+- **Rejected:** 44-8135, a real DF-A from August 1944, because she was an
+  H2X radar ship: no ball turret.
+- **Known mismatches, recorded as deviations.** She joined in November,
+  not in the summer of 1944 the game's markings note names. A block-100
+  ship had her right waist window moved forward; ours are still opposite.
+  The three-view has the hull's tail end a little taller than wide; ours
+  is round.
+- **The fin** was half as thick again as the three-view's front view has
+  it, and the dorsal fin wider: both now follow the drawing.
+- **The game still says 297163** in five of its own files. The round's
+  report lists them for the game's developer.
+
+### 2026-12-17: The B-17G's skin: long sheets, hairline joints
+
+The review: the grid read as a grid. Fix it now; leave shine and the look
+of the metal until after the game's lighting round.
+
+- **Why it was a grid.** Every frame and every stringer line was a joint,
+  14 mm wide and half as dark as the sheet, and each sheet was dished: a
+  quilt of squares. And one point of the 2048 sheet covers 19 mm of her,
+  so a line any thinner came out as dashes.
+- **Now.** Sheets four frames long, in rows of 40 degrees round the hull,
+  each row's joints shifted from the next row's; along a wing, four ribs
+  long between three spar lines. A joint is 6 mm of shadow, painted by the
+  share of each point it covers; frames, ribs and stringers under a sheet
+  are fainter rows of rivets. The dishing of each sheet is gone, and a
+  fifth of it is left between frames. Sheets differ less in tone and in
+  polish than they did.
+- **The kit** tells a layer how much of the model a point covers
+  (`c.dot`). Nothing else in the kit changed.
+- **Not touched:** how light the metal is and how sharply it mirrors.
+- **By rule, not from Boeing's skin diagram:** none was found. Recorded
+  as a deviation.
+
+### 2026-12-17: The B-17G's underside: wells, lenses, aerials, stains
+
+- **Wheel wells are built on the hero**: troughs in the inboard nacelles'
+  own skin, a deep one for the tyre and a shallower one for the leg, in
+  dark paint. The nacelle stays one closed piece, so every check still
+  knows its inside. The wing's leading edge crosses the tyre's trough and
+  is painted as its roof; the real well opens into the wing there.
+  The middle and far versions keep painted wells: the middle version is
+  at 8,972 of its 9,000 triangles.
+- **Wing tip lamps are lenses**, 9 cm long, one above and one below each
+  tip, on the hero. The game draws everything that is glass in its one
+  glass colour, so they are glossy red and green paint. Not lit: a lit
+  lamp is the game's to draw at the lamp's hook.
+- **Belly aerials** on the hero, where the gunner sees them: a marker
+  beacon rod aft of the ball, the trailing aerial's fairlead, a whip.
+  Placed from memory of photographs, and listed as unconfirmed.
+- **Stains.** Exhaust from each turbo now runs to the flap's trailing
+  edge, wider, with a pale core behind the turbo. More oil under the
+  nacelles. Thin lanes along the belly behind the bomb bay, the ball and
+  the tail wheel.

@@ -13,20 +13,28 @@ finish('b17g', settings => {
   const LENGTHS = { 'outer wing': 'wings', 'wing tip': 'wings', 'fin top': 'fin' }
   const kind = c => { const name = c.part.replace(/^(left|right) /, '').replace(/ \d$/, ''); return LENGTHS[name] || name }
   const is = (c, ...names) => names.includes(kind(c))
-  const metal = c => is(c, 'fuselage', 'wings', 'flap', 'tailplane', 'fin', 'dorsal fin', 'nacelles', 'cowling', 'bomb door', 'chin turret')
+  const metal = c => is(c, 'fuselage', 'wings', 'flap', 'tailplane', 'fin', 'dorsal fin', 'nacelles', 'cowling', 'bomb door', 'chin turret', 'tail canopy')
   // paint over metal: the colour, dull, and no longer a mirror
   const coat = (c, col, rough = 0.85) => { c.col[0] = col[0]; c.col[1] = col[1]; c.col[2] = col[2]; c.metal = 0; c.rough = rough }
   // a number 0..1 that is the same all over one sheet of metal and differs from the next
   const sheetTone = (a, b, d, e) => { const v = Math.sin(a * 127.1 + b * 311.7 + d * 74.7 + e * 19.3) * 43758.5453; return v - Math.floor(v) }
   const bump = t => 4 * t * (1 - t)                                             // 0 at a sheet's edges, 1 in its middle
+  const darken = (c, k) => { c.col[0] *= k; c.col[1] *= k; c.col[2] *= k }
+  const toward = (c, col, m) => { c.col[0] += (col[0] - c.col[0]) * m; c.col[1] += (col[1] - c.col[1]) * m; c.col[2] += (col[2] - c.col[2]) * m }
+  // How much of one point of the sheet a line covers: the line is `half` metres wide each side of its middle, and
+  // the point's own middle is `d` metres from it. A line thinner than a point darkens it by its share and no more.
+  const covers = (c, d, half) => { const dot = c.dot || 0.02; return Math.max(0, Math.min(1, 2 * half / dot, (half - d) / dot + 0.5)) }
   // ---- whose ship ----
-  // Ours is as the game's docs/MARKINGS.md has her, whatever her seed. A ship of the formation is another of the
+  // Ours wears the 91st's markings as the game's docs/MARKINGS.md has them, whatever her seed, on serial 43-38936:
+  // a B-17G-100-BO, built with the Cheyenne tail she has here, which flew with the 324th Squadron from November
+  // 1944 with no name recorded (reference.js says where that is from). A ship of the formation is another of the
   // 91st: her squadron (322nd LG, 323rd OR, 324th DF, 401st LL), her letter and her tail number go by her seed, and
-  // one in four is an older ship still in olive drab over grey.
+  // one in four is an older ship still in olive drab over grey. Her number is from the same block as ours, 43-38874
+  // to 43-39073, and never ours.
   const formation = settings.ship === 1, chance = salt => sheetTone(settings.seed, salt, 0, 9), pick = (list, salt) => list[Math.floor(chance(salt) * list.length)]
   const ship = formation
-    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '297' + String(58 + Math.floor(chance(3) * 350)).padStart(3, '0'), group: 'A' }
-    : { code: 'DF', letter: 'A', tail: '297163', group: 'A' }
+    ? { code: pick(['LG', 'OR', 'DF', 'LL'], 1), letter: pick('BCDEFGHJKLMNOPQRSTUVWXYZ'.split(''), 2), tail: '33' + (n => n === 8936 ? 8937 : n)(8874 + Math.floor(chance(3) * 200)), group: 'A' }
+    : { code: 'DF', letter: 'A', tail: '338936', group: 'A' }
   // `finish` can say which instead of the seed, and `lettered: false` leaves her code, letter and number off: a
   // game that draws those on each ship itself then needs only two sheets, one bare and one olive.
   const drab = formation && (settings.finish === 2 || (settings.finish === 0 && chance(4) < 0.25)), lettered = settings.lettered, GREY = colour('#74777a'), PALE = colour('#b9b9b0')
@@ -48,45 +56,66 @@ finish('b17g', settings => {
   const engineAt = c => engines.reduce((best, e) => Math.abs(c.q[0] - e.x) < Math.abs(c.q[0] - best.x) ? e : best)
 
   // ---- bare metal, sheet by sheet ----
-  // The hull's sheets run between its frames and its stringer lines; a wing's between ribs and spars. Each sheet
-  // has its own tone and polish, a dark joint round it, and is dished a little between its supports.
-  const frames = [0.73, 1.3, 1.9, 2.5, 2.78, 3.47, 3.95, 4.4, 5.23, 5.9, 6.55, 7.2, 7.84, 8.7, 9.3, 10.2, 11, 11.9, 12.8, 13.8, 14.3, 15.2, 16.2, 17.2, 18.2, 19.2, 20.2, 20.9, 21.5]
-  const spars = [0.12, 0.26, 0.42, 0.6, 0.8]
+  // The hull is skinned in long sheets laid in rows along it. A row is 40 degrees of the hull's round, counted from
+  // the keel up; a sheet is four frames long, and one row's joints do not fall where its neighbours' do. A wing's
+  // sheets lie along the span between its spars, four ribs long. Every frame, rib and stringer under a sheet shows
+  // as a row of rivets. Each sheet has its own tone and polish, as it came from the mill.
+  // A joint between two sheets is a hairline: a few millimetres of shadow where one laps the other. One point of
+  // the hero's sheet covers 19 mm of her, so a line is painted by how much of each point it covers (`covers()`):
+  // drawn as whole points it was a fat line and a regular grid, and thinner than a point it was a row of dashes.
+  const frames = [0.73, 1.3, 1.9, 2.5, 2.78, 3.47, 3.95, 4.4, 5.23, 5.9, 6.55, 7.2, 7.84, 8.7, 9.3, 10.2, 11, 11.9, 12.8, 13.8, 14.3, 15.2, 16.2, 17.2, 18.2, 19.05, 19.9, 20.6, 21.3]
+  const ROW = 40                                                                // degrees of the hull's round to a row of sheets
+  const LONG = 4                                                                // frames, or ribs, to a sheet's length
+  const STAGGER = [0, 2, 1, 3, 1]                                               // where each row's joints fall, in frames: the keel's row first
+  const joints = STAGGER.map(shift => frames.filter((f, i) => (i + shift) % LONG === 0))
+  const spars = [0.12, 0.42, 0.8]                                               // a wing's joints along the span, as shares of its chord
+  const stringers = [0.26, 0.6]                                                 // and the rows of rivets between them
+  const bay = hull.openings.find(o => o.name === 'bomb doors')
   const METAL = 0.47                                                            // how light clean Alclad is
-  const JOINT = 0.007                                                           // half the width of a painted joint, m
-  // How much one sheet differs from the next, in tone and in polish: 0 is one sheet all over, 1 the first pass,
-  // which read as a quilt close up. Range 0 to 1.
-  const VARIETY = 0.5
-  const sheet = (c, i, j, k, across, along, fu, fv) => {
+  const SEAM = 0.003                                                            // half the width of a joint's shadow, m
+  const RIVETS = 0.006                                                          // half the width of a row of rivets, m
+  // How much one sheet differs from the next: 0 is one sheet all over, 1 the first pass, which read as a quilt.
+  // TONE is how light it is, POLISH how sharply it mirrors. Range 0 to 1.
+  const TONE = 0.35, POLISH = 0.25
+  // seam, rivets: metres to the nearest joint, and to the nearest row of rivets. pillow: 0 on a frame or a
+  // stringer, 1 in the middle of the bay between them, where the sheet is drawn in a little.
+  const sheet = (c, i, j, k, seam, rivets, pillow) => {
     // which sheets are bright and which dull is the ship's own: it goes by her seed
     const tone = sheetTone(i, j, k, 1 + c.seed * 7.7), polish = sheetTone(i, j, k, 2 + c.seed * 7.7), warm = sheetTone(i, j, k, 3 + c.seed * 7.7)
-    // one sheet in seven is from another batch, or has been replaced: duller and darker than its neighbours
-    const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.14, lit = METAL * (0.97 + 0.34 * VARIETY * (tone - 0.5)) * (odd ? 1 - 0.2 * VARIETY : 1)
+    // one sheet in ten is from another batch, or has been replaced: duller and darker than its neighbours
+    const odd = sheetTone(i, j, k, 4 + c.seed * 7.7) < 0.1, lit = METAL * (0.97 + 0.34 * TONE * (tone - 0.5)) * (odd ? 1 - 0.2 * TONE : 1)
     c.col[0] = lit * (1 + 0.03 * (warm - 0.5)); c.col[1] = lit; c.col[2] = lit * (1.015 - 0.03 * (warm - 0.5))
-    c.metal = 1; c.rough = 0.38 + 0.24 * VARIETY * (polish - 0.5) + (odd ? 0.2 * VARIETY : 0)
+    c.metal = 1; c.rough = 0.38 + 0.24 * POLISH * (polish - 0.5) + (odd ? 0.2 * POLISH : 0)
     // camouflage: olive drab above, grey below, each sheet faded a little differently
-    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 1.05 + 0.4 * VARIETY * (tone - 0.5); c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
-    c.high -= 0.7 * bump(fu) * bump(fv)                                         // dished between its supports
-    const d = Math.min(across, along)
-    if (d < JOINT) { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5; c.high -= 0.4; c.rough = 0.75 }          // the joint
-    else if (d < JOINT + 0.02) c.high += 0.25                                   // the row of rivets beside it
+    if (drab) { const paint = c.m[1] < -0.35 ? GREY : OLIVE, fade = 1.05 + 0.4 * TONE * (tone - 0.5); c.col[0] = paint[0] * fade; c.col[1] = paint[1] * fade; c.col[2] = paint[2] * fade; c.metal = 0; c.rough = 0.8 + 0.1 * polish }
+    c.high -= 0.15 * pillow
+    const joint = covers(c, seam, SEAM), row = joint ? 0 : covers(c, rivets, RIVETS)
+    if (joint) { darken(c, 1 - 0.7 * joint); c.high -= 0.3 * joint; c.rough += (0.75 - c.rough) * joint }
+    else if (row) { darken(c, 1 - 0.14 * row); c.high -= 0.12 * row }             // each rivet draws the sheet in round it, and holds dirt
   }
   const between = (list, v) => { let k = 0; while (k < list.length && list[k] < v) k++; const a = k ? list[k - 1] : list[0] - 1, b = k < list.length ? list[k] : list[list.length - 1] + 1; return { k, lo: v - a, hi: b - v, f: (v - a) / (b - a) } }
+  const part01 = v => v - Math.floor(v)
   const sheets = { kind: 'sheets of metal', paint(c) {
     if (c.mat !== 'aluminium' || !metal(c)) return
-    if (is(c, 'fuselage', 'bomb door', 'dorsal fin', 'chin turret')) {
-      const s = between(frames, c.station), r = hull.radius(c.station), a = Math.atan2(c.q[0], c.q[1] - hull.middle(c.station)) / DEG + 180
-      const j = Math.floor(a / 24), fa = a / 24 - j
-      sheet(c, s.k, j, 0, Math.min(s.lo, s.hi), Math.min(fa, 1 - fa) * 24 * DEG * r, s.f, fa)
+    if (is(c, 'fuselage', 'bomb door', 'dorsal fin', 'chin turret', 'tail canopy')) {
+      const r = hull.radius(c.station), round = Math.abs(Math.atan2(c.q[0], hull.middle(c.station) - c.q[1])) / DEG       // degrees round from the keel, 0 to 180
+      const frame = between(frames, c.station), arc = DEG * r
+      // a bomb door is one sheet, with a stiffener across it every foot and one along its middle
+      if (kind(c) === 'bomb door') { const across = (c.station - bay.from) / 0.3; return sheet(c, 0, 9, c.q[0] > 0 ? 1 : 0, 9, Math.min(Math.abs(across - Math.round(across)) * 0.3, Math.abs(round - 22) * arc), bump(part01(across))) }
+      const at = (round + ROW / 2) / ROW, row = Math.min(STAGGER.length - 1, Math.floor(at)), f = at - row, s = between(joints[row], c.station)
+      sheet(c, s.k, row, row && c.q[0] > 0 ? 1 : 0, Math.min(s.lo, s.hi, Math.min(f, 1 - f) * ROW * arc), Math.min(frame.lo, frame.hi, Math.abs(f - 0.5) * ROW * arc), bump(frame.f) * bump(part01(f * 2)))
     } else if (is(c, 'nacelles', 'cowling')) {
+      // rings 0.7 m long, each of four sheets, and each ring's joints half a sheet round from the last ring's
       const e = engineAt(c), back = c.station - e.disc, a = Math.atan2(c.q[0] - e.x, c.q[1] - e.y) / DEG + 180
-      const i = Math.floor(back / 0.7), fi = back / 0.7 - i, j = Math.floor(a / 45), fa = a / 45 - j
-      sheet(c, i, j, 10 + e.number, Math.min(fi, 1 - fi) * 0.7, Math.min(fa, 1 - fa) * 45 * DEG * 0.7, fi, fa)
+      const i = Math.floor(back / 0.7), fi = back / 0.7 - i, turned = a / 90 + (i & 1) / 2, j = Math.floor(turned), fa = turned - j, arc = 90 * DEG * 0.7
+      sheet(c, i, j % 4, 10 + e.number, Math.min(Math.min(fi, 1 - fi) * 0.7, Math.min(fa, 1 - fa) * arc), Math.abs(fa - 0.5) * arc, bump(fi) * bump(part01(fa * 2)))
     } else {
       const w = where(c)
       if (!w) return
-      const rib = kind(c) === 'fin' ? 0.55 : 0.76, i = Math.floor(w.out / rib), fi = w.out / rib - i, s = between(spars, w.f)
-      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (kind(c) === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), Math.min(fi, 1 - fi) * rib, Math.min(s.lo, s.hi) * w.chord, fi, s.f)
+      const rib = kind(c) === 'fin' ? 0.55 : c.part === 'tailplane' ? 0.5 : 0.76, s = between(spars, w.f), u = w.out / rib, along = (u + STAGGER[s.k]) / LONG, i = Math.floor(along), fi = along - i
+      const seam = Math.min(Math.min(fi, 1 - fi) * LONG * rib, Math.min(s.lo, s.hi) * w.chord)
+      const rivets = Math.min(Math.abs(u - Math.round(u)) * rib, ...stringers.map(x => Math.abs(w.f - x) * w.chord))
+      sheet(c, i, s.k, (w.top ? 20 : 30) + (c.q[0] > 0 ? 1 : 0) + (kind(c) === 'fin' ? 4 : c.part === 'tailplane' ? 8 : 0), seam, rivets, bump(part01(u)) * bump(s.f > 1 ? 0 : Math.max(0, Math.min(1, s.f))))
     }
   } }
 
@@ -216,16 +245,21 @@ finish('b17g', settings => {
     }
   } }
 
-  // The main wheels' wells, under the inboard nacelles: not cut, painted. A dark opening the shape of the tyre and
-  // the leg folded forward of its pin, with a bright edge round it, so that the folded tyre sits in a hole and
-  // the leg of a ship on the ground comes out of one.
+  // The main wheels' wells, under the inboard nacelles. The hero's are built: troughs in the nacelle, whose walls
+  // and roof come in their own dull paint, and are in the nacelle's shade. The middle and far versions have no
+  // triangles for that: theirs are painted. A dark opening the shape of the tyre and the leg folded forward of
+  // its pin, with a bright edge round it, so that the folded tyre sits in a hole.
   const main = landing.main, WELL = { tyre: [4.02, 5.66, 0.3], leg: [5.6, main.trunnion[0] + 0.14, 0.15] }        // [from station, to station, half its width]
   const wells = { kind: 'wheel wells', paint(c) {
-    if (c.part !== 'nacelles' || c.m[1] > -0.35) return
+    // the wing's leading edge crosses the hero's tyre trough and is its roof there: the well's paint, not bare metal
+    if (settings.detail > 1 && kind(c) === 'wings') { const e = engineAt(c); if (e.inboard && Math.abs(c.q[0] - e.x) < 0.6 && c.station < e.disc + 2.95) { coat(c, colour(landing.wellPaint), 0.6); darken(c, 0.5) } return }
+    if (c.part !== 'nacelles') return
+    if (c.mat !== 'aluminium') return darken(c, 0.5)
+    if (settings.detail > 1 || c.m[1] > -0.35) return
     const side = Math.abs(c.q[0]), deep = (from, to, mid, half) => Math.min(c.station - from, to - c.station, half - Math.abs(side - mid))
     // how far inside the opening's edge this point is: the tyre's part, or the leg's
     const d = Math.max(deep(WELL.tyre[0], WELL.tyre[1], landing.track / 2, WELL.tyre[2]), deep(WELL.leg[0], WELL.leg[1], main.leg, WELL.leg[2]))
-    if (d > 0) { coat(c, BLACK, 0.95); c.high -= 2 } else if (d > -0.02) { c.high += 0.6; c.col[0] *= 0.75; c.col[1] *= 0.75; c.col[2] *= 0.75 }
+    if (d > 0) { coat(c, BLACK, 0.95); c.high -= 2 } else if (d > -0.02) { c.high += 0.6; darken(c, 0.75) }
   } }
 
   // ---- inside, and the chin turret ----
@@ -241,8 +275,10 @@ finish('b17g', settings => {
     c.col[0] *= k; c.col[1] *= k; c.col[2] *= k
   } }
   // ---- small fittings, as paint ----
-  // Trim tabs (a joint round each), fuel filler caps on top of the wing, the coloured lamps at the wing tips, and
-  // the ball turret's round window and the door in its back, which turn with the ball.
+  // Trim tabs (a hairline round each), fuel filler caps on top of the wing, and the ball turret's round window and
+  // the door in its back, which turn with the ball. The wing tips' lamps are built (wings.js): small lenses of
+  // coloured glass. The game draws everything that is glass in its one glass colour, so they are a deep glossy
+  // paint here: red on the left, green on the right, and not lit.
   const ballGuns = guns.find(g => g.name === 'ball turret'), LENS = [0.02, 0.03, 0.04]
   const TABS = { elevator: [0.7, 2.3, 0.86], rudder: [1.35, 2.75, 0.88], aileron: [9.2, 10.9, 0.9] }       // from, to along the span; from this share of the chord back
   const CAPS = [[2.6, 0.3], [4.85, 0.3], [8.3, 0.28], [10.6, 0.3]]                                        // [metres out, share of the chord]
@@ -256,16 +292,16 @@ finish('b17g', settings => {
       else if (d[2] < -0.35 && Math.abs(d[0]) < 0.5 && d[1] > -0.35 && d[1] < 0.8 && (edgeOf(Math.abs(d[0]), 0.5, 9, 0.03) || edgeOf(d[1], -0.35, 0.8, 0.03))) { c.col[0] *= 0.45; c.col[1] *= 0.45; c.col[2] *= 0.45; c.high -= 0.5 }   // the door
       return
     }
+    if (kind(c) === 'wing tip lamp') { c.rough = 0.08; c.metal = 0; return }
     const surface = ['elevator', 'rudder', 'aileron'].find(k => is(c, k)), tab = surface && TABS[surface]
     if (tab && (surface !== 'aileron' || c.part === 'left aileron')) {
       const w = where(c)
-      if (w.out > tab[0] - 0.012 && w.out < tab[1] + 0.012 && w.f > tab[2] - 0.006 && (edgeOf(w.out, tab[0], tab[1], 0.012) || Math.abs(w.f - tab[2]) < 0.006)) { c.col[0] *= 0.4; c.col[1] *= 0.4; c.col[2] *= 0.4; c.high -= 0.5 }
+      const front = (tab[2] - w.f) * w.chord, line = w.out > tab[0] - 0.03 && w.out < tab[1] + 0.03 && front < 0.03 ? covers(c, Math.min(Math.abs(w.out - tab[0]), Math.abs(w.out - tab[1]), Math.abs(front)), SEAM) : 0
+      if (line) { darken(c, 1 - 0.7 * line); c.high -= 0.4 * line }
     }
     if (kind(c) === 'wings') {
       const w = where(c)
       if (w.top) for (const [out, f] of CAPS) { const r = Math.hypot(w.out - out, (w.f - f) * w.chord); if (r < 0.075) { if (r < 0.05) coat(c, RED, 0.5); else { c.col[0] *= 0.5; c.col[1] *= 0.5; c.col[2] *= 0.5 } c.high += r < 0.05 ? 0.6 : -0.4 } }
-      // the tip lamps: red on the left, green on the right, in the leading edge of the tip
-      if (w.out > wing.span - 0.2 && w.f < 0.3) coat(c, c.q[0] < 0 ? colour('#c0180f') : colour('#0f9a3c'), 0.15)
     }
   } }
 
@@ -288,6 +324,8 @@ finish('b17g', settings => {
   } }
 
   // ---- what flying has done to her ----
+  // where fluid leaves the belly, and how far back it shows: [from station, metres it runs, half its width at the start]
+  const DRIPS = [[bay.to, 4.5, 0.3], [ballGuns.pivot[2] * -1 + 0.5, 3.5, 0.25], [17.0, 2.5, 0.15]]
   // smooth noise 0..1 along a line
   const wave = (v, e) => { const i = Math.floor(v), f = v - i, a = sheetTone(i, e, 0, 5), b = sheetTone(i + 1, e, 0, 5), t = f * f * (3 - 2 * f); return a + (b - a) * t }
   // Exhaust from the turbo-supercharger under each nacelle: a brown-grey stain down the nacelle's belly and the
@@ -301,19 +339,38 @@ finish('b17g', settings => {
       c.metal = 0.4
       return
     }
-    if (!wear || c.mat === 'glass' || !is(c, 'nacelles', 'wings', 'flap')) return
+    if (!wear || c.mat === 'glass') return
+    // What the slipstream carries back along the belly: oil and hydraulic fluid from the bomb bay, from the ball
+    // turret's ring and from the tail wheel's well, in thin lanes that fade as they go.
+    if (is(c, 'fuselage', 'bomb door') && c.m[1] < -0.5 && Math.abs(c.q[0]) < 0.7) {
+      let k = 0
+      DRIPS.forEach(([from, length, half], n) => {
+        const run = c.station - from
+        if (run > 0 && run < length && Math.abs(c.q[0]) < half + 0.04 * run) k = Math.max(k, (1 - run / length) * Math.pow(wave(c.q[0] * 21 + n * 5.3, c.seed + 40 + n), 2) * Math.max(0, 1 - Math.abs(c.q[0]) / (half + 0.04 * run)))
+      })
+      const m = Math.min(0.7, k * (0.3 + 1.3 * wear))
+      if (m > 0.02) { toward(c, [0.03, 0.026, 0.02], m); c.metal *= 1 - 0.7 * m; c.rough += (0.5 - c.rough) * m }
+      return
+    }
+    if (!is(c, 'nacelles', 'wings', 'flap')) return
     const e = engineAt(c), side = c.q[0] - e.x, back = c.station - e.disc
-    if (back < 1.1 || Math.abs(side) > 1.1) return
+    if (back < 1.1 || Math.abs(side) > 1.4) return
     const under = c.m[1] < -0.2
-    // exhaust: from the turbo, on the underside
+    // Exhaust: from the turbo back, on the underside, as far as the flap's trailing edge. The plume's edges leave
+    // soot; its hot middle, for the first two metres, a pale ash.
     if (under && back > e.turbo) {
-      const run = back - e.turbo, wide = 0.2 + 0.09 * run, streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 5.5)
-      const k = Math.max(0, 1 - Math.abs(side + 0.1 * Math.sign(e.x)) / wide) * fade * (0.55 + 0.45 * streak) * wear * 1.5
-      if (k > 0.02) { const m = Math.min(0.85, k); c.col[0] += (0.045 - c.col[0]) * m; c.col[1] += (0.04 - c.col[1]) * m; c.col[2] += (0.036 - c.col[2]) * m; c.metal *= 1 - m; c.rough += (0.9 - c.rough) * m }
+      const run = back - e.turbo, wide = 0.3 + 0.12 * run, off = Math.abs(side + 0.1 * Math.sign(e.x)) / wide
+      const streak = wave(side * 14 + e.number * 9, c.seed + e.number), fade = Math.max(0, 1 - run / 7)
+      const k = Math.max(0, 1 - off) * fade * (0.55 + 0.45 * streak) * (0.4 + 1.6 * wear)
+      if (k > 0.02) {
+        const m = Math.min(0.9, k), ash = Math.max(0, 1 - off * 2.4) * Math.max(0, 1 - run / 2.2) * 0.2
+        toward(c, [0.045 + ash, 0.04 + ash * 0.95, 0.036 + ash * 0.85], m); c.metal *= 1 - m; c.rough += (0.9 - c.rough) * m
+      }
     }
     // oil: streaks that start at the cowl flaps, each its own length
-    const a = Math.atan2(side, c.q[1] - e.y), lane = Math.floor(a * 9), length = 0.6 + 2.6 * sheetTone(lane, e.number, c.seed, 7), start = 1.25 + 0.3 * sheetTone(lane, e.number, c.seed, 8)
-    if (sheetTone(lane, e.number, c.seed, 9) < 0.25 + 0.45 * wear && back > start && back < start + length) {
+    // More of them underneath, and longer: that is where oil ends up.
+    const a = Math.atan2(side, c.q[1] - e.y), lane = Math.floor(a * 9), low = Math.abs(a) > 2 ? 1 : 0, length = 0.6 + low + 2.6 * sheetTone(lane, e.number, c.seed, 7), start = 1.25 + 0.3 * sheetTone(lane, e.number, c.seed, 8)
+    if (sheetTone(lane, e.number, c.seed, 9) < 0.25 + 0.25 * low + 0.45 * wear && back > start && back < start + length) {
       const across = Math.abs(a * 9 - lane - 0.5) * 2, k = Math.max(0, 1 - across * 1.6) * (1 - (back - start) / length) * wear * 1.3
       if (k > 0.02) { const m = Math.min(0.8, k); c.col[0] += (0.02 - c.col[0]) * m; c.col[1] += (0.017 - c.col[1]) * m; c.col[2] += (0.012 - c.col[2]) * m; c.metal *= 1 - 0.6 * m; c.rough += (0.3 - c.rough) * m }
     }

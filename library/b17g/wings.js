@@ -22,7 +22,11 @@ part('b17g/wings', ({ wing, detail }) => {
   // the middle version keeps the tip on the outer wing: it has no triangles to spare for the rib between them
   if (detail === 1) { const outer = skin([...outerRings, ...tipRings.slice(1)]); return { wings: join(inner, inner.mirror('x')), 'right outer wing': outer, 'left outer wing': outer.mirror('x') } }
   const outer = join(skin(outerRings), arms), end = skin(tipRings)
-  return { wings: join(inner, inner.mirror('x')), 'right outer wing': outer, 'left outer wing': outer.mirror('x'), 'right wing tip': end, 'left wing tip': end.mirror('x') }
+  // The position lamps: a small lens of coloured glass above and below each tip, red on the left and green on the
+  // right, each standing a centimetre out of the skin. They go with the tip when it is shot away.
+  const lens = (side, tint) => ball({ at: wing.point(wing.lamp[0], wing.lamp[1], side), radii: [0.02, 0.012, 0.045], sides: 8, rings: 4, colour: colour(tint), material: 'paint' })
+  const lamps = tint => join(lens(1, tint), lens(-1, tint))
+  return { wings: join(inner, inner.mirror('x')), 'right outer wing': outer, 'left outer wing': outer.mirror('x'), 'right wing tip': end, 'left wing tip': end.mirror('x'), 'right wing tip lamp': lamps('#0b6e46'), 'left wing tip lamp': lamps('#8f120c').mirror('x') }
 })
 
 // The split flaps: plates under the trailing edge, from the hull to the outer wing. Each is one stiff plate on a

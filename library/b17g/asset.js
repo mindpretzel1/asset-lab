@@ -1,5 +1,6 @@
-// The Boeing B-17G Flying Fortress, block 40-BO: our ship, and every ship of the formation. Natural metal, chin
-// turret, waist windows opposite each other, the original "stinger" tail guns.
+// The Boeing B-17G Flying Fortress, block 100-BO: our ship, and every ship of the formation. Natural metal, chin
+// turret, the Cheyenne tail turret. (Her waist windows are still opposite each other, as on earlier blocks: see
+// the deviations in her reference.)
 //
 // Coordinates are the aircraft's own. z = 0 is the tip of the nose and the aircraft points along +z, so a place
 // along it is a STATION: metres aft of the nose tip, at z = -station. y = 0 is the middle of the hull's largest
@@ -12,13 +13,13 @@ const _HALF_SPAN = 31.633 / 2
 // ---- the hull ----
 // Its lines, [station, height]. The shell is a circle between `belly` and `crown`; from the windscreen to the back
 // of the radio room a decking is built on top of it, up to `deck`.
-const _belly = curveThrough([[0, 0.08], [0.18, -0.16], [0.36, -0.36], [0.55, -0.55], [0.73, -0.62], [1.8, -0.95], [2.55, -1.0], [3.65, -1.1], [5.0, -1.143], [12.4, -1.143], [13.5, -1.06], [14.6, -0.97], [15.7, -0.88], [17.9, -0.67], [19.0, -0.58], [21.1, -0.4], [22.1, -0.28]])
-const _crown = curveThrough([[0, 0.08], [0.18, 0.37], [0.36, 0.48], [0.55, 0.59], [0.73, 0.67], [1.09, 0.81], [1.46, 0.9], [2.0, 1.02], [2.74, 1.065], [5.5, 1.143], [7.0, 1.143], [10.2, 1.04], [12.4, 0.946], [14.6, 0.837], [16.8, 0.718], [19.0, 0.55], [21.2, 0.4], [22.1, 0.22]])
+const _belly = curveThrough([[0, 0.08], [0.18, -0.16], [0.36, -0.36], [0.55, -0.55], [0.73, -0.62], [1.8, -0.95], [2.55, -1.0], [3.65, -1.1], [5.0, -1.143], [12.4, -1.143], [13.5, -1.06], [14.6, -0.97], [15.7, -0.88], [17.9, -0.67], [19.0, -0.58], [20.2, -0.468], [21.0, -0.395], [21.6, -0.34], [21.9, -0.295], [22.07, -0.25]])
+const _crown = curveThrough([[0, 0.08], [0.18, 0.37], [0.36, 0.48], [0.55, 0.59], [0.73, 0.67], [1.09, 0.81], [1.46, 0.9], [2.0, 1.02], [2.74, 1.065], [5.5, 1.143], [7.0, 1.143], [10.2, 1.04], [12.4, 0.946], [14.6, 0.837], [16.8, 0.718], [19.0, 0.55], [20.2, 0.505], [20.8, 0.42], [21.3, 0.4], [21.6, 0.38], [21.9, 0.326], [22.07, 0.28]])
 const _deck = curveThrough([[2.78, 1.065], [3.1, 1.3], [3.5, 1.45], [3.65, 1.473], [7.0, 1.473], [8.0, 1.4], [9.1, 1.25], [10.2, 1.04]])
 const _hull = {
   belly: _belly, crown: _crown,
   nose: 0.73,                                   // the Plexiglas nose bolts on here
-  end: 22.1,                                    // the last frame, where the tail guns come out
+  end: 22.07,                                   // the last frame: the flat face of the tail turret, where its guns come out
   decking: [2.78, 10.2],                        // foot of the windscreen to the back of the radio room
   metal: '#b3b7bb',                             // bare aluminium sheet
   // the top of the hull at a station: the decking where there is one
@@ -53,7 +54,8 @@ const _hull = {
     { name: 'radio room windows', from: 8.7, to: 9.3, angles: [36, 63], both: true, glass: true },
     { name: 'radio room hatch', from: 9.6, to: 10.2, angles: [-18, 18] },                  // open on this block: the gun fires through it
     { name: 'waist windows', from: 12.8, to: 13.8, angles: [54, 99], both: true, glass: true },
-    { name: 'tail gunner\'s windows', from: 21.2, to: 21.75, angles: [18, 90], both: true, glass: true },
+    // the tail gunner's: a window low on each flank, under his canopy
+    { name: 'tail gunner\'s side windows', from: 20.45, to: 21.05, angles: [36, 63], both: true, glass: true },
     { name: 'bomb doors', from: 5.3, to: 7.8, angles: [153, 207] },                         // from where the wing's underside meets the hull
     { name: 'entry door', from: 15.2, to: 15.9, angles: [63, 135] },
     { name: 'tail wheel well', from: 15.9, to: 17.0, angles: [162, 198] },
@@ -68,9 +70,9 @@ const _hull = {
     return this.openings.find(o => s > o.from && s < o.to && [a, a - 360].some(d => (d > o.angles[0] && d < o.angles[1]) || (o.both && -d > o.angles[0] && -d < o.angles[1])))
   },
   // the stations of the bulkheads: the skin has a frame at each, so that a bulkhead meets it all the way round
-  frames: [2.78, 5.23, 7.84, 10.2, 14.3, 15.9, 20.9],
+  frames: [2.78, 5.23, 7.84, 10.2, 14.3, 15.9, 19.9],
   // the stations the far version's skin is lofted through
-  far: [0.73, 1.9, 3.47, 6, 10.2, 13.2, 16.2, 19.2, 22.1],
+  far: [0.73, 1.9, 3.47, 6, 10.2, 13.2, 16.2, 19.2, 22.07],
   // the stations a skin is lofted through: one every `step`, both ends of every opening, and every bulkhead
   stations(step, from = this.nose, to = this.end) {
     const edges = [...new Set([...this.openings.flatMap(o => [o.from, o.to]), ...this.frames])].filter(s => s > from && s < to), list = [from, to, ...edges]
@@ -157,6 +159,7 @@ Object.assign(_wing, {
   flaps: [1.2, 8.58],                           // split flaps, from the hull's side: 24 ft 5 in each
   flapChord: 0.874,
   ailerons: [8.92, 14.76],                      // 229.87 in each
+  lamp: [_HALF_SPAN - 0.12, 0.3],               // the tip's position lamps: [metres out, share of the chord back]
 })
 Object.assign(_wing, {
   // the aileron's hinge line, as a share of the chord: 72.7% at its inboard end, 78.6% at its outboard end, and
@@ -182,8 +185,9 @@ Object.assign(_tailplane, {
 // The fin's outline, [height, station]: its leading edge, the rudder's hinge line and the trailing edge.
 const _finFront = curveThrough([[0.5, 15.9], [1.5, 16.15], [1.97, 16.3], [2.36, 16.79], [3.07, 17.34], [3.8, 17.68], [4.28, 17.9], [4.55, 18.2], [4.66, 18.5], [4.7, 18.8]])
 const _finBack = curveThrough([[0.92, 20.57], [3.62, 20.04], [4.26, 19.8], [4.53, 19.43], [4.66, 19.15], [4.7, 18.9]])
+// It is a thin blade: 21 cm thick at its foot and 11 at its top, whatever its chord (the three-view's front view).
 const _fin = _surface({
-  at: u => ({ le: [0, u, -_finFront(u)], chord: _finBack(u) - _finFront(u), thick: 0.09 }),
+  at: u => { const chord = _finBack(u) - _finFront(u); return { le: [0, u, -_finFront(u)], chord, thick: (0.224 - 0.024 * u) / chord } },
   back: [0, 0, -1], up: [1, 0, 0],
 })
 Object.assign(_fin, {
@@ -192,7 +196,49 @@ Object.assign(_fin, {
   rudderHinge: u => (19.07 + (19.5 - 19.07) * (u - 0.92) / (4.22 - 0.92) - _finFront(u)) / (_finBack(u) - _finFront(u)),
   // the dorsal fin's top edge, [station, height], from where it leaves the hull to where it meets the fin
   dorsal: curveThrough([[10.8, 1.0], [11.3, 1.106], [13.5, 1.4], [15.7, 1.73], [16.24, 1.97]]),
+  // half its width where it stands on the hull, [station, metres]: a point at its front, the fin's own thickness
+  // from the waist aft (the three-view's plan)
+  dorsalWidth: curveThrough([[10.8, 0.012], [11.5, 0.054], [12.0, 0.074], [12.5, 0.088], [13.0, 0.098], [14.0, 0.1], [16.24, 0.1]]),
 })
+
+// ---- the tail gunner's canopy ----
+// The Cheyenne tail turret's: the fairing at the fin's foot runs on aft under the rudder as a narrow flat-topped
+// ridge, and its last metre is glazed, where the gunner's head is. It ends in a pane that slopes down to the
+// hull, through which he sights. Every number is read from the three-view (station, height or half-width).
+const _canopy = {
+  from: 17.9, glazed: 19.06, roofEnd: 20.89, to: 21.07,
+  // each side's windows, [from station, to station]: two tall ones and a small one under the eaves
+  windows: [[20.04, 20.34], [20.41, 20.71]], small: [20.75, 20.89],
+  // Its section at a station: each side has a foot inside the hull's skin, a sill just above the hull's crown, a
+  // middle (the small window's sill), the eaves, and the edge of the flat roof. -> each as [half-width, height].
+  // inside: metres inside its own skin (a pane, a lining).
+  section(s, inside = 0) {
+    const k = Math.min(1, Math.max(0, (s - this.from) / (19.05 - this.from))), grown = k * k * (3 - 2 * k)      // it grows out of the fin's foot
+    const drop = Math.max(0, (s - this.roofEnd) / (this.to - this.roofEnd))                                     // and falls with the sloping pane
+    const base = 0.1 + 0.155 * grown - inside, eaves = 0.08 + 0.116 * grown - inside, roof = 0.05 + 0.11 * grown - inside
+    const sill = _crown(s) + 0.01, top = 0.84 + 0.06 * grown - 0.27 * drop - inside, edge = top - 0.06 + 0.03 * drop, middle = Math.min(0.68, edge - 0.05)
+    const foot = _hull.middle(s) + Math.sqrt(Math.max(0, _hull.radius(s) ** 2 - base ** 2)) - 0.05
+    return { foot: [base, foot], sill: [base, sill], middle: [base + (eaves - base) * (middle - sill) / (edge - sill), middle], eaves: [eaves, edge], roof: [roof, top] }
+  },
+  // A ring for loft() through the named points of the section, up the left side and down the right:
+  // ring(s, ['foot', 'sill']) is the base's four corners. lift: metres higher (what stands on the base).
+  ring(s, names, inside = 0, lift = 0) {
+    const c = this.section(s, inside), side = x => names.map(n => [x * c[n][0], c[n][1] + (n === 'sill' ? lift : 0), -s])
+    return [...side(-1), ...side(1).reverse()]
+  },
+  // the stations a version of that detail lofts it through: the fairing forward of the glazed length, and that length
+  // (the middle version has one long window a side in place of the three)
+  fairing: detail => detail > 1 ? [17.9, 18.2, 18.6, 18.9, 19.06] : [17.9, 19.06],
+  stations: detail => detail > 1 ? [19.06, 20.04, 20.34, 20.41, 20.71, 20.75, 20.89, 21.07] : [19.06, 20.04, 20.71, 20.89, 21.07],
+  // Is the face of the glazed length between two stations a pane? side: which of its sides, counted up the left
+  // (0 sill to middle, 1 middle to eaves, 2 eaves to roof), 3 the roof, and down the right (4, 5, 6).
+  pane(from, to, side) {
+    const s = (from + to) / 2
+    if (s > this.roofEnd) return side === 3                                                    // the sloping pane he sights through
+    if ([0, 1, 5, 6].includes(side) && s > this.windows[0][0] && s < this.windows[1][1] && (to - from > 0.5 || this.windows.some(w => s > w[0] && s < w[1]))) return true
+    return (side === 1 || side === 5) && s > this.small[0] && s < this.small[1]
+  },
+}
 
 // ---- engines ----
 // Four Wright R-1820-97 Cyclones, numbered from the left. x: the thrust line from the centre line; y: its height;
@@ -212,6 +258,7 @@ const _gear = {
   // it below the nacelle
   main: { station: 5.75, radius: 0.711, width: 0.48, leg: 2.95, trunnion: [6.21, -0.75], swing: 60 },
   tail: { station: 16.3, radius: 0.33, pivot: [16.0, -0.55], swing: 75 },
+  wellPaint: '#23261f',                         // inside a main wheel's well: dark and dull
 }
 // the tail wheel's axle is where the ground is when the hull is tail down by that angle
 _gear.tail.axle = _gear.ground + (_gear.tail.station - _gear.main.station) * Math.tan(_gear.angle * _DEG) + _gear.tail.radius
@@ -239,7 +286,8 @@ const _guns = [
   { name: 'chin turret guns', pivot: [0, _belly(1.2) - 0.17, -1.2], across: [-0.13, 0.13], from: 0.15, out: 0.9, turn: 'chinTurn', aim: 'chinAim', ahead: 0, way: 1, with: 'chin turret' },
   { name: 'top turret guns', pivot: [0, _hull.top(5.02) + 0.12, -5.02], across: [-0.17, 0.17], from: 0.3, out: 0.9, turn: 'topTurn', aim: 'topAim', ahead: 0, way: 1, with: 'top turret dome' },
   { name: 'ball turret', pivot: [0, -1.19, -10.8], across: [-0.3555, 0.3555], from: 0.3, out: 0.741, turn: 'ballTurn', aim: 'ballAim', ahead: 0, way: 1 },
-  { name: 'tail guns', pivot: [0, _hull.middle(_hull.end), -_hull.end - 0.07], across: [-0.1, 0.1], from: 0, out: 0.611, turn: 'tailTurn', aim: 'tailAim', ahead: 180, way: -1 },
+  // the two guns are 9 in apart, a little above the middle of the turret's face; their muzzles are the aircraft's end
+  { name: 'tail guns', pivot: [0, 0.11, -_hull.end - 0.06], across: [-0.113, 0.113], from: 0, out: 0.524, turn: 'tailTurn', aim: 'tailAim', ahead: 180, way: -1 },
   { name: 'right waist gun', pivot: _hull.skin(13.3, 76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: 90, way: -1 },
   { name: 'left waist gun', pivot: _hull.skin(13.3, -76, -0.04), across: [0], from: 0, out: 0.94, turn: 'waistTurn', aim: 'waistAim', ahead: -90, way: 1 },
   // a cheek gun's middle position is half way between ahead and abeam; the two windows are not opposite each other
@@ -278,7 +326,7 @@ function _hooks(settings) {
     list.push({ name: 'fire: ' + name, kind: 'fire', at: [Math.sign(u) * at[0], at[1], at[2]], aim: [0, 0.3, -1], on: 'wings' })
   }
   // lamps: red on the left tip, green on the right, white on the tail
-  const tip = _wing.point(_HALF_SPAN - 0.12, 0.3, 1)
+  const tip = _wing.point(_wing.lamp[0], _wing.lamp[1], 1)
   const tipOf = side => settings.detail > 1 ? side + ' wing tip' : settings.detail ? side + ' outer wing' : 'wings'
   list.push({ name: 'lamp: left wing tip', kind: 'lamp', colour: '#ff2a1a', at: [-tip[0], tip[1], tip[2]], aim: [-1, 0, 0], on: tipOf('left') })
   list.push({ name: 'lamp: right wing tip', kind: 'lamp', colour: '#1aff5a', at: tip, aim: [1, 0, 0], on: tipOf('right') })
@@ -288,8 +336,8 @@ function _hooks(settings) {
   if (settings.detail) for (const [side, sign] of [['left', -1], ['right', 1]]) {
     const joint = _wing.point(_wing.flaps[1], 0.4, 1), end = _wing.point(_wing.ailerons[1], 0.4, 1), mine = name => side + ' ' + name
     list.push({ name: 'break: ' + mine('outer wing'), kind: 'break', at: [sign * joint[0], joint[1], joint[2]], aim: [sign, 0, 0], on: mine('outer wing'),
-      takes: settings.detail > 1 ? [mine('outer wing'), mine('aileron'), mine('wing tip')] : [mine('outer wing'), mine('aileron')] })
-    if (settings.detail > 1) list.push({ name: 'break: ' + mine('wing tip'), kind: 'break', at: [sign * end[0], end[1], end[2]], aim: [sign, 0, 0], on: mine('wing tip'), takes: [mine('wing tip')] })
+      takes: settings.detail > 1 ? [mine('outer wing'), mine('aileron'), mine('wing tip'), mine('wing tip lamp')] : [mine('outer wing'), mine('aileron')] })
+    if (settings.detail > 1) list.push({ name: 'break: ' + mine('wing tip'), kind: 'break', at: [sign * end[0], end[1], end[2]], aim: [sign, 0, 0], on: mine('wing tip'), takes: [mine('wing tip'), mine('wing tip lamp')] })
   }
   if (settings.detail > 1) list.push({ name: 'break: fin top', kind: 'break', at: _fin.point(_fin.rudder[1], 0.4, 1), aim: [0, 1, 0], on: 'fin top', takes: ['fin top'] })
   list.push({ name: 'lamp: tail', kind: 'lamp', colour: '#ffffff', at: [0, _hull.top(21.9), -21.9], aim: [0, 0.3, -1], on: 'fuselage' })
@@ -340,7 +388,7 @@ asset('b17g', {
   // changes what is built.
   name: 'B-17G',
   groups: {
-    'Outside': ['fuselage', 'nose', 'nose frame', 'glazing', 'window frames', 'astrodome', 'wings', 'nacelles', 'cowlings', 'engines', 'turbos', 'tailplane', 'fin', 'dorsal fin', 'aerials'],
+    'Outside': ['fuselage', 'nose', 'nose frame', 'glazing', 'window frames', 'astrodome', 'wings', 'nacelles', 'cowlings', 'engines', 'turbos', 'tailplane', 'fin', 'dorsal fin', 'tail canopy', 'aerials'],
     'Turrets and guns': ['chin turret', 'top turret', 'ball turret', 'tail guns', 'hand guns'],
     'Inside': ['cabin', 'nose compartment', 'aft compartments', 'bulkheads', 'lining', 'bombs'],
     'Moving parts': ['propellers', 'main gear', 'tail wheel', 'flaps', 'ailerons', 'elevators', 'rudder', 'bomb doors', 'entry door'],
@@ -393,7 +441,7 @@ asset('b17g', {
     tailWheelTurn: { default: 0, min: -180, max: 180, unit: 'degrees', note: 'tail wheel: castored to the right. It is locked at 0 to take off and land' },
     wear: { default: 0.5, min: 0, max: 1, note: 'how much flying shows on her: exhaust stains, oil streaks, grime. 0 is the day she left Seattle' },
   },
-  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, engines: _engines, propeller: _PROPELLER, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
+  layout: { hull: _hull, wing: _wing, tailplane: _tailplane, fin: _fin, canopy: _canopy, engines: _engines, propeller: _PROPELLER, landing: _gear, fifty: _fifty, guns: _guns, heading: _heading },
   hooks: _hooks,
   // The settings the game does not turn a part for: each needs a shape of its own (a level of detail, a blade's
   // pitch, a feathered or a running propeller, cowl flaps open) or is paint (whose ship, wear).
@@ -431,6 +479,8 @@ asset('b17g', {
     { label: 'from above', cam: { yaw: 0, pitch: 89, zoom: 1.2 }, light: 'neutral', set: { parked: false } },
     { label: 'from the front', cam: { yaw: 0, pitch: 2, zoom: 1.2 }, light: 'neutral', set: { parked: false } },
     { label: 'three-quarter, in the sun, wheels up', view: 'three-quarter', light: 'altitude-sun', set: { parked: false, gear: 0 } },
+    { label: 'from below, wheels up', cam: { yaw: 20, pitch: -50, zoom: 1.25 }, light: 'neutral', set: { parked: false, gear: 0 } },
+    { label: 'the tail turret', cam: { at: [0, 0.6, -20.9], yaw: 140, pitch: 14, dist: 7 }, light: 'neutral', set: { parked: false } },
     { label: 'the nose, in the hangar', view: 'close-up' },
     { label: 'wireframe', view: 'three-quarter', mode: 'wire' },
     { label: 'the middle version', view: 'three-quarter', light: 'neutral', set: { detail: 'mid' } },

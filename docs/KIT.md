@@ -380,6 +380,8 @@ Wear is driven by the shape, read here once for every point:
   up      how much the surface faces up (where dust settles), and its height above the floor
   shade   how shut in the point is: in a crevice, under or behind another part (where little light gets in). Only
           worked out when a layer asks for it (`needs: 'shade'`): see _shadeField().
+  dot     how many metres of the model one point of the sheet covers there. A line thinner than that cannot be
+          painted as itself: a layer paints it by how much of the point it covers, or it comes out in dashes.
 A point is more than a colour. A material and a layer also say how it takes the light, and paintSkin() keeps
 that on a second sheet in the same layout (skin.surface):
   rough   0 a mirror .. 1 chalk

@@ -13,12 +13,46 @@ const NACELLE_FAR = {
   outboard: [[0.2, 0, 1.2, 0.6, 0.6], [0.5, 0, 1.47, 0.735, 0.735], [1.3, 0, 1.44, 0.72, 0.72], [2.1, 0.02, 1.4, 0.68, 0.74], [4.2, 0.34, 0.36, 0.1, 0.1]],
 }
 
-part('b17g/nacelles', ({ engines, detail }) => {
-  const sides = [8, 12, 28][detail], sections = detail ? NACELLE : NACELLE_FAR
-  return join(engines.map(e => loft({
-    rings: (e.inboard ? sections.inboard : sections.outboard).map(([aft, drop, width, up, down]) => ovalRing({ at: [e.x, e.y - drop, -(e.disc + aft)], width, up, down, sides })),
-    colour: colour('#b3b7bb'), material: 'aluminium',
-  })))
+// a nacelle's section `aft` of the propeller, between the two it is built through: [drop, width, up, down]
+const nacelleAt = (e, aft) => {
+  const list = e.inboard ? NACELLE.inboard : NACELLE.outboard, k = Math.max(1, list.findIndex(n => n[0] >= aft)), a = list[k - 1], b = list[k], t = (aft - a[0]) / (b[0] - a[0])
+  return [1, 2, 3, 4].map(n => mix(a[n], b[n], t))
+}
+// The main wheels' wells, in the hero's inboard nacelles. Each is a trough in the nacelle's own underside: a deep
+// one the folded tyre lies in, and behind it a narrower, shallower one for the leg, whose pin is in its roof.
+// aft: [from, to] behind the propeller. round: [from, to] degrees round a right-hand nacelle from its top, at
+// points its 28 sides have anyway. roof: the trough's roof, metres below the thrust line: above the folded tyre,
+// and above the leg as it lies when folded. The throat is where the leg passes from its trough into the tyre's.
+// LIP: the trough's walls stand this far inside its edge, in metres along and in degrees round, and the skin has
+// a line of points as far outside it, so that the edge is a narrow rolled lip and not a slope a face wide.
+const WELL = {
+  tyre: { aft: [1.24, 2.9], round: [360 / 28 * 11, 360 / 28 * 16], roof: 0.07 },
+  leg: { aft: [2.9, 3.59], round: [180, 360 / 28 * 16], roof: 0.44 },
+  throat: { aft: [2.85, 2.95], round: [180, 360 / 28 * 16], roof: 0.44 },
+}
+const LIP = { along: 0.02, round: 1.6 }
+
+part('b17g/nacelles', ({ engines, landing, detail }) => {
+  const sides = [8, 12, 28][detail], sections = detail ? NACELLE : NACELLE_FAR, metal = { colour: colour('#b3b7bb'), material: 'aluminium' }
+  const plain = e => loft(Object.assign({ rings: (e.inboard ? sections.inboard : sections.outboard).map(([aft, drop, width, up, down]) => ovalRing({ at: [e.x, e.y - drop, -(e.disc + aft)], width, up, down, sides })) }, metal))
+  // with wells: more sections, and more points round each, where the troughs' edges are
+  const welled = e => {
+    const edges = [WELL.tyre, WELL.leg], mirror = a => e.x > 0 ? a : 360 - a
+    const afts = [...new Set([...NACELLE.inboard.map(n => n[0]), ...edges.flatMap(w => w.aft.flatMap(a => [a - LIP.along, a, a + LIP.along]))])].sort((a, b) => a - b)
+    const angles = [...new Set([...Array.from({ length: sides }, (v, k) => 360 / sides * k), ...edges.flatMap(w => w.round.flatMap(a => [a - LIP.round, a, a + LIP.round]))])].sort((a, b) => a - b)
+    // is the skin's point there in a trough, and under which roof?
+    const roofAt = (aft, a) => { const w = Object.values(WELL).filter(w => aft > w.aft[0] + LIP.along / 2 && aft < w.aft[1] - LIP.along / 2 && a > w.round[0] + LIP.round / 2 && a < w.round[1] - LIP.round / 2); return w.length ? Math.min(...w.map(w => w.roof)) : null }
+    const turned = angles.map(mirror).sort((a, b) => a - b).map(mirror)                     // each point's place round a right-hand nacelle
+    const roofs = afts.map(aft => turned.map(a => roofAt(aft, a)))
+    const rings = afts.map((aft, i) => {
+      const [drop, width, up, down] = nacelleAt(e, aft), ring = ovalRing({ at: [e.x, e.y - drop, -(e.disc + aft)], width, up, down, angles: angles.map(mirror).sort((a, b) => a - b) })
+      return ring.map((p, k) => roofs[i][k] === null ? p : [p[0], e.y - roofs[i][k], p[2]])
+    })
+    // a face with a corner in a trough is the well's own wall or roof: dull dark paint, not the skin's bare metal
+    const inWell = (i, j) => [roofs[i][j], roofs[i][(j + 1) % turned.length], roofs[i + 1][j], roofs[i + 1][(j + 1) % turned.length]].some(r => r !== null)
+    return loft(Object.assign({ rings, faces: (i, j) => inWell(i, j) ? { colour: colour(landing.wellPaint), material: 'painted aluminium' } : true }, metal))
+  }
+  return join(engines.map(e => detail > 1 && e.inboard ? welled(e) : plain(e)))
 })
 
 // The ring cowl, and the cowl flaps behind it. Built about a thrust line that points along +z.
@@ -84,11 +118,7 @@ const PIPE = {
 part('b17g/turbos', ({ engines, detail }) => {
   if (detail < 2) return join()
   const burnt = colour('#5b4a40'), rust = colour('#6e4c38'), BORE = 0.07   // the pipe is 5 1/2 in across
-  // a nacelle's section `aft` of the propeller, between the two it is built through: [drop, width, up, down]
-  const section = (e, aft) => {
-    const list = e.inboard ? NACELLE.inboard : NACELLE.outboard, k = Math.max(1, list.findIndex(n => n[0] >= aft)), a = list[k - 1], b = list[k], t = (aft - a[0]) / (b[0] - a[0])
-    return [1, 2, 3, 4].map(n => mix(a[n], b[n], t))
-  }
+  const section = nacelleAt
   return join(engines.map(e => {
     const aft = e.turbo, [drop, , , down] = section(e, aft), at = [e.x, e.y - drop - down, -(e.disc + aft)]
     // the wheel in its housing: a shallow dish below the skin, its back inside the nacelle

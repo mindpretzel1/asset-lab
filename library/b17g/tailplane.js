@@ -55,6 +55,30 @@ part('b17g/rudder', ({ fin, detail, rudder }) => {
 part('b17g/dorsal fin', ({ hull, fin, detail }) => {
   const stations = [[10.8, 13.5, 16.24], [10.8, 12.0, 13.5, 15.0, 16.24], [10.8, 11.3, 12.0, 12.8, 13.5, 14.2, 15.0, 15.7, 16.0, 16.24]][detail]
   // each section is a narrow arch standing on the hull, its foot inside the skin
-  const arch = s => { const top = fin.dorsal(s), foot = hull.crown(s) - 0.08, w = 0.05 + 0.1 * (s - 10.8) / 5.4; return [[-w, foot, -s], [-w * 0.5, (top + foot) / 2, -s], [0, top, -s], [w * 0.5, (top + foot) / 2, -s], [w, foot, -s]] }
+  const arch = s => { const top = fin.dorsal(s), foot = hull.crown(s) - 0.08, w = fin.dorsalWidth(s); return [[-w, foot, -s], [-w * 0.5, (top + foot) / 2, -s], [0, top, -s], [w * 0.5, (top + foot) / 2, -s], [w, foot, -s]] }
   return loft({ rings: stations.map(arch), sharp: [2], colour: colour('#b3b7bb'), material: 'aluminium' })
+})
+
+// The tail gunner's canopy: the ridge under the rudder, from the fin's foot to the sloping pane he sights
+// through. Forward it is a solid fairing round the fin's foot. Its glazed length is a solid base, which the
+// hull's roof runs on through, and on that a frame with its panes left out. The panes are a part of their own,
+// all glass, half a millimetre inside the frame; the hero's has a dull lining 8 mm inside it as well, because
+// its own back would show through the glass, bright.
+part('b17g/tail canopy', ({ canopy, hull, detail }) => {
+  if (!detail) return join()
+  const metal = { colour: colour(hull.metal), material: 'aluminium' }, dull = { colour: colour('#63676a'), material: 'painted aluminium' }
+  const all = ['foot', 'sill', 'middle', 'eaves', 'roof'], upper = all.slice(1), stations = canopy.stations(detail)
+  const fairing = loft(Object.assign({ rings: canopy.fairing(detail).map(s => canopy.ring(s, all)), sharp: [1, 3, 4, 5, 6, 8] }, metal))
+  // the base starts a centimetre inside the fairing: on its end, the two would share a face. Its top is the
+  // canopy's floor, dull
+  const base = loft(Object.assign({ rings: [19.05, ...stations.slice(1)].map(s => canopy.ring(s, ['foot', 'sill'])), sharp: [0, 1, 2, 3], faces: (i, j) => j === 1 ? dull : true }, metal))
+  // the frame stands half a millimetre off the base, a piece of its own; its seventh side, underneath, is left out
+  const creases = { sharp: [0, 2, 3, 4, 5, 7], sharpRings: [stations.indexOf(canopy.roofEnd)] }, pane = (i, j) => canopy.pane(stations[i], stations[i + 1], j)
+  const frame = loft(Object.assign({ rings: stations.map(s => canopy.ring(s, upper, 0, 0.0005)), ends: ['open', 'flat'], faces: (i, j) => j !== 7 && !pane(i, j) }, creases, metal))
+  const panes = loft({ rings: stations.map(s => canopy.ring(s, upper, 0.0005, 0.0005)), ends: 'open', faces: (i, j) => j !== 7 && pane(i, j), material: 'glass' })
+  if (detail < 2) return { 'tail canopy': join(fairing, base, frame), 'tail canopy glazing': panes }
+  // the lining stops 8 mm short of the frame's ends, as it does of its sides
+  const within = stations.map((s, k) => k === 0 ? s + 0.008 : Math.min(s, canopy.to - 0.008))
+  const lining = loft(Object.assign({ rings: within.map(s => canopy.ring(s, upper, 0.008, 0.0005)), inside: true, faces: (i, j) => j !== 7 && !pane(i, j) }, creases, dull))
+  return { 'tail canopy': join(fairing, base, frame), 'tail canopy lining': lining, 'tail canopy glazing': panes }
 })

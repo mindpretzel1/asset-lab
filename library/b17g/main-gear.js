@@ -30,10 +30,10 @@ part('b17g/main gear', ({ landing, detail, gear }) => {
 // castors about the strut's own line; the whole swings up and back into the hull.
 part('b17g/tail wheel', ({ hull, landing, detail, gear, tailWheelTurn }) => {
   if (!detail && gear < 1) return join()
-  const t = landing.tail, sides = [8, 10, 20][detail], steel = colour('#8e9194'), top = [0, t.pivot[1], -t.pivot[0]], axle = [0, t.axle, -t.station]
+  const t = landing.tail, sides = [8, 8, 20][detail], steel = colour('#8e9194'), top = [0, t.pivot[1], -t.pivot[0]], axle = [0, t.axle, -t.station]
   const tube = (from, to, radius) => rod({ path: [from, to], radius, sides: detail ? 6 : 4, colour: steel, material: 'steel' })
   // the tyre, with the ends of its axle drawn into its own outline: they end inside the fork's legs
-  const tyre = lathe({ profile: detail ? [[0, -0.14], [0.03, -0.14], [0.03, -0.09], [0.24, -0.1], [0.31, -0.06], [t.radius, 0], [0.31, 0.06], [0.24, 0.1], [0.03, 0.09], [0.03, 0.14], [0, 0.14]] : [[0, -0.08], [t.radius, -0.08], [t.radius, 0.08], [0, 0.08]], sides, colour: colour('#1d1d1e'), material: 'rubber' }).turn({ z: 90 }).move(axle)
+  const tyre = lathe({ profile: detail > 1 ? [[0, -0.14], [0.03, -0.14], [0.03, -0.09], [0.24, -0.1], [0.31, -0.06], [t.radius, 0], [0.31, 0.06], [0.24, 0.1], [0.03, 0.09], [0.03, 0.14], [0, 0.14]] : detail ? [[0, -0.14], [0.03, -0.14], [0.03, -0.09], [0.3, -0.09], [t.radius, 0], [0.3, 0.09], [0.03, 0.09], [0.03, 0.14], [0, 0.14]] : [[0, -0.08], [t.radius, -0.08], [t.radius, 0.08], [0, 0.08]], sides, colour: colour('#1d1d1e'), material: 'rubber' }).turn({ z: 90 }).move(axle)
   // a long way off: one leg and the wheel
   if (!detail) return join(tube(top, axle, 0.035), tyre)
   // the strut's foot is just above the tyre, in the well; the fork's crown is there, and the strut ends below it
