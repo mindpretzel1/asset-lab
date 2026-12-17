@@ -36,10 +36,14 @@ const LABUI = (() => {
 
   // ---- drawing ----
   const aspect = () => { const b = $('view').getBoundingClientRect(); return b.width / Math.max(1, b.height) }
-  // as many picture points to a screen point as the quality allows (the game's own table says how many)
+  // As many picture points to a screen point as the quality asks for (the host's own table says how many), but
+  // never more points in all than it allows: a large window on a fine screen gets fewer to the screen point.
   function points() {
-    const box = $('view').getBoundingClientRect(), q = V.quality(), dpr = Math.min(window.devicePixelRatio || 1, q.sharpness) * q.share
-    return [Math.max(64, Math.round(box.width * dpr)), Math.max(64, Math.round(box.height * dpr))]
+    const box = $('view').getBoundingClientRect(), q = V.quality()
+    let per = Math.min(window.devicePixelRatio || 1, q.sharpness) * q.share
+    const all = box.width * box.height * per * per
+    if (all > q.most) per *= Math.sqrt(q.most / all)
+    return [Math.max(64, Math.round(box.width * per)), Math.max(64, Math.round(box.height * per))]
   }
   // the older one of a comparison: this asset's previous version, or the prop the game has today
   const older = () => ui.split.with === 'previous' ? Object.assign({}, state, { version: 'previous' }) : Object.assign({}, state, { asset: ui.split.with, set: {}, part: null, hide: null, version: 'current' })
@@ -156,8 +160,8 @@ const LABUI = (() => {
   }
   function setQuality(level) { V.quality(level); LABAPP.remember({ quality: level }); bar(); soon(false) }
   const MENU = [
-    ['Save this picture', '', () => slowly(() => { const b = $('view').getBoundingClientRect(); save(V.picture(state, Math.round(b.width), Math.round(b.height)), state.asset) })],
-    ['Save the contact sheet', '', () => slowly(() => save(V.sheet(state, { tile: 384 }), state.asset + '.sheet'))],
+    ['Save this picture', '', () => slowly(() => { const b = $('view').getBoundingClientRect(); save(V.kept(() => V.picture(state, Math.round(b.width), Math.round(b.height))), state.asset) })],
+    ['Save the contact sheet', '', () => slowly(() => save(V.kept(() => V.sheet(state, { tile: 384 })), state.asset + '.sheet'))],
     ['Show the painted skin', '', () => slowly(() => show(V.tile(Object.assign({}, state, { view: 'skin' }), 1024, 1024), 'The painted skin of ' + nameOf(state.asset)))],
     ['Open a copied link', 'Ctrl+V', () => { const hint = () => say('Copy the link, then press Ctrl+V in this window.'); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(openLink, hint); else hint() }],
     ['Keyboard shortcuts', '?', () => keys(true)],
@@ -238,7 +242,7 @@ const LABUI = (() => {
     for (const [i, l] of lights.entries()) $('lights').append(el('button', { 'data-light': l.id, title: tip(l.note[0].toUpperCase() + l.note.slice(1), i + 1), onclick: () => change({ light: l.id }) }, l.short))
     for (const [id, label, key] of VIEWS) $('views').append(el('button', { 'data-view': id, title: tip('See it from there, filling the picture', key), onclick: () => look(id) }, label))
     $('more-views').onchange = e => { if (e.target.value) look(e.target.value) }
-    for (const level of V.qualities) $('quality').append(el('button', { 'data-level': level, onclick: () => setQuality(level) }, words(level)))
+    for (const level of V.qualities) $('quality').append(el('button', { 'data-level': level, title: V.qualityNotes[level] ? V.qualityNotes[level][0].toUpperCase() + V.qualityNotes[level].slice(1) : null, onclick: () => setQuality(level) }, words(level)))
     for (const b of document.querySelectorAll('[data-key]')) b.title = tip(b.title, b.dataset.key)
     $('open-library').onclick = () => library(true); $('close-library').onclick = () => library(false)
     $('copy-link').onclick = copyLink

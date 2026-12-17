@@ -1623,3 +1623,32 @@ real aircraft.
   aircraft's own number.
 - **Checked:** `node lab.js check b17g` and `node lab.js test`. The game
   changes its own copies of the serial in its own round.
+
+### 2026-12-17: The Quality switch means sharpness, not the game's levels
+
+Reported: Low, Medium and High looked nearly the same in the app.
+
+- **Finding.** Nothing was broken. The window used the game's own three
+  levels, which trade effects for frames a second in play. In a still
+  they come to 70%, 85% and 100% of the resolution and a faint corner
+  shade.
+- **Now the lab has its own three** (`LAB_QUALITY` in the plugin's
+  adapter): half, one and two picture points to a screen point each way.
+  Low also leaves out the shade where parts meet. The numbers before and
+  after are in the report in the quality-levels folder under docs.
+- **No level changes a material.** The game's lowest effects level does
+  not read the surface sheet, so the old Low showed metal and paint
+  differently. A window setting must not change what is being reviewed;
+  Low now stops one effects level higher.
+- **Medium is the command line's picture**, and stays the level a window
+  starts at. A saved picture, a contact sheet and a comparison are drawn
+  as Medium whatever the window is set to; the label claimed this before
+  and the code did not do it.
+- **High is capped at five million picture points**, for the memory of a
+  laptop's graphics.
+- **Not done: a larger painted skin at High.** It is the only thing that
+  would sharpen a close-up, but it would show a skin the game does not
+  get, and costs four times the painting. Left as a separate decision.
+- **Not done: seeing an asset at the game's own Low or Medium.** That is
+  a question about the asset in the game, so it would belong in a view
+  (and its link), not in a setting of the window.

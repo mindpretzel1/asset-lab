@@ -68,7 +68,8 @@ branch of its own is tested as it is, and the line says so.
   fetching the latest version (against git repos of its own; what a test
   run says about the game it tests is checked there too), the server
   (what it serves, what it refuses, commands, reviews as files, stopping
-  with its window), then the real launcher with the real page: quality,
+  with its window), then the real launcher with the real page: quality
+  (what each level draws, counted in the canvas's own points),
   commands from buttons, a review kept and handed over as files, closing
   the window. A page that does not start: its line in the log, the last
   page that worked kept, offered and opened. It also renders through a

@@ -656,7 +656,9 @@ const LABVIEW = (() => {
 
   return { DATA, DEFAULTS, VIEWS, fill, subject, has, prepare, moveOf, forget, scene, camera, camOf, camFor, aim, seen, frame, tile, picture, sheet, compare, overlay, look, differ, pick, hit, spot, hinges, covered, eyeReport, link, unlink, catalogue, legacy,
     // how finely the host draws, for a window on a slower graphics card (the command line never asks: it draws at the host's best)
-    quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1 }, qualities: host.qualities || ['high'],
+    quality: level => host.quality ? host.quality(level) : { level: 'high', sharpness: 2, share: 1, most: Infinity }, qualities: host.qualities || ['high'], qualityNotes: host.qualityNotes || {},
+    // a picture that is kept (saved, or shown as a sheet) is drawn as the command line draws it, whatever the window is set to
+    kept: make => { if (!host.quality || !host.saves) return make(); const was = host.quality().level; host.quality(host.saves); try { return make() } finally { host.quality(was) } },
     // for the command line: pictures as PNG data
     png: canvas => canvas.toDataURL('image/png'), canvas: host.canvas }
 })()
