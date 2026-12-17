@@ -161,6 +161,13 @@ Fix the adapter; never paste the game's code here to get going again.
   mesh has none; the high level's screen pass shades where things meet.
 - The hangar's near plane is 0.25 m. For a small asset the viewer uses a
   longer lens rather than a nearer camera.
+- The game's frame leaves the depth buffer shut for writing when it hands
+  over to what draws the scene, and a clear obeys that. The hangar's own
+  backdrop clears depth before then; the play frame's does not when the
+  lab gives it an empty one. So the lab's plain pass (flat, wireframe,
+  silhouette) opens depth itself before it clears. When it did not, the
+  depth of earlier pictures stayed, and a model turned in a plain mode
+  under the studio light or the sun lost most of itself.
 - Film look off means exposure and screen gamma only: no bloom, film curve,
   grade, vignette or grain.
 - Node and the browser lay the same paint out on the sheet differently:

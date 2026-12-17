@@ -111,8 +111,12 @@ void main(){vec3 c=uCol.rgb;if(uShade>.5){vec3 n=normalize(cross(dFdx(vW),dFdy(v
   // silhouette: black on white. flat: every face its own even shade. wire: the flat picture with every edge drawn.
   function debugPass(c) {
     const mode = c.req.mode, solid = c.req.items.filter(it => !it.ghost), bg = mode === 'silhouette' ? 1 : .32
+    // Depth must be open for writing before it is cleared: a clear obeys the mask. The game's own passes end with
+    // it shut, and the depth of the last lit picture then stayed in the target: from the same camera everything
+    // still passed, and as soon as the view was turned most of the model was thrown away as hidden.
+    gl.depthMask(true); gl.clearDepth(1)
     gl.clearColor(bg, bg, bg, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND)
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND)
     if (mode === 'wire') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1) }
     flat(solid, c.M, mode === 'silhouette' ? [0, 0, 0, 1] : [.78, .78, .76, 1], mode !== 'silhouette')
     gl.disable(gl.POLYGON_OFFSET_FILL)

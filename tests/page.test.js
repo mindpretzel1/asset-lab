@@ -136,6 +136,58 @@ module.exports = async t => {
   await page.keyboard.press('s'); await page.waitForTimeout(80)
   t.ok('the address holds all of it', await hash() === '#a=enamel-mug&l=altitude-sun&f=0&m=silhouette&man=seated-small&view=side&fit=1', await hash())
 
+  // ---- turning the model in every way of drawing, under every light ----
+  // The plain ways of drawing (flat, wireframe, silhouette) once kept the depth of the last lit picture under the
+  // two lights that are not the hangar's: from where that picture was taken all was well, and the moment the model
+  // was turned most of it went missing. So each is turned by hand here, and the picture in the window is held to
+  // where the model really is: points across the picture, each asked of the shape itself (hit()), against whether
+  // the picture shows something there. A lit picture has no plain background to tell the model from; it is held to
+  // the command line's picture of the same view instead.
+  await go('#a=enamel-mug&l=neutral&fit=1'); await tab('settings'); await unfold('Display')
+  const cli = await labPage(), nextFrame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))))
+  // how the window's own picture differs from the shape: of the points looked at, how many the shape covers, and at
+  // how many of them the picture disagrees (shows background on the model, or something beside it)
+  const agrees = () => page.evaluate(() => {
+    const V = LABVIEW, c = V.canvas, d = document.createElement('canvas'), g = d.getContext('2d', { willReadFrequently: true })
+    LABUI.draw(false); d.width = c.width; d.height = c.height; g.drawImage(c, 0, 0)
+    const px = g.getImageData(0, 0, c.width, c.height).data, at = (x, y) => { const k = (Math.min(c.height - 1, Math.floor((1 - y) / 2 * c.height)) * c.width + Math.min(c.width - 1, Math.floor((x + 1) / 2 * c.width))) * 4; return [px[k], px[k + 1], px[k + 2]] }
+    const ground = at(-0.99, 0.99), st = LABUI.live(), cam = LABUI.info().through, a = LABUI.aspect()
+    let on = 0, wrong = 0, all = 0
+    for (let y = -0.9; y < 0.91; y += 0.1) for (let x = -0.95; x < 0.951; x += 0.05) {
+      const there = !!V.hit(st, x, y, a, cam), p = at(x, y), shown = p[0] !== ground[0] || p[1] !== ground[1] || p[2] !== ground[2]
+      all++; if (there) on++; if (there !== shown) wrong++
+    }
+    return { on, wrong, all, corner: !!V.hit(st, -0.99, 0.99, a, cam) }
+  })
+  const sameAsCli = async () => {
+    const st = await state(), mine = await page.evaluate(() => { const was = LABVIEW.quality().level; LABVIEW.quality('high'); const png = LABVIEW.png(LABVIEW.tile(LABUI.state(), 320, 200)); LABVIEW.quality(was); return png })
+    return mine === await cli.run((V, st) => V.png(V.tile(st, 320, 200)), st)
+  }
+  const turnBox = await page.$eval('#gl', e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2] })
+  const turns = []
+  for (const light of await page.$$eval('#lights button', bs => bs.map(b => b.dataset.light))) for (const mode of ['lit', 'flat', 'wire', 'silhouette']) {
+    await page.click('#lights button[data-light=' + light + ']'); await page.click('#mode button[data-mode=' + mode + ']'); await page.keyboard.press('q'); await settled()
+    const from = (await state()).cam
+    await page.mouse.move(turnBox[0] - 60, turnBox[1]); await page.mouse.down()
+    for (const k of [1, 2, 3]) { await page.mouse.move(turnBox[0] - 60 + 45 * k, turnBox[1] + 12 * k); await nextFrame() }
+    const during = mode === 'lit' ? await sameAsCli() : await agrees()
+    await page.mouse.up(); await settled()
+    const after = mode === 'lit' ? await sameAsCli() : await agrees(), to = (await state()).cam
+    // the model fills a good part of the picture, and no more than a point or two on its very outline may disagree
+    const right = r => r === true || (r && !r.corner && r.on > r.all * 0.08 && r.wrong <= 2 + r.on * 0.04)
+    turns.push({ light, mode, turned: !from && !!to && Math.abs(to.yaw - 35) > 30, during, after, ok: right(during) && right(after) })
+  }
+  t.ok('turned by hand, the picture is right in every way of drawing under every light: while it turns and after (' + turns.length + ' turns)',
+    turns.length === 16 && turns.every(x => x.turned && x.ok), JSON.stringify(turns.filter(x => !x.turned || !x.ok)))
+  // the command line's own pictures: a plain picture drawn after a lit one from elsewhere is whole too
+  const plainCli = await cli.run(V => {
+    const st = { asset: 'enamel-mug', light: 'altitude-sun', fit: true }, mask = s => { const d = V.tile(s, 96, 96).getContext('2d').getImageData(0, 0, 96, 96).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] < 128) n++; return n }
+    const alone = mask(Object.assign({}, st, { mode: 'silhouette', view: 'side' }))
+    V.tile(Object.assign({}, st, { view: 'top' }), 96, 96)
+    return [alone, mask(Object.assign({}, st, { mode: 'silhouette', view: 'side' }))]
+  })
+  t.ok('  and on the command line a silhouette is the same whatever was drawn before it', plainCli[0] > 500 && plainCli[0] === plainCli[1], plainCli.join())
+
   // ---- comparing: the older one left of a line, the real thing beside, as the game shows it ----
   await go('#a=oil-drum&l=neutral&fit=1'); await tab('compare')
   await page.click('#older button[data-with=hangar-drum]'); await settled()

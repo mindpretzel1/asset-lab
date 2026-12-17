@@ -1409,3 +1409,29 @@ work went where the time was.
   tests and links never see a stand-in.
 - **No workers, no change:** where they cannot start, the page paints as
   it did.
+
+### 2026-12-17: Turning the model broke flat, wireframe and silhouette: a clear that cleared nothing
+
+In the app, turning the model in any way of drawing but Lit lost most of
+the model, under the studio light and the sun. The live preview of round 7
+was suspected; it was not that, and it was older than the app.
+
+- **Cause.** The plain pass cleared colour and depth, then opened depth
+  for writing. A clear obeys the mask, and the game's play frame hands
+  over with depth shut, so depth was never cleared: each plain picture
+  was drawn against the depth of every picture since the last lit one.
+  From the camera of that lit picture everything still passed, which is
+  why "turn in Lit, then switch" worked. Under the hangar's lights the
+  game's own backdrop clears depth first, so they were never wrong.
+- **Fix.** One line in `plugins/forty-below/adapter.js`: open depth, then
+  clear.
+- **The command line had it too.** A silhouette or wireframe drawn under
+  the studio light or the sun after a picture from another side was
+  missing parts: the contact sheet's two plain tiles, and any number read
+  from a silhouette after a different view. Those pictures change with
+  this fix, because they were wrong. Lit pictures do not change.
+- **The test** turns the model by hand in each of the four ways of
+  drawing under each of the four lights, and holds the window's own
+  picture to the shape: 741 points across the picture, each asked of the
+  triangles themselves. It was run against the old code to see it fail
+  (6 of 16 turns, and the command line's silhouette).
