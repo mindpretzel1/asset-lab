@@ -27,6 +27,9 @@ Read only when needed. The root `CLAUDE.md` is the map; this folder is the why.
   reviewing, and review mode: the report, with before and after.
 - `round-7/`: two fixes from the app in use: no console windows at start,
   and settings that feel live. The report, with before and after times.
+- `round-8/`: a review of the B-17G acted on (tail, serial, skin,
+  underside), turning the model in every mode, and two gizmos: the
+  report, with before and after pictures, from the ball turret too.
 
 Generated files start with a "do not edit" line. `node lab.js docs` writes
 them; the docs test fails when one is out of date.
