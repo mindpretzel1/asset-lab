@@ -1652,3 +1652,16 @@ Reported: Low, Medium and High looked nearly the same in the app.
 - **Not done: seeing an asset at the game's own Low or Medium.** That is
   a question about the asset in the game, so it would belong in a view
   (and its link), not in a setting of the window.
+
+### 2026-12-17: The fin's call letter stands clear of the tail canopy
+
+- **Found** when the game took in the bake with the Cheyenne tail: the
+  call letter under the tail number was laid out for the old tail, its
+  foot 0.68 m up the fin, and the tail gunner's canopy, whose top is
+  0.84 to 0.90 m up along the fin's foot, hid a fifth of it.
+- **Now** the letter's foot is 0.95 m up (5 cm clear of the canopy) and
+  the tail number's 1.62 m, leaving 6 cm between letter and number and
+  10 cm under the group's triangle, which stays where it was. Both keep
+  their sizes (24 in and 15 in). The heights are one table in
+  `library/b17g/finish.js` (`finLines`); the game letters its formation
+  ships at the same heights.

@@ -196,6 +196,9 @@ finish('b17g', settings => {
   // an upright triangle, base `base` wide with its foot at y = 0 and its middle at x = 0
   const inTriangle = (x, y, base) => y >= 0 && y <= base * 0.866 && Math.abs(x) <= (base * 0.866 - y) / 1.732
   const finMark = { base: 1.45, foot: 2.1, station: 18.25 }                     // the triangle on the fin
+  // Under it the tail number, and under that the call letter, standing clear of the tail gunner's canopy, whose top
+  // is 0.9 m up at the fin's foot: set lower, the canopy hid a fifth of the letter.
+  const finLines = { number: finMark.foot - 0.48, call: finMark.foot - 1.15 }
   const wingMark = { base: 2.0, out: wing.span - 6.6, f: 0.62 }                 // and on the upper right wing, its point forward
   const markings = { kind: 'group, squadron and ship', paint(c) {
     if (c.mat === 'glass') return
@@ -211,7 +214,7 @@ finish('b17g', settings => {
         return coat(c, lit ? WHITE : BLACK, 0.8)
       }
       const start = finMark.station - widthOf(ship.tail, NUMBER) / 2
-      if (lettered && (written(c, ship.tail, NUMBER, start, finMark.foot - 0.62) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finMark.foot - 1.42))) coat(c, drab ? YELLOW : BLACK, 0.8)
+      if (lettered && (written(c, ship.tail, NUMBER, start, finLines.number) || written(c, ship.letter, CALL, finMark.station - widthOf(ship.letter, CALL) / 2, finLines.call))) coat(c, drab ? YELLOW : BLACK, 0.8)
     } else if (is(c, 'wings', 'flap', 'aileron')) {
       const w = where(c)
       if (w.out > wing.span - 2.0) return coat(c, RED, 0.75)
