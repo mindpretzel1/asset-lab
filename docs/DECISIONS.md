@@ -1435,3 +1435,30 @@ was suspected; it was not that, and it was older than the app.
   picture to the shape: 741 points across the picture, each asked of the
   triangles themselves. It was run against the old code to see it fail
   (6 of 16 turns, and the command line's silhouette).
+
+### 2026-12-17: An aircraft is judged in play as the gunner's own ship
+
+The review asked for the B-17G's underside to be worked through from the
+ball turret, in the game's own view. `node lab.js inplay` could only put
+an asset with an eye into the turret.
+
+- **An aircraft with a ball turret and no eye is flown instead**: it takes
+  the place of the game's own ship, bay and doors, moved so that its ball
+  turret is at the gunner's eye, with the game's whirling discs at its
+  propellers. Nothing of the game is changed or copied: the game's own
+  `collectScene()` is wrapped in the lab's page, as before.
+- **`--bare`** leaves the game's painted interior off, to see the whole
+  frame. Without it the picture is what a player sees.
+- **`--az` and `--el` had never turned the view.** The game works the
+  turret's axes out in `updateTurret()` only, and the lab set the angles
+  without calling it: every in-play picture so far looked straight down.
+  Fixed in `playPage()`.
+- **What the view showed.** The gunner sees his own ship at a few degrees:
+  the wing's outer half at 2 to 5. Joints and rivets do not survive that,
+  with or without finer filtering of the skin (tried: no difference).
+  What reads is what hangs down, and broad stains. The underside work
+  below was chosen by that.
+- **Left for the game.** A lab hull has no hole for the ball: looking
+  level, the play frame's near plane (0.22 m) cuts the belly overhead. The
+  game's painted interior hides it today; a model with the ball's cut-out,
+  or the nearer plane of the game's inner pass, would be the real answer.

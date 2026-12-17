@@ -7,8 +7,8 @@ const HERE = __dirname, ROOT = path.resolve(HERE, '..', '..')
 
 /* o: { width, height, mission: which (0 is the first), seconds: how far in, az, el: where the turret points (degrees;
         left as the game sets them when not given) }
-   -> { shot(): PNG buffer of the frame as it stands, put(id, o): draw a lab asset at the gunner's eye (see in-play.js),
-        clear(), info, errors, close() } */
+   -> { shot(): PNG buffer of the frame as it stands, put(id, o): draw a lab asset at the gunner's eye, or an aircraft
+        as his own ship (see in-play.js), bare(), clear(), info, errors, close() } */
 async function playPage(o = {}) {
   const plugin = require('./plugin'), game = plugin.gameDir()
   const { open, startMission } = require(path.join(game, 'tools', 'lib', 'browser.js'))
@@ -19,7 +19,10 @@ async function playPage(o = {}) {
   const info = await page.evaluate(([sec, az, el]) => {
     __skip(Math.round(sec * 60)); window.__hold = 1
     const tu = G.tu; if (az !== null) tu.az = tu.dAz = az * Math.PI / 180; if (el !== null) tu.el = tu.dEl = el * Math.PI / 180
-    tu.azV = tu.elV = 0; __frame(2, 0)
+    tu.azV = tu.elV = 0
+    // the game works the turret's axes out from its angles as it steps; held still, it must be asked to
+    if (az !== null || el !== null) updateTurret(0)
+    __frame(2, 0)
     return { state: G.state, time: +G.t.toFixed(2), az: +(tu.az * 180 / Math.PI).toFixed(1), el: +(tu.el * 180 / Math.PI).toFixed(1), fovY: +(FOVY * 180 / Math.PI).toFixed(1), near: NEAR, ring: FX.ring, size: [W, H] }
   }, [o.seconds === undefined ? 3 : o.seconds, o.az === undefined ? null : o.az, o.el === undefined ? null : o.el])
   let lab = false
@@ -36,9 +39,12 @@ async function playPage(o = {}) {
         for (const f of ['pack.js', 'in-play.js']) await page.addScriptTag({ content: fs.readFileSync(path.join(HERE, f), 'utf8') })
         lab = true
       }
-      return page.evaluate(([id, opt]) => LAB_PLAY.put(id, opt), [id, { set: opt.set, skin: opt.skin, painting: opt.painting, guns: opt.guns, eye: opt.eye }])
+      return page.evaluate(([id, opt]) => LAB_PLAY.put(id, opt), [id, { set: opt.set, skin: opt.skin, painting: opt.painting, guns: opt.guns, eye: opt.eye, bare: opt.bare }])
     },
     clear: () => page.evaluate(() => typeof LAB_PLAY !== 'undefined' && LAB_PLAY.clear()),
+    // every later frame without the game's painted interior, to see the whole of it (an aircraft flown as the
+    // gunner's ship is mostly behind that painting). The last pass treats all inside FX.ring as the round window.
+    bare: () => page.evaluate(() => { window.__noint = 1; FX.ring = 3 }),
     close: () => browser.close(),
   }
 }
