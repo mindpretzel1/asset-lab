@@ -1623,3 +1623,16 @@ real aircraft.
   aircraft's own number.
 - **Checked:** `node lab.js check b17g` and `node lab.js test`. The game
   changes its own copies of the serial in its own round.
+
+### 2026-12-17: The fin's call letter stands clear of the tail canopy
+
+- **Found** when the game took in the bake with the Cheyenne tail: the
+  call letter under the tail number was laid out for the old tail, its
+  foot 0.68 m up the fin, and the tail gunner's canopy, whose top is
+  0.84 to 0.90 m up along the fin's foot, hid a fifth of it.
+- **Now** the letter's foot is 0.95 m up (5 cm clear of the canopy) and
+  the tail number's 1.62 m, leaving 6 cm between letter and number and
+  10 cm under the group's triangle, which stays where it was. Both keep
+  their sizes (24 in and 15 in). The heights are one table in
+  `library/b17g/finish.js` (`finLines`); the game letters its formation
+  ships at the same heights.
