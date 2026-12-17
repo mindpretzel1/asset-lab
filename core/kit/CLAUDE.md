@@ -104,6 +104,11 @@ casts none.
 - A layer is a small object with a `paint(c)` function; `c` is the point
   being painted (the list of what it holds is at the top of `skin.js`). A new
   kind of wear is a new function in `materials.js`, about ten lines.
+- A point of the sheet covers one to four centimetres of a large asset
+  (`c.dot` says how much, in metres). A line thinner than that, a joint
+  between two sheets of metal or a row of rivets, is painted by the share
+  of the point it covers. Painted as whole points it is a fat line; and
+  by a test of the point's middle alone it is a row of dashes.
 - `glass` is marked see-through on the sheet. What a renderer does with that
   is the game plugin's business: see `plugins/forty-below/CLAUDE.md`.
 - A point is more than its colour. `paintSkin()` also keeps a second sheet
