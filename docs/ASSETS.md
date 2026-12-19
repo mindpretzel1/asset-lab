@@ -10,12 +10,16 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.466 | 46124 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `fire-extinguisher-opus` | draft | two gallon soda-acid fire extinguisher: red steel body, brass cap, strike knob, nozzle | 0.244 x 0.498 x 0.200 | 2032 |
+| `fire-extinguisher-sonnet` | draft | two gallon soda-acid hand extinguisher: riveted steel cylinder, domed shoulder, brass cap, strap handle | 0.199 x 0.525 x 0.176 | 2756 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-opus` | draft | pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap | 1.260 x 0.497 x 0.610 | 3920 |
+| `jerry-cans-sonnet` | draft | a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens | 1.152 x 0.983 x 0.387 | 3120 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
 | `pa-speaker-opus` | draft | re-entrant horn loudspeaker in a yoke, on a wall arm | 0.399 x 0.480 x 0.582 | 2256 |
+| `pa-speaker-sonnet` | draft | horn loudspeaker: spun aluminium reflex horn and driver in a swivel yoke on a wall bracket | 0.367 x 0.527 x 0.534 | 1908 |
 | `tool-chest-opus` | draft | hip roof steel tool chest: lift-out tray, leather handle, two catches and a hasp | 0.535 x 0.367 x 0.351 | 1196 |
+| `tool-chest-sonnet` | draft | steel mechanic's tool chest: three drawers, hinged lid, key lock, end handles | 0.716 x 0.384 x 0.370 | 2472 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
@@ -192,6 +196,43 @@ Not confirmed:
 
 Reference photos (2, in `library/fire-extinguisher-opus/reference/`): February 1943, Official British photograph, distributed by the Office of War Information.
 
+## fire-extinguisher-sonnet
+
+two gallon soda-acid hand extinguisher: riveted steel cylinder, domed shoulder, brass cap, strap handle. Parts: body, cap, handle.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| finish | red | red, faded red, olive drab | service red, red faded by years in a hangar, or the olive drab an issue can be repainted in (unconfirmed: see the reference) |
+| dents | 3 | 0 to 6 | how many knocks in its side |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust at the seams, grime near the floor |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| height to the top of the cap | 0.525 | 0.525 | -0.1% | 3 |
+| diameter over the foot ring | 0.176 | 0.176 | +0.0% | 1 |
+| height of the cap, against the figure's knee band | 0.501 | 0.525 | +4.7% | figure: knee |
+
+Sources:
+
+1. Library of Congress, Office of War Information: "Reciprocal aid. Private Michael Fuller of New York City and Sergeant J.L. Schnider of Chicago unload British tables and fire extinguishers for use by the American air forces in Britain", official British photograph, 1943 (the extinguishers themselves) (period photograph): https://www.loc.gov/item/2017696513/
+2. Science Museum Group, "Conical fire extinguisher" (Minimax model 4B, two gallon, soda-acid water type, BS 138): shows that two gallon soda-acid extinguishers to a British standard existed; this one is conical, not cylindrical like the photographed ones. The record page could not be opened from the lab's network (the site refuses it): only a search summary of it was read (museum record, not checked at source): https://collection.sciencemuseumgroup.org.uk/objects/co8056658/conical-fire-extinguisher
+3. Museum Wales, Collections Online, fire extinguishers: a British soda-acid extinguisher of 1933 is listed at 49 cm high (read in a search summary: which of the records it is, and its page, were not opened) (museum records, not checked at source): https://museum.wales/collections/online/
+4. Wikipedia, "Fire extinguisher": how a soda-acid extinguisher works (turned over, an acid vial mixes with soda solution and the gas drives the water out) and the Pyrene carbon tetrachloride pump type (general): https://en.wikipedia.org/wiki/Fire_extinguisher
+
+Deviations, on purpose:
+
+- The placard text is the lab's own wording of what a soda-acid placard said ("invert and direct jet at base of fire"). The text of the photographed placard cannot be read, and no crest is drawn.
+- The cap is a plain brass cap on the neck. The real fitting has a threaded cap and a strike plunger or a lever, which the photograph does not show.
+
+Not confirmed:
+
+- The colour: the photograph is black and white, and the cylinders read as a mid grey like the olive drab uniform beside them. Red is the British practice for water-type extinguishers and is the default; olive drab is offered, not confirmed.
+- The maker and the exact type: the labels cannot be read. Two gallon soda-acid is the lab's guess from the size, the cylinder and the placard; it is not confirmed that the photographed ones are soda-acid.
+- The height: no source for the photographed type gives one. 0.525 is scaled from the picture and checked against a 49 cm British soda-acid extinguisher of 1933.
+- Whether extinguishers like these stood in a hangar of an 8th Air Force base: the photograph says only "for use by the American air forces in Britain".
+
+Reference photos (2, in `library/fire-extinguisher-sonnet/reference/`): 1943, Official British photograph, issued by the US Office of War Information.
+
 ## folding-chair
 
 wooden folding chair with a slatted seat and a two-slat back, standing open. Parts: back, bolts, frame, seat.
@@ -310,6 +351,47 @@ Not confirmed:
 
 Reference photos (4, in `library/jerry-cans-opus/reference/`): September 1942, William Perlitch, Office of War Information; 1942, US Army Signal Corps; September 1942, Arthur S. Siegel, Office of War Information.
 
+## jerry-cans-sonnet
+
+a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens. Parts: bodies, dunnage, handles, spouts.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| wide | 3 | 3 to 4 | cans side by side in the lowest tier (two rows deep; each tier above has one fewer) |
+| tiers | 2 | 2 to 3 | how many cans high the pile is |
+| paint | olive drab | olive drab, faded drab, grey | the colour the cans were painted |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust, scrapes, dirt |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| height of the pile: two cans, the upper standing on the handle plates of the lower, on 45 mm battens | 0.980 | 0.983 | +0.3% | 5 |
+| width of the lowest tier: three cans abreast | 1.060 | 1.062 | +0.2% | 5 |
+| depth of the pile: two cans back to back | 0.350 | 0.382 | +9.1% | 5 |
+| thickness of one can | 0.165 | not measured |  | 5 |
+| height of one can with its handles, against the table of everyday sizes | 0.470 | not measured |  | everyday: jerrycan-height |
+
+Sources:
+
+1. Wikipedia, "Jerrycan": the US can kept the German can's handles, size and shape, with an X pressed in the sides and rolled seams; it stacks with German and British cans; 10 lb (general): https://en.wikipedia.org/wiki/Jerrycan
+2. QuestMasters, "WWII Crates, Boxes and Containers", page 4: three-piece construction, "G" on both sides, "U.S.A." on one face and "Q.M.C." on the other, olive drab, 20 gauge, 5 1/4 gallon (1941 and 1942 Wheeling cans) (collector site, surviving cans): https://questmasters.us/Crates_Page_4.html
+3. Library of Congress, Office of War Information: "Substitute materials containers. New army 'blitz' can", William Perlitch, 1942 (the can itself, one corner to the camera) (period photograph): https://www.loc.gov/item/2017693894/
+4. Sportsman's Guide, "U.S. Military Style Steel Jerry Can, 20 Liter, Reproduction": 14 x 6.5 x 18 in, 9 lb (dealer listing of a modern copy of the US can): https://www.sportsmansguide.com/product/index/us-military-style-steel-jerry-can-20-liter-reproduction?a=984598
+5. A 20 litre steel jerrycan listed at 345 x 165 x 470 mm, empty weight 4.30 kg (a parts supplier's datasheet, found by web search; the page itself could not be opened from the lab's network, so only the search summary of it was read) (dealer datasheet, modern, not checked at source): https://nonprod.docs.rs-online.com/c1cb/0900766b815852b6.pdf
+
+Deviations, on purpose:
+
+- The pressed X is painted into the surface relief, not built: a built X would stand 4 mm out of the face and pass through the X of the can above it. It shows only as light and shade, not in the silhouette.
+- The spout is a plain screw cap on a short neck. The 1942 can has a hinged catch and an open spout ring (photo 1); the lab's kit has no cheap way to draw a hinge that small.
+- The pile is cans standing two high and two deep on battens. The Louisiana photo shows cans lying in long single rows, spouts all one way; no photograph of a pile at a base in England was found.
+
+Not confirmed:
+
+- Exact US can dimensions: every figure found is a modern copy or a dealer's. They agree to within 3%, and the can was made "the same size and shape" as the German one (source 1).
+- Whether cans at an 8th Air Force base in England were laid on battens, or what colour they were: olive drab is from the surviving 1942 can (source 2) only.
+- Where exactly the seams and ridges sit on the can: read from one photograph.
+
+Reference photos (3, in `library/jerry-cans-sonnet/reference/`): 1942, William Perlitch, Office of War Information; 1942, US Army Signal Corps (OWI file print).
+
 ## oil-drum
 
 55 US gallon steel drum: tight head, two bungs, two rolling hoops. Parts: body, bungs.
@@ -386,6 +468,46 @@ Not confirmed:
 
 Reference photos (4, in `library/pa-speaker-opus/reference/`): November 1941, Russell Lee, Farm Security Administration; August 1941, Jack Delano, Farm Security Administration; February 1943, John Collier Jr., Office of War Information.
 
+## pa-speaker-sonnet
+
+horn loudspeaker: spun aluminium reflex horn and driver in a swivel yoke on a wall bracket. Parts: arm, driver, horn, plate, yoke.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| finish | bare aluminium | bare aluminium, grey paint, olive drab | the horn left bare (spun aluminium), or painted grey or drab |
+| tilt | 12 degrees | 0 to 30 | how far its mouth is tipped down: it is hung above the floor and aimed down at it |
+| swing | 0 degrees | -40 to 40 | how far it is turned on its post, positive to the left seen from the front |
+| wear | 0.5 | 0 to 1 | how hard a life: dull metal, chips, rust on the bracket, grime |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| length of the horn without its driver | 0.293 | not measured |  | 4 |
+| mouth of the horn | 0.360 | not measured |  | 5 |
+
+Sources:
+
+1. Library of Congress, FSA: "Loud speaker unit, near Brattleboro, Vermont", Jack Delano, 1941 (a row of aluminium horns, each with its driver, on a truck roof) (period photograph): https://www.loc.gov/item/2017750167/
+2. Library of Congress, FSA: "Removing covers from megaphones of public address system, National Rice Festival, Crowley, Louisiana", Russell Lee, 1938 (horns close up: the rolled rim, the clamp collar and the dome-capped driver) (period photograph): https://www.loc.gov/item/2017737804/
+3. Library of Congress, FSA: "Public address system at the cornhusking contest, Ontario, Oregon", Russell Lee, 1941 (a pair of horns on a swivel bracket) (period photograph): https://www.loc.gov/item/2017816333/
+4. Reverb listing of a 1940s Jensen metal horn with its driver: total length 15.5 in (the page itself refused the lab; the figure is from a search summary of it) (dealer listing, one horn, not checked at source): https://reverb.com/item/95311906-jensen-15-5-metal-horn-6-6-5-driver-wwii-horn-guitar-speaker-effects-1940s
+5. Radiomuseum.org, "Horn Speaker 14" Bell" (Durometal): a horn speaker with a 14 in bell (only the page title was read; the page refused the lab) (museum catalogue title, not checked at source): https://radiomuseum.org/r/durometal_horn_speaker_14_bell.html
+6. Aero Vintage, "Original RAF Tannoy speaker": Tannoy speakers were "found across all wartime RAF airfield buildings" (a wooden-cased one, from Appledram Advanced Landing Ground, Sussex) (dealer listing): https://aerovintage.co.uk/product/original-raf-tannoy-speaker/
+
+Deviations, on purpose:
+
+- It does not stand on the floor (`rests: false`): it hangs on a wall. Its plate's lower edge is at y = 0; the game places it. The floor check is not run.
+- The bracket is the lab's invention from the Oregon photograph and from how wall brackets were made (a flat arm, a strut, a swivel post and a yoke). No photograph of a bracket in a hangar was found.
+- The horn is a straight flare with a bullet in the throat; a true reflex (re-entrant) horn is folded back on itself. The photographs show simple trumpets and the lab drew those.
+- No cable, no maker's plate and no markings: the game bans real company names, and the cable would need its own route to the wall.
+
+Not confirmed:
+
+- The make and size of the horns in a wartime hangar: the one source found for airfield speakers (a Tannoy) is a wooden-cased speaker, not a horn. Horns were used on airfields (outdoors, on masts and roofs), but no photograph of a hangar horn was found.
+- The sizes: the lab's numbers come from a dealer's horn of the 1940s (total length 15.5 in) and the title of a 14 in bell; neither page could be read. The driver's size and the bracket's are guesses.
+- Finish: bare spun aluminium is what the photographs show; the grey and drab paints are offered, not seen.
+
+Reference photos (4, in `library/pa-speaker-sonnet/reference/`): 1941, Jack Delano, Farm Security Administration; 1938, Russell Lee, Farm Security Administration; 1941, Russell Lee, Farm Security Administration.
+
 ## tool-chest-opus
 
 hip roof steel tool chest: lift-out tray, leather handle, two catches and a hasp. Parts: body, catches, handle, lid, tools, tray.
@@ -424,6 +546,43 @@ Not confirmed:
 - Its colour: olive drab is assumed; the photos are black and white and the boxes in them are dark.
 
 Reference photos (3, in `library/tool-chest-opus/reference/`): September 1942, Arthur S. Siegel, Office of War Information; May 1941, Russell Lee, Farm Security Administration.
+
+## tool-chest-sonnet
+
+steel mechanic's tool chest: three drawers, hinged lid, key lock, end handles. Parts: case, drawers, hardware, lid, plinth, pulls, rag, spanner.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| paint | olive drab | olive drab, machinist red, grey, brown wrinkle | the colour it was painted: drab as the Army had its chests, or the red, grey or brown of a commercial one |
+| dents | 3 | 0 to 6 | how many knocks in its sides and lid |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust, scrapes, grease |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| width of the case | 0.635 | 0.636 | +0.2% | 1 |
+| depth of the case | 0.330 | 0.331 | +0.4% | 1 |
+| height to the top of the lid | 0.368 | 0.384 | +4.3% | 1 |
+
+Sources:
+
+1. Laurel Leaf Farm, "machinist's toolbox": a vintage Craftsman (Sears) steel machinist's chest, about 25 in wide, 14.5 in high and 13 in deep, with three full-width drawers, a portable tool tray and a carrying handle at each end (undated; the chest is of the 1930s to 50s kind) (dealer listing, one surviving chest): https://laurelleaffarm.com/item-pages/antique-tools/machinist-toolbox.htm
+2. Hessen Antique, "Original WWII U.S. Army M6 tool box, NOS": the Army's armorer's chest, 22 x 8.9 x 9.1 in, 12 lb, steel painted OD green, lift-out top tray and a key lock (dated 1942) (dealer listing, new old stock): https://hessenantique.com/original-wwii-u-s-army-m6-tool-box-nos
+3. Library of Congress, Office of War Information: "Wayne County Airport, a United States Army Air Corps air ferry command base ... A mechanic is lifting a tool box", Arthur S. Siegel, 1942 (period photograph): https://www.loc.gov/item/2017837552/
+4. Travers Tool, Kennedy 520B machinists' chest (a long-running model, made today): 20 1/8 x 8 1/2 x 13 5/8 in, seven drawers (maker's dimensions, modern): https://www.travers.com/7-drawer-machinists-chest/p/99-010-520/
+
+Deviations, on purpose:
+
+- The drawers are closed fronts, a plate each, on a solid case. No drawer stands open and nothing is inside: the lift-out tray and the drawers' insides are not drawn.
+- The drawer insides, the lift-out tray and the contents are not drawn. The photographed Army boxes are portable boxes with a hasp, not drawer chests. The lab's chest is the commercial machinist's chest of source 1, which is not shown in a photograph of a base; the colour, olive drab, is the Army's (source 2). A spanner and a rag lie on the lid for use.
+- The pulls, handles and lock are simplified: bar pulls on two posts, a plain bail, a brass plate with a keyhole.
+
+Not confirmed:
+
+- Whether ground crews of an 8th Air Force base kept chests of this kind: the one period photograph found shows portable boxes.
+- Colour: olive drab from the Army's own chest; red, grey and brown are commercial colours of the kind seen on later chests, and none of them is confirmed for the 1940s.
+- All dimensions are from one dealer's chest, undated; a different maker's would differ by a few centimetres.
+
+Reference photos (2, in `library/tool-chest-sonnet/reference/`): 1942, Arthur S. Siegel, Office of War Information.
 
 ## turret-interior
 
