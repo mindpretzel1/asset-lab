@@ -14,6 +14,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-opus` | draft | pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap | 1.260 x 0.497 x 0.610 | 3920 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
+| `tool-chest-opus` | draft | hip roof steel tool chest: lift-out tray, leather handle, two catches and a hasp | 0.535 x 0.367 x 0.351 | 1196 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
@@ -345,6 +346,45 @@ Not confirmed:
 - Rust and paint colours: every close-up found is black and white.
 
 Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vanderbilt, Farm Security Administration; June 1939, Russell Lee, Farm Security Administration.
+
+## tool-chest-opus
+
+hip roof steel tool chest: lift-out tray, leather handle, two catches and a hasp. Parts: body, catches, handle, lid, tools, tray.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| lid | 100 degrees | 0 to 105 | how far the lid is open: 0 is shut, 105 rests it on its hinge |
+| paint | olive drab | olive drab, grey, red | olive drab as the services bought them, or the grey and red of the makers' own catalogues |
+| tools | true | on, off | a few tools lie in the tray |
+| wear | 0.6 | 0 to 1 | how hard a life: chipped edges, oily tray, worn handle |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| length | 0.560 | not measured |  | 1 |
+| depth | 0.225 | not measured |  | 1 |
+| height, lid shut, to the flat of the lid | 0.232 | not measured |  | 1 |
+
+Sources:
+
+1. eBay listing of a US Army steel tool chest dated 1942 (Metal Box and Cabinet Corp., Chicago): about 560 x 225 x 232 mm (one dealer listing, read from a search summary; the page itself was not reachable): https://www.ebay.com/itm/397682869366
+2. Kennedy Manufacturing catalogue: the 1018 and 1022 portable chests, 18 and 22 in long, 20 gauge body and 22 gauge drawers (maker's catalogue, post-war, the same sizes): https://hallaweb.jlab.org/tech/Detectors/public_html/manuals/data_sheets-manuals/J-L/K/kennedy/Kencat.pdf
+3. Garage Journal forum, hip roof tool box threads: makers of hip roof boxes kept leather handles through the war and went to steel from about late 1945 (collectors' forum): https://www.garagejournal.com/forum/posts/11745511/
+
+Deviations, on purpose:
+
+- The roof is a little lower than on the boxes of the 1942 photo, which rise to a narrower ridge, so that the strap handle has room on the flat.
+- The end walls have a dark line where the tray's ledges are behind them; it reads as the pressed rib that carries the tray on such boxes, and is kept.
+- No chalked number or name on it, though the 1941 photo has one on nearly every box: left for the game to decide.
+- Seeds differ by less than 1% of the three-quarter picture (0.9%). A seed changes the paint's tone, the dents, every chip and stain, and where the tools lie, but on a dark olive box a change of tone stays under the check's step of 16 levels. Bigger dents would reach the tray through the thin wall.
+
+Not confirmed:
+
+- Which box an Eighth Air Force mechanic had: no issue box was identified. The 1942 photo shows peaked boxes at an Army Air Forces base, of no known make.
+- Measurements: source 1 was read from a search summary of a dealer listing, not from the page; the catalogue (source 2) is post-war.
+- The leather handle through the war rests on a collectors' forum (source 3).
+- Its colour: olive drab is assumed; the photos are black and white and the boxes in them are dark.
+
+Reference photos (3, in `library/tool-chest-opus/reference/`): September 1942, Arthur S. Siegel, Office of War Information; May 1941, Russell Lee, Farm Security Administration.
 
 ## turret-interior
 
