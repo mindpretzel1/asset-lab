@@ -1665,3 +1665,78 @@ Reported: Low, Medium and High looked nearly the same in the app.
   their sizes (24 in and 15 in). The heights are one table in
   `library/b17g/finish.js` (`finLines`); the game letters its formation
   ships at the same heights.
+
+### 2026-12-19: Jerry cans (`jerry-cans-sonnet`): a pile standing two high, X painted not built
+
+- **What**: a pile of US 5 gallon fuel cans (345 x 165 x 470 mm), three abreast
+  and two deep on the bottom tier, one fewer a tier above, on timber battens.
+  Status `draft`; not brought into the game.
+- **Upright, not lying.** A first version laid the cans on their wide faces
+  (as in the 1942 Louisiana photograph). Seen from any hangar angle they read as
+  ammunition boxes: the handle and spout are in the end view. Standing, with the
+  X face to the player, the handle block and spout give the silhouette.
+- **The pressed X is skin relief, not geometry** (`pressedX()` in the asset
+  file, a local layer: the kit is not changed). A built X stands 4 mm out of
+  the face and passes through the X of the next can or touches it in a plane;
+  the checks rejected both. As relief it costs no triangles. It does not show
+  in the silhouette.
+- **A can stands on the handle plates of the can below** (touching within
+  1 mm), so a tier is attached to the one under it, and the pile needs two
+  tiers at least (`tiers` has a minimum of 2).
+- **Dimensions** are one dealer datasheet of a modern 20 litre can
+  (345 x 165 x 470 mm) checked against a modern copy of the US can and the
+  lab's own table: all within 3%. The datasheet's page could not be opened
+  here; this is said in the reference.
+
+### 2026-12-19: Fire extinguisher (`fire-extinguisher-sonnet`): a British two gallon cylinder
+
+- **Chosen from the evidence there is.** The only photograph found of an
+  extinguisher meant for American air forces in England (OWI, 1943, "British
+  tables and fire extinguishers" for them under reciprocal aid) shows riveted
+  cylinders with a domed shoulder, a short neck, a strap handle and a
+  placard. The lab models that, not the US one-quart brass carbon
+  tetrachloride pump (the more usual US choice), for which no photograph at a
+  base in England was found.
+- **Type and colour are guesses** and are marked so in the reference: the
+  photograph is black and white and its labels cannot be read. Red is the
+  default (British practice for water types); olive drab is offered.
+- **Height 0.525 m** is scaled from the photograph against a glove and checked
+  against one museum record of a 1933 British soda-acid extinguisher (0.49 m);
+  neither the maker's catalogue nor a measured wartime example was reached.
+- Body and handle are one dented piece of steel; the brass cap is built apart
+  so that it stays true. Rivets are painted (`rivets()`), not built.
+
+### 2026-12-19: Tool chest (`tool-chest-sonnet`): a drawered machinist's chest, not the Army's portable box
+
+- **The one period photograph found of mechanics' tool boxes at an airfield**
+  (Wayne County Airport, 1942) shows portable boxes with a lid and a hasp, not
+  a chest with drawers. The brief asks for a "tool chest": the lab builds the
+  three-drawer steel machinist's chest of the Craftsman and Kennedy kind
+  (25 x 14.5 x 13 in, from one dealer's chest), painted olive drab as the
+  Army's own M6 chest was. This is recorded in the reference as a deviation.
+- **Closed drawers.** The case is one block with a front plate for each
+  drawer. An open drawer needs a hollow case, and the checks (a drawer
+  through the case's face) make that costly for little gain in the game.
+- A spanner and a rag lie on the lid so that it is not displayed; they are
+  parts of the asset (`spanner`, `rag`) and sit on the lid within 1 mm.
+- **Mirrored text.** Lettering on a +z face needs `across` = -x: the game's
+  frame is left-handed, and a first version came out mirrored. The jerry
+  cans' and the extinguisher's lettering were corrected too.
+
+### 2026-12-19: PA loudspeaker (`pa-speaker-sonnet`): wall-hung, `rests: false`
+
+- **What**: a spun aluminium trumpet horn with a dark driver can, in a strap
+  yoke on a swivel post, on a flat arm braced to a wall plate. Settings `tilt`
+  and `swing` aim it. Status `draft`; not brought into the game.
+- **It does not stand on the floor.** A horn "on a bracket" hangs on a wall.
+  The asset declares `rests: false`, so the floor check is not run, and is
+  built with the plate's lower edge at y = 0 (the game places it, a couple of
+  metres up). A floor-standing mast was the other choice: the horn is 0.4 m
+  across and would be a speck on a 2.5 m post.
+- **A straight trumpet, not a folded reflex horn.** All three photographs
+  found (FSA, 1938 to 1941) show simple trumpets with a dome-capped driver.
+- **Sizes are weak.** The horn is 0.39 m long and about 0.37 m across the
+  mouth from two dealer or catalogue titles that the lab's network could not
+  open; the driver and the bracket are guesses. Said in the reference.
+- No cable, plate or markings: real company names are not allowed, and a
+  cable needs a route to the wall that changes with `tilt` and `swing`.
