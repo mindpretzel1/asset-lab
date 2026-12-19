@@ -14,6 +14,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-sonnet` | draft | a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens | 1.152 x 0.983 x 0.387 | 3120 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
+| `pa-speaker-sonnet` | draft | horn loudspeaker: spun aluminium reflex horn and driver in a swivel yoke on a wall bracket | 0.367 x 0.527 x 0.534 | 1908 |
 | `tool-chest-sonnet` | draft | steel mechanic's tool chest: three drawers, hinged lid, key lock, end handles | 0.716 x 0.384 x 0.370 | 2472 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
@@ -350,6 +351,46 @@ Not confirmed:
 - Rust and paint colours: every close-up found is black and white.
 
 Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vanderbilt, Farm Security Administration; June 1939, Russell Lee, Farm Security Administration.
+
+## pa-speaker-sonnet
+
+horn loudspeaker: spun aluminium reflex horn and driver in a swivel yoke on a wall bracket. Parts: arm, driver, horn, plate, yoke.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| finish | bare aluminium | bare aluminium, grey paint, olive drab | the horn left bare (spun aluminium), or painted grey or drab |
+| tilt | 12 degrees | 0 to 30 | how far its mouth is tipped down: it is hung above the floor and aimed down at it |
+| swing | 0 degrees | -40 to 40 | how far it is turned on its post, positive to the left seen from the front |
+| wear | 0.5 | 0 to 1 | how hard a life: dull metal, chips, rust on the bracket, grime |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| length of the horn without its driver | 0.293 | not measured |  | 4 |
+| mouth of the horn | 0.360 | not measured |  | 5 |
+
+Sources:
+
+1. Library of Congress, FSA: "Loud speaker unit, near Brattleboro, Vermont", Jack Delano, 1941 (a row of aluminium horns, each with its driver, on a truck roof) (period photograph): https://www.loc.gov/item/2017750167/
+2. Library of Congress, FSA: "Removing covers from megaphones of public address system, National Rice Festival, Crowley, Louisiana", Russell Lee, 1938 (horns close up: the rolled rim, the clamp collar and the dome-capped driver) (period photograph): https://www.loc.gov/item/2017737804/
+3. Library of Congress, FSA: "Public address system at the cornhusking contest, Ontario, Oregon", Russell Lee, 1941 (a pair of horns on a swivel bracket) (period photograph): https://www.loc.gov/item/2017816333/
+4. Reverb listing of a 1940s Jensen metal horn with its driver: total length 15.5 in (the page itself refused the lab; the figure is from a search summary of it) (dealer listing, one horn, not checked at source): https://reverb.com/item/95311906-jensen-15-5-metal-horn-6-6-5-driver-wwii-horn-guitar-speaker-effects-1940s
+5. Radiomuseum.org, "Horn Speaker 14" Bell" (Durometal): a horn speaker with a 14 in bell (only the page title was read; the page refused the lab) (museum catalogue title, not checked at source): https://radiomuseum.org/r/durometal_horn_speaker_14_bell.html
+6. Aero Vintage, "Original RAF Tannoy speaker": Tannoy speakers were "found across all wartime RAF airfield buildings" (a wooden-cased one, from Appledram Advanced Landing Ground, Sussex) (dealer listing): https://aerovintage.co.uk/product/original-raf-tannoy-speaker/
+
+Deviations, on purpose:
+
+- It does not stand on the floor (`rests: false`): it hangs on a wall. Its plate's lower edge is at y = 0; the game places it. The floor check is not run.
+- The bracket is the lab's invention from the Oregon photograph and from how wall brackets were made (a flat arm, a strut, a swivel post and a yoke). No photograph of a bracket in a hangar was found.
+- The horn is a straight flare with a bullet in the throat; a true reflex (re-entrant) horn is folded back on itself. The photographs show simple trumpets and the lab drew those.
+- No cable, no maker's plate and no markings: the game bans real company names, and the cable would need its own route to the wall.
+
+Not confirmed:
+
+- The make and size of the horns in a wartime hangar: the one source found for airfield speakers (a Tannoy) is a wooden-cased speaker, not a horn. Horns were used on airfields (outdoors, on masts and roofs), but no photograph of a hangar horn was found.
+- The sizes: the lab's numbers come from a dealer's horn of the 1940s (total length 15.5 in) and the title of a 14 in bell; neither page could be read. The driver's size and the bracket's are guesses.
+- Finish: bare spun aluminium is what the photographs show; the grey and drab paints are offered, not seen.
+
+Reference photos (4, in `library/pa-speaker-sonnet/reference/`): 1941, Jack Delano, Farm Security Administration; 1938, Russell Lee, Farm Security Administration; 1941, Russell Lee, Farm Security Administration.
 
 ## tool-chest-sonnet
 

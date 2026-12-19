@@ -1722,3 +1722,21 @@ Reported: Low, Medium and High looked nearly the same in the app.
 - **Mirrored text.** Lettering on a +z face needs `across` = -x: the game's
   frame is left-handed, and a first version came out mirrored. The jerry
   cans' and the extinguisher's lettering were corrected too.
+
+### 2026-12-19: PA loudspeaker (`pa-speaker-sonnet`): wall-hung, `rests: false`
+
+- **What**: a spun aluminium trumpet horn with a dark driver can, in a strap
+  yoke on a swivel post, on a flat arm braced to a wall plate. Settings `tilt`
+  and `swing` aim it. Status `draft`; not brought into the game.
+- **It does not stand on the floor.** A horn "on a bracket" hangs on a wall.
+  The asset declares `rests: false`, so the floor check is not run, and is
+  built with the plate's lower edge at y = 0 (the game places it, a couple of
+  metres up). A floor-standing mast was the other choice: the horn is 0.4 m
+  across and would be a speck on a 2.5 m post.
+- **A straight trumpet, not a folded reflex horn.** All three photographs
+  found (FSA, 1938 to 1941) show simple trumpets with a dome-capped driver.
+- **Sizes are weak.** The horn is 0.39 m long and about 0.37 m across the
+  mouth from two dealer or catalogue titles that the lab's network could not
+  open; the driver and the bracket are guesses. Said in the reference.
+- No cable, plate or markings: real company names are not allowed, and a
+  cable needs a route to the wall that changes with `tilt` and `swing`.
