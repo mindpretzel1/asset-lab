@@ -1666,6 +1666,51 @@ Reported: Low, Medium and High looked nearly the same in the app.
   `library/b17g/finish.js` (`finLines`); the game letters its formation
   ships at the same heights.
 
+### 2026-12-19: Four hangar props, made as a test: speaker, extinguisher, tool chest, fuel cans
+
+Four new assets, all `draft`, none brought into the game: `pa-speaker-opus`,
+`fire-extinguisher-opus`, `tool-chest-opus`, `jerry-cans-opus`. The suffix
+names the attempt, so that another attempt at the same props can stand
+beside them.
+
+- **What each is.** The kind of each was a choice, made from the period
+  photos the Library of Congress holds (in each reference):
+  - fuel cans: the US five gallon can of the September 1942 OWI photo, with
+    its single X, G and QMC, and a screw cap. The US and British copies of
+    the German can were both on the stations; the US one was chosen because
+    a dated photo of it was found.
+  - fire extinguisher: a British two gallon soda-acid extinguisher. The
+    stations were RAF stations, and a February 1943 photo shows Britain
+    supplying extinguishers to the American air forces under reciprocal
+    aid. No photo inside an Eighth Air Force hangar showing one was found.
+  - tool chest: a steel box with a peaked ("hip roof") lid and a leather
+    strap handle, as in the row of boxes at an Army Air Forces base in a
+    1942 OWI photo. Collectors say the makers kept leather handles through
+    the war.
+  - loudspeaker: a re-entrant horn, as in the 1941 FSA photos of public
+    address horns. On the stations the system was British (recalled as
+    Tannoy); which horn hung in the hangars was not found.
+- **Relief, not shape, for pressings.** The cans' X, their seam and their
+  letters are millimetres raised on the painted sheet (`finish.js`), not
+  triangles: they show in the light, cost nothing, and leave the broad
+  faces flat for the cans that rest on them.
+- **Shared measurements as functions in `layout`.** A helper at the top of a
+  part file is not seen by the other part files, so what several parts and
+  the finish must agree on is a function in the asset's `layout`: where each
+  can lies (`places`), where the horn hangs (`hornAt`), the chest's rounded
+  rings (`ring`).
+- **The loudspeaker hangs** (`rests: false`): its origin is the back of the
+  wall plate, so the game can put it on a wall or a column at any height.
+  The horn tips at most 30 degrees: further, its flare meets the yoke.
+- **Two seeds allowances, not a looser check.** The tool chest and the
+  loudspeaker are dark and plain, and their seeds differ by 0.6 to 0.9% of
+  the three-quarter picture, under the check's 1%, although each seed
+  changes their tone, dents, wear and (in the chest) where the tools lie.
+  Each reference allows it with the reason. The check counts a point as
+  changed above 16 levels of 255, which a change of tone on a dark paint
+  seldom reaches: a question for the check, left for a separate decision.
+- **Checked:** `node lab.js check` on each, and `node lab.js test`.
+
 ### 2026-12-19: Jerry cans (`jerry-cans-sonnet`): a pile standing two high, X painted not built
 
 - **What**: a pile of US 5 gallon fuel cans (345 x 165 x 470 mm), three abreast
