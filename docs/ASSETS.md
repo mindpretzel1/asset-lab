@@ -14,6 +14,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-opus` | draft | pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap | 1.260 x 0.497 x 0.610 | 3920 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
+| `pa-speaker-opus` | draft | re-entrant horn loudspeaker in a yoke, on a wall arm | 0.399 x 0.480 x 0.582 | 2256 |
 | `tool-chest-opus` | draft | hip roof steel tool chest: lift-out tray, leather handle, two catches and a hasp | 0.535 x 0.367 x 0.351 | 1196 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
@@ -346,6 +347,44 @@ Not confirmed:
 - Rust and paint colours: every close-up found is black and white.
 
 Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vanderbilt, Farm Security Administration; June 1939, Russell Lee, Farm Security Administration.
+
+## pa-speaker-opus
+
+re-entrant horn loudspeaker in a yoke, on a wall arm. Parts: arm, bell, cable, cone, driver, pivots, plate, yoke.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| tilt | 15 degrees | 0 to 30 | how far the horn is tipped down in its yoke |
+| aim | 8 degrees | -30 to 30 | how far the yoke is swung on its swivel, left or right |
+| paint | grey | grey, olive drab, black | the colour it was painted |
+| wear | 0.5 | 0 to 1 | how long it has hung in the damp: rust from the rim, dust on the bell, grime |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| mouth of the horn, across the rim | 0.394 | not measured |  | 1 |
+
+Sources:
+
+1. Reverb listing: a 1940s steel horn of the kind made for wartime public address, 15.5 in across the mouth (with a 6 in driver) (one dealer listing): https://reverb.com/item/95311906-jensen-15-5-metal-horn-6-6-5-driver-wwii-horn-guitar-speaker-effects-1940s
+2. University Loudspeakers data sheet (hosted by Electro-Voice): re-entrant trumpets of 16.25 and 20.4 in across (maker's data sheet, post-war, the same kind of horn): https://products.electrovoice.com/download/971867
+3. Ingenium (Canada Science and Technology Museum): a Western Electric re-entrant horn, on Bell Laboratories patents of 1929 and 1935 (museum record: the kind and its date): https://collections.ingeniumcanada.org/item/2004.1736.001
+4. PPRuNe forum, a man who served on an RAF station: "massive steel horns" on the buildings and hangars, heard a mile off with the wind behind them (recollection): https://www.pprune.org/10250404-post12280.html
+
+Deviations, on purpose:
+
+- A hangar horn would hang far higher than the lab shows it. Its origin is the back of the wall plate, so the game places it on a wall or column at any height.
+- The bell is a single turned shape with a 3 mm wall; the real fold has an inner passage that cannot be seen and is not built.
+- No maker's name or plate on it (the 1941 horn has one painted on).
+- Seeds 1 and 3 differ by a little less than 1% of the three-quarter picture (0.8%; seeds 1 and 2 pass). A seed changes the paint's tone, four dents in the bell and all the wear, but the bell's faces are large, so a dent moves few points, and a change of tone on dark grey stays under the check's step of 16 levels. Refining the bell for the dents would cost about a thousand triangles.
+
+Not confirmed:
+
+- Which horn hung in an Eighth Air Force hangar: the stations' public address was British (Tannoy systems are recalled on RAF stations, source 4), and no photo of a horn in such a hangar was found. The horns in the photos are American.
+- Its size: one dealer listing (source 1) and a post-war data sheet (source 2). The depth from the rim to the back and the driver's size are read from photos, not measured.
+- The colour: the photos are black and white; grey is assumed.
+- How it was mounted in a hangar: the wall arm and yoke are the lab's, from how horns are carried in the photos.
+
+Reference photos (4, in `library/pa-speaker-opus/reference/`): November 1941, Russell Lee, Farm Security Administration; August 1941, Jack Delano, Farm Security Administration; February 1943, John Collier Jr., Office of War Information.
 
 ## tool-chest-opus
 
