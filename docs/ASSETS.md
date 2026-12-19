@@ -14,6 +14,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-sonnet` | draft | a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens | 1.152 x 0.983 x 0.387 | 3120 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
+| `tool-chest-sonnet` | draft | steel mechanic's tool chest: three drawers, hinged lid, key lock, end handles | 0.716 x 0.384 x 0.370 | 2472 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
 | `wooden-crate` | draft | nailed pine supply crate with end cleats and rope handles | 0.482 x 0.378 x 0.243 | 1976 |
@@ -349,6 +350,43 @@ Not confirmed:
 - Rust and paint colours: every close-up found is black and white.
 
 Reference photos (4, in `library/oil-drum/reference/`): spring 1936, Paul Vanderbilt, Farm Security Administration; June 1939, Russell Lee, Farm Security Administration.
+
+## tool-chest-sonnet
+
+steel mechanic's tool chest: three drawers, hinged lid, key lock, end handles. Parts: case, drawers, hardware, lid, plinth, pulls, rag, spanner.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| paint | olive drab | olive drab, machinist red, grey, brown wrinkle | the colour it was painted: drab as the Army had its chests, or the red, grey or brown of a commercial one |
+| dents | 3 | 0 to 6 | how many knocks in its sides and lid |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust, scrapes, grease |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| width of the case | 0.635 | 0.636 | +0.2% | 1 |
+| depth of the case | 0.330 | 0.331 | +0.4% | 1 |
+| height to the top of the lid | 0.368 | 0.384 | +4.3% | 1 |
+
+Sources:
+
+1. Laurel Leaf Farm, "machinist's toolbox": a vintage Craftsman (Sears) steel machinist's chest, about 25 in wide, 14.5 in high and 13 in deep, with three full-width drawers, a portable tool tray and a carrying handle at each end (undated; the chest is of the 1930s to 50s kind) (dealer listing, one surviving chest): https://laurelleaffarm.com/item-pages/antique-tools/machinist-toolbox.htm
+2. Hessen Antique, "Original WWII U.S. Army M6 tool box, NOS": the Army's armorer's chest, 22 x 8.9 x 9.1 in, 12 lb, steel painted OD green, lift-out top tray and a key lock (dated 1942) (dealer listing, new old stock): https://hessenantique.com/original-wwii-u-s-army-m6-tool-box-nos
+3. Library of Congress, Office of War Information: "Wayne County Airport, a United States Army Air Corps air ferry command base ... A mechanic is lifting a tool box", Arthur S. Siegel, 1942 (period photograph): https://www.loc.gov/item/2017837552/
+4. Travers Tool, Kennedy 520B machinists' chest (a long-running model, made today): 20 1/8 x 8 1/2 x 13 5/8 in, seven drawers (maker's dimensions, modern): https://www.travers.com/7-drawer-machinists-chest/p/99-010-520/
+
+Deviations, on purpose:
+
+- The drawers are closed fronts, a plate each, on a solid case. No drawer stands open and nothing is inside: the lift-out tray and the drawers' insides are not drawn.
+- The drawer insides, the lift-out tray and the contents are not drawn. The photographed Army boxes are portable boxes with a hasp, not drawer chests. The lab's chest is the commercial machinist's chest of source 1, which is not shown in a photograph of a base; the colour, olive drab, is the Army's (source 2). A spanner and a rag lie on the lid for use.
+- The pulls, handles and lock are simplified: bar pulls on two posts, a plain bail, a brass plate with a keyhole.
+
+Not confirmed:
+
+- Whether ground crews of an 8th Air Force base kept chests of this kind: the one period photograph found shows portable boxes.
+- Colour: olive drab from the Army's own chest; red, grey and brown are commercial colours of the kind seen on later chests, and none of them is confirmed for the 1940s.
+- All dimensions are from one dealer's chest, undated; a different maker's would differ by a few centimetres.
+
+Reference photos (2, in `library/tool-chest-sonnet/reference/`): 1942, Arthur S. Siegel, Office of War Information.
 
 ## turret-interior
 

@@ -23,7 +23,7 @@ asset('fire-extinguisher-sonnet', {
     // the rivets of the foot band and of the shoulder band: one on each flat of the 24 sides, at its middle
     const ring = (y, r) => Array.from({ length: EXT.sides }, (_, i) => { const a = (i + 0.5) / EXT.sides * TAU; return [r * Math.cos(Math.PI / EXT.sides) * Math.cos(a), y, r * Math.cos(Math.PI / EXT.sides) * Math.sin(a)] })
     return [
-      lettering({ text: 'TO WORK\nINVERT\nAND\nDIRECT JET\nAT BASE\nOF FIRE\nSODA ACID\n2 GALLONS', at: [0, 0.255, EXT.radius - 0.0007], across: [1, 0, 0], up: [0, 1, 0], height: 0.0042, colour: [0.03, 0.03, 0.03], plate: { colour: [0.5, 0.44, 0.32], margin: 0.005 }, part: 'body' }),
+      lettering({ text: 'TO WORK\nINVERT\nAND\nDIRECT JET\nAT BASE\nOF FIRE\nSODA ACID\n2 GALLONS', at: [0, 0.255, EXT.radius - 0.0007], across: [-1, 0, 0], up: [0, 1, 0], height: 0.0042, colour: [0.03, 0.03, 0.03], plate: { colour: [0.5, 0.44, 0.32], margin: 0.005 }, part: 'body' }),
       rivets({ at: [...ring(0.02, 0.088), ...ring(0.405, 0.0855), ...ring(0.435, 0.0775)], radius: 0.0035, part: 'body' }),
       chips({ amount: 0.2 + 0.55 * wear, size: 0.005 }),
       rust({ amount: 0.2 + 0.6 * wear }),

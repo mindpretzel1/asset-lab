@@ -1705,3 +1705,20 @@ Reported: Low, Medium and High looked nearly the same in the app.
   neither the maker's catalogue nor a measured wartime example was reached.
 - Body and handle are one dented piece of steel; the brass cap is built apart
   so that it stays true. Rivets are painted (`rivets()`), not built.
+
+### 2026-12-19: Tool chest (`tool-chest-sonnet`): a drawered machinist's chest, not the Army's portable box
+
+- **The one period photograph found of mechanics' tool boxes at an airfield**
+  (Wayne County Airport, 1942) shows portable boxes with a lid and a hasp, not
+  a chest with drawers. The brief asks for a "tool chest": the lab builds the
+  three-drawer steel machinist's chest of the Craftsman and Kennedy kind
+  (25 x 14.5 x 13 in, from one dealer's chest), painted olive drab as the
+  Army's own M6 chest was. This is recorded in the reference as a deviation.
+- **Closed drawers.** The case is one block with a front plate for each
+  drawer. An open drawer needs a hollow case, and the checks (a drawer
+  through the case's face) make that costly for little gain in the game.
+- A spanner and a rag lie on the lid so that it is not displayed; they are
+  parts of the asset (`spanner`, `rag`) and sit on the lid within 1 mm.
+- **Mirrored text.** Lettering on a +z face needs `across` = -x: the game's
+  frame is left-handed, and a first version came out mirrored. The jerry
+  cans' and the extinguisher's lettering were corrected too.

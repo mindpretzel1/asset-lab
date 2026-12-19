@@ -75,8 +75,8 @@ asset('jerry-cans-sonnet', {
     return [
       ...cans.flatMap(can => [1, -1].flatMap(side => [
         // the pressed letters: G for gasoline on both faces, Q.M.C. on one face and U.S.A. on the other (source 2)
-        lettering({ text: can.water ? 'W' : 'G', at: canPlace(can, [side * 0.105, 0.085, side * CAN.face]), across: canPlace(can, [side, 0, 0], true), up: canPlace(can, [0, 1, 0], true), height: 0.04, colour: [0.1, 0.112, 0.05], part: 'bodies' }),
-        lettering({ text: side > 0 ? 'Q.M.C.' : 'U.S.A.', at: canPlace(can, [0, -0.162, side * CAN.face]), across: canPlace(can, [side, 0, 0], true), up: canPlace(can, [0, 1, 0], true), height: 0.02, colour: [0.1, 0.112, 0.05], part: 'bodies' }),
+        lettering({ text: can.water ? 'W' : 'G', at: canPlace(can, [side * 0.105, 0.085, side * CAN.face]), across: canPlace(can, [-side, 0, 0], true), up: canPlace(can, [0, 1, 0], true), height: 0.04, colour: [0.1, 0.112, 0.05], part: 'bodies' }),
+        lettering({ text: side > 0 ? 'Q.M.C.' : 'U.S.A.', at: canPlace(can, [0, -0.162, side * CAN.face]), across: canPlace(can, [-side, 0, 0], true), up: canPlace(can, [0, 1, 0], true), height: 0.02, colour: [0.1, 0.112, 0.05], part: 'bodies' }),
       ])),
       pressedX(cans),
       chips({ amount: 0.3 + 0.55 * wear, size: 0.005 }),
