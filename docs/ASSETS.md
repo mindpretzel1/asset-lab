@@ -9,6 +9,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | --- | --- | --- | --- | --- |
 | `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.466 | 46124 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
+| `fire-extinguisher-sonnet` | draft | two gallon soda-acid hand extinguisher: riveted steel cylinder, domed shoulder, brass cap, strap handle | 0.199 x 0.525 x 0.176 | 2756 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-sonnet` | draft | a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens | 1.152 x 0.983 x 0.387 | 3120 |
@@ -154,6 +155,43 @@ Not confirmed:
 - What mugs an American bomber station in England actually used. US Army mess halls in the photos found use thick white china.
 
 Reference photos (3, in `library/enamel-mug/reference/`): March 1939, Russell Lee, Farm Security Administration; November 1942, Marjory Collins, Office of War Information.
+
+## fire-extinguisher-sonnet
+
+two gallon soda-acid hand extinguisher: riveted steel cylinder, domed shoulder, brass cap, strap handle. Parts: body, cap, handle.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| finish | red | red, faded red, olive drab | service red, red faded by years in a hangar, or the olive drab an issue can be repainted in (unconfirmed: see the reference) |
+| dents | 3 | 0 to 6 | how many knocks in its side |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust at the seams, grime near the floor |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| height to the top of the cap | 0.525 | 0.525 | -0.1% | 3 |
+| diameter over the foot ring | 0.176 | 0.176 | +0.0% | 1 |
+| height of the cap, against the figure's knee band | 0.501 | 0.525 | +4.7% | figure: knee |
+
+Sources:
+
+1. Library of Congress, Office of War Information: "Reciprocal aid. Private Michael Fuller of New York City and Sergeant J.L. Schnider of Chicago unload British tables and fire extinguishers for use by the American air forces in Britain", official British photograph, 1943 (the extinguishers themselves) (period photograph): https://www.loc.gov/item/2017696513/
+2. Science Museum Group, "Conical fire extinguisher" (Minimax model 4B, two gallon, soda-acid water type, BS 138): shows that two gallon soda-acid extinguishers to a British standard existed; this one is conical, not cylindrical like the photographed ones. The record page could not be opened from the lab's network (the site refuses it): only a search summary of it was read (museum record, not checked at source): https://collection.sciencemuseumgroup.org.uk/objects/co8056658/conical-fire-extinguisher
+3. Museum Wales, Collections Online, fire extinguishers: a British soda-acid extinguisher of 1933 is listed at 49 cm high (read in a search summary: which of the records it is, and its page, were not opened) (museum records, not checked at source): https://museum.wales/collections/online/
+4. Wikipedia, "Fire extinguisher": how a soda-acid extinguisher works (turned over, an acid vial mixes with soda solution and the gas drives the water out) and the Pyrene carbon tetrachloride pump type (general): https://en.wikipedia.org/wiki/Fire_extinguisher
+
+Deviations, on purpose:
+
+- The placard text is the lab's own wording of what a soda-acid placard said ("invert and direct jet at base of fire"). The text of the photographed placard cannot be read, and no crest is drawn.
+- The cap is a plain brass cap on the neck. The real fitting has a threaded cap and a strike plunger or a lever, which the photograph does not show.
+
+Not confirmed:
+
+- The colour: the photograph is black and white, and the cylinders read as a mid grey like the olive drab uniform beside them. Red is the British practice for water-type extinguishers and is the default; olive drab is offered, not confirmed.
+- The maker and the exact type: the labels cannot be read. Two gallon soda-acid is the lab's guess from the size, the cylinder and the placard; it is not confirmed that the photographed ones are soda-acid.
+- The height: no source for the photographed type gives one. 0.525 is scaled from the picture and checked against a 49 cm British soda-acid extinguisher of 1933.
+- Whether extinguishers like these stood in a hangar of an 8th Air Force base: the photograph says only "for use by the American air forces in Britain".
+
+Reference photos (2, in `library/fire-extinguisher-sonnet/reference/`): 1943, Official British photograph, issued by the US Office of War Information.
 
 ## folding-chair
 

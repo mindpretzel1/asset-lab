@@ -1687,3 +1687,21 @@ Reported: Low, Medium and High looked nearly the same in the app.
   (345 x 165 x 470 mm) checked against a modern copy of the US can and the
   lab's own table: all within 3%. The datasheet's page could not be opened
   here; this is said in the reference.
+
+### 2026-12-19: Fire extinguisher (`fire-extinguisher-sonnet`): a British two gallon cylinder
+
+- **Chosen from the evidence there is.** The only photograph found of an
+  extinguisher meant for American air forces in England (OWI, 1943, "British
+  tables and fire extinguishers" for them under reciprocal aid) shows riveted
+  cylinders with a domed shoulder, a short neck, a strap handle and a
+  placard. The lab models that, not the US one-quart brass carbon
+  tetrachloride pump (the more usual US choice), for which no photograph at a
+  base in England was found.
+- **Type and colour are guesses** and are marked so in the reference: the
+  photograph is black and white and its labels cannot be read. Red is the
+  default (British practice for water types); olive drab is offered.
+- **Height 0.525 m** is scaled from the photograph against a glove and checked
+  against one museum record of a 1933 British soda-acid extinguisher (0.49 m);
+  neither the maker's catalogue nor a measured wartime example was reached.
+- Body and handle are one dented piece of steel; the brass cap is built apart
+  so that it stays true. Rivets are painted (`rivets()`), not built.
