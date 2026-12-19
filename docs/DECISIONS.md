@@ -1665,3 +1665,25 @@ Reported: Low, Medium and High looked nearly the same in the app.
   their sizes (24 in and 15 in). The heights are one table in
   `library/b17g/finish.js` (`finLines`); the game letters its formation
   ships at the same heights.
+
+### 2026-12-19: Jerry cans (`jerry-cans-sonnet`): a pile standing two high, X painted not built
+
+- **What**: a pile of US 5 gallon fuel cans (345 x 165 x 470 mm), three abreast
+  and two deep on the bottom tier, one fewer a tier above, on timber battens.
+  Status `draft`; not brought into the game.
+- **Upright, not lying.** A first version laid the cans on their wide faces
+  (as in the 1942 Louisiana photograph). Seen from any hangar angle they read as
+  ammunition boxes: the handle and spout are in the end view. Standing, with the
+  X face to the player, the handle block and spout give the silhouette.
+- **The pressed X is skin relief, not geometry** (`pressedX()` in the asset
+  file, a local layer: the kit is not changed). A built X stands 4 mm out of
+  the face and passes through the X of the next can or touches it in a plane;
+  the checks rejected both. As relief it costs no triangles. It does not show
+  in the silhouette.
+- **A can stands on the handle plates of the can below** (touching within
+  1 mm), so a tier is attached to the one under it, and the pile needs two
+  tiers at least (`tiers` has a minimum of 2).
+- **Dimensions** are one dealer datasheet of a modern 20 litre can
+  (345 x 165 x 470 mm) checked against a modern copy of the US can and the
+  lab's own table: all within 3%. The datasheet's page could not be opened
+  here; this is said in the reference.

@@ -11,6 +11,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
+| `jerry-cans-sonnet` | draft | a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens | 1.152 x 0.983 x 0.387 | 3120 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
@@ -231,6 +232,47 @@ Not confirmed:
 - The proportions between tank, globe and hood are from photos, not from a drawing. Only the height and the base are sourced.
 
 Reference photos (3, in `library/hurricane-lamp/reference/`): May 1942, Marjory Collins, Office of War Information; March 1939, Russell Lee, Farm Security Administration.
+
+## jerry-cans-sonnet
+
+a pile of US 5 gallon steel fuel cans standing two high, two deep, on timber battens. Parts: bodies, dunnage, handles, spouts.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| wide | 3 | 3 to 4 | cans side by side in the lowest tier (two rows deep; each tier above has one fewer) |
+| tiers | 2 | 2 to 3 | how many cans high the pile is |
+| paint | olive drab | olive drab, faded drab, grey | the colour the cans were painted |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust, scrapes, dirt |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| height of the pile: two cans, the upper standing on the handle plates of the lower, on 45 mm battens | 0.980 | 0.983 | +0.3% | 5 |
+| width of the lowest tier: three cans abreast | 1.060 | 1.062 | +0.2% | 5 |
+| depth of the pile: two cans back to back | 0.350 | 0.382 | +9.1% | 5 |
+| thickness of one can | 0.165 | not measured |  | 5 |
+| height of one can with its handles, against the table of everyday sizes | 0.470 | not measured |  | everyday: jerrycan-height |
+
+Sources:
+
+1. Wikipedia, "Jerrycan": the US can kept the German can's handles, size and shape, with an X pressed in the sides and rolled seams; it stacks with German and British cans; 10 lb (general): https://en.wikipedia.org/wiki/Jerrycan
+2. QuestMasters, "WWII Crates, Boxes and Containers", page 4: three-piece construction, "G" on both sides, "U.S.A." on one face and "Q.M.C." on the other, olive drab, 20 gauge, 5 1/4 gallon (1941 and 1942 Wheeling cans) (collector site, surviving cans): https://questmasters.us/Crates_Page_4.html
+3. Library of Congress, Office of War Information: "Substitute materials containers. New army 'blitz' can", William Perlitch, 1942 (the can itself, one corner to the camera) (period photograph): https://www.loc.gov/item/2017693894/
+4. Sportsman's Guide, "U.S. Military Style Steel Jerry Can, 20 Liter, Reproduction": 14 x 6.5 x 18 in, 9 lb (dealer listing of a modern copy of the US can): https://www.sportsmansguide.com/product/index/us-military-style-steel-jerry-can-20-liter-reproduction?a=984598
+5. A 20 litre steel jerrycan listed at 345 x 165 x 470 mm, empty weight 4.30 kg (a parts supplier's datasheet, found by web search; the page itself could not be opened from the lab's network, so only the search summary of it was read) (dealer datasheet, modern, not checked at source): https://nonprod.docs.rs-online.com/c1cb/0900766b815852b6.pdf
+
+Deviations, on purpose:
+
+- The pressed X is painted into the surface relief, not built: a built X would stand 4 mm out of the face and pass through the X of the can above it. It shows only as light and shade, not in the silhouette.
+- The spout is a plain screw cap on a short neck. The 1942 can has a hinged catch and an open spout ring (photo 1); the lab's kit has no cheap way to draw a hinge that small.
+- The pile is cans standing two high and two deep on battens. The Louisiana photo shows cans lying in long single rows, spouts all one way; no photograph of a pile at a base in England was found.
+
+Not confirmed:
+
+- Exact US can dimensions: every figure found is a modern copy or a dealer's. They agree to within 3%, and the can was made "the same size and shape" as the German one (source 1).
+- Whether cans at an 8th Air Force base in England were laid on battens, or what colour they were: olive drab is from the surviving 1942 can (source 2) only.
+- Where exactly the seams and ridges sit on the can: read from one photograph.
+
+Reference photos (3, in `library/jerry-cans-sonnet/reference/`): 1942, William Perlitch, Office of War Information; 1942, US Army Signal Corps (OWI file print).
 
 ## oil-drum
 
