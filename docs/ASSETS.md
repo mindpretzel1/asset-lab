@@ -11,6 +11,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
+| `jerry-cans-opus` | draft | pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap | 1.260 x 0.497 x 0.610 | 3920 |
 | `oil-drum` | draft | 55 US gallon steel drum: tight head, two bungs, two rolling hoops | 0.594 x 0.877 x 0.589 | 4064 |
 | `turret-interior` | draft | the inside of a B-17's Sperry ball turret, from the gunner's seat | 1.258 x 1.117 x 1.601 | 34974 |
 | `twin-fifties` | draft | the ball turret's two .50 calibre AN-M2 guns, with their belts | 0.863 x 0.236 x 1.436 | 20048 |
@@ -231,6 +232,46 @@ Not confirmed:
 - The proportions between tank, globe and hood are from photos, not from a drawing. Only the height and the base are sourced.
 
 Reference photos (3, in `library/hurricane-lamp/reference/`): May 1942, Marjory Collins, Office of War Information; March 1939, Russell Lee, Farm Security Administration.
+
+## jerry-cans-opus
+
+pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap. Parts: cans.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| cans | 6 | 0 to 6 | how many lie in the pile: three on the floor, two on those, one on top |
+| standing | 1 | 0 to 2 | how many stand on end against the pile (alone, with none in the pile) |
+| paint | olive drab | olive drab, faded olive drab | the colour they were painted; each can then differs a little from the next |
+| wear | 0.5 | 0 to 1 | how hard a life: chips at the edges, rust, fuel stains under the caps |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| one can standing: height over the handles | 0.472 | not measured |  | 1 |
+| one can standing: width | 0.356 | not measured |  | 1 |
+| one can standing: depth | 0.165 | not measured |  | 1 |
+| one can standing, against the table of everyday sizes | 0.480 | not measured |  | everyday: jerrycan-height |
+
+Sources:
+
+1. International Military Antiques, a German 20 litre fuel can dated 1944 (the pattern the US and British cans copied): about 18 in high, 14 in wide, 6 1/2 in deep (one dealer listing, measured by the dealer, "approximate"): https://ima-usa.com/products/original-german-wwii-wehrmacht-20-liter-petrol-jerry-can-by-wko-dated-1944
+2. Wikipedia, "Jerrycan": the German design of the 1930s, its British and US copies, and that the US can had a screw cap on a narrower spout (general): https://en.wikipedia.org/wiki/Jerrycan
+3. QuestMasters, "WWII Crates, Boxes and Containers", page 4: US 5 gallon cans by maker and year, 1943 to 1945 (collector site): https://questmasters.us/Crates_Page_4.html
+4. US Army TM 10-7200-200-13 (later manual, MIL-C-1283): the 5 gallon steel military fuel can, 10.5 lb empty, 41 lb full (manual, post-war, same can): https://fuelpumps.tpub.com/TM-10-7200-200-13/TM-10-7200-200-130013.htm
+
+Deviations, on purpose:
+
+- The handles stand 32 mm proud of a flat top. On the 1942 can the top is raised round them, so that their bars are about level with the top of the front and back walls. The silhouette is the same at a few metres.
+- The X, the seam and the letters are relief painted on the sheet, not shape: they show in the light, not in the outline.
+- No chain or wire on the cap, and no spanner or funnel with the pile.
+
+Not confirmed:
+
+- The US can's own measurements: the only dimensions found are a dealer's for a German can (source 1) and the lab's table (a dealer's US water can). Wikipedia (source 2) says the US redesign kept the German size and shape.
+- Whether every US fuel can carried G and QMC on both faces: the photo shows one face.
+- The colour of cans on a US station in England in 1944: olive drab is assumed; photos found are black and white.
+- How cans were piled inside a hangar: the photos show them standing in rows; the pile of cans lying flat is the lab's composition.
+
+Reference photos (4, in `library/jerry-cans-opus/reference/`): September 1942, William Perlitch, Office of War Information; 1942, US Army Signal Corps; September 1942, Arthur S. Siegel, Office of War Information.
 
 ## oil-drum
 
