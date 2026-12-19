@@ -9,6 +9,7 @@ Every asset, its settings, and how it measures against its reference. Metres.
 | --- | --- | --- | --- | --- |
 | `b17g` | draft | the B-17G Flying Fortress: our ship and the formation's | 31.633 x 5.786 x 22.466 | 46124 |
 | `enamel-mug` | draft | enamelled steel mug with a dark rolled rim and a strap handle | 0.122 x 0.092 x 0.091 | 1068 |
+| `fire-extinguisher-opus` | draft | two gallon soda-acid fire extinguisher: red steel body, brass cap, strike knob, nozzle | 0.244 x 0.498 x 0.200 | 2032 |
 | `folding-chair` | draft | wooden folding chair with a slatted seat and a two-slat back, standing open | 0.485 x 0.901 x 0.538 | 696 |
 | `hurricane-lamp` | draft | kerosene hurricane lantern: tank, globe, two side tubes, wire bail | 0.197 x 0.343 x 0.247 | 2942 |
 | `jerry-cans-opus` | draft | pile of US 5 gallon fuel cans: pressed steel, three handles, screw cap | 1.260 x 0.497 x 0.610 | 3920 |
@@ -154,6 +155,40 @@ Not confirmed:
 - What mugs an American bomber station in England actually used. US Army mess halls in the photos found use thick white china.
 
 Reference photos (3, in `library/enamel-mug/reference/`): March 1939, Russell Lee, Farm Security Administration; November 1942, Marjory Collins, Office of War Information.
+
+## fire-extinguisher-opus
+
+two gallon soda-acid fire extinguisher: red steel body, brass cap, strike knob, nozzle. Parts: body, cap, handle, lug, nozzle.
+
+| setting | default | choices | note |
+| --- | --- | --- | --- |
+| paint | signal red | signal red, faded red | the red it was painted, new or after years by a hangar door |
+| wear | 0.5 | 0 to 1 | how hard a life: chips, rust at the foot, a dull brass cap |
+
+| dimension | reference | model | off by | source |
+| --- | --- | --- | --- | --- |
+| height to the top of the knob | 0.490 | 0.498 | +1.7% | 1 |
+
+Sources:
+
+1. Amgueddfa Cymru (Museum Wales), Collections Online: a fire extinguisher by the British Dominion Fire Engine Co. Ltd, Neath, 1933, metal and brass: height 49 cm (museum record, one object; diameter not given): https://museum.wales/collections/online/object/5f849c4c-7309-31f8-b5cc-44d76807a659
+2. Science Museum Group, a Minimax two gallon soda-acid extinguisher with its bracket (model 4B, to BSS 138): the two gallon size and the soda-acid kind (museum record, no dimensions): https://collection.sciencemuseumgroup.org.uk/objects/co8056658/conical-fire-extinguisher
+3. BS 138, portable fire extinguishers of the water type (soda acid): the British standard the type was made to (standard, title only (the 1948 edition; earlier text not seen)): https://knowledge.bsigroup.com/products/portable-fire-extinguishers-of-the-water-type-soda-acid
+
+Deviations, on purpose:
+
+- The type is the lab's choice: a British two gallon soda-acid extinguisher, because the stations were RAF stations and the 1943 photo shows Britain supplying extinguishers to the American air forces. No photo inside an Eighth Air Force hangar showing one was found.
+- The label has no words: lines stand for the print. No period wording for this label was found.
+- Stood on the floor: in a hangar it would more often hang from a wall bracket by its lug, or stand on a fire point beside buckets.
+
+Not confirmed:
+
+- Its diameter, 7 in (0.178 m): no source; it is what holds two gallons (9.1 litres) with room for the gas in a body 0.40 m high.
+- The maker and model in the 1943 photo: the labels cannot be read at that size.
+- Whether the nozzle was a short brass cone, as built, or a short hose: neither shows in the photo.
+- The red: the photo is black and white; British extinguishers of the period are said to be red, which was not confirmed from a period source.
+
+Reference photos (2, in `library/fire-extinguisher-opus/reference/`): February 1943, Official British photograph, distributed by the Office of War Information.
 
 ## folding-chair
 
